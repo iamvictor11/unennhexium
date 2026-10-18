@@ -53,10 +53,7 @@ public:
     static constexpr auto black() -> colour_t { return {T(0), T(0), T(0), T(1)}; }
     static constexpr auto white() -> colour_t { return {T(1), T(1), T(1), T(1)}; }
 public:
-    constexpr friend bool operator==(const colour_t& a, const colour_t& b)
-    {
-        return a.m_data == b.m_data;
-    }
+    constexpr friend bool operator==(const colour_t& a, const colour_t& b) { return a.m_data == b.m_data; }
     constexpr friend bool operator!=(const colour_t& a, const colour_t& b) { return !(a == b); }
 public:
     constexpr friend colour_t operator+(const colour_t& a, const colour_t& b)

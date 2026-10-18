@@ -52,10 +52,7 @@ public:
 public:
     static constexpr auto identity() -> quat_t { return {}; }
 public:
-    constexpr friend bool operator==(const quat_t& a, const quat_t& b)
-    {
-        return a.m_data == b.m_data;
-    }
+    constexpr friend bool operator==(const quat_t& a, const quat_t& b) { return a.m_data == b.m_data; }
     constexpr friend bool operator!=(const quat_t& a, const quat_t& b) { return !(a == b); }
 public:
     constexpr friend quat_t operator+(const quat_t& a, const quat_t& b)
