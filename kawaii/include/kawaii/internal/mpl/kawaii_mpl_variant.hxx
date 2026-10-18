@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include "kawaii/internal/mpl/kawaii_mpl_type.hxx"
+#include "kawaii/internal/fun/kawaii_fun_type_list.hxx"
 
 namespace kawaii_internal::mpl
 {
@@ -24,7 +24,7 @@ struct variant_index<T, std::variant<Ts...> > : std::integral_constant<size_t, v
 template<typename... T>
 struct dedup_variant_traits final
 {
-    using list = typename type_list<T...>::dedup;
+    using list = typename fun::type_list<T...>::dedup;
     using type = typename list::variant_type;
 };
 }
