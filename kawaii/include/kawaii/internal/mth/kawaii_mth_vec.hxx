@@ -9,6 +9,7 @@
 
 namespace kawaii_internal::mth
 {
+// MARK: vec_t
 template <arithmetic T, size_t N>
 struct vec_t final
 {

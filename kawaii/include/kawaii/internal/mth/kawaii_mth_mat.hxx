@@ -7,9 +7,11 @@
 
 namespace kawaii_internal::mth
 {
+// MARK: order_t
 enum class order_t : uint8_t { col_major = 0, row_major };
 inline constexpr auto order_col_major = order_t::col_major;
 inline constexpr auto order_row_major = order_t::row_major;
+// MARK: mat_t
 template <arithmetic T, size_t R, size_t C, order_t Order>
 struct mat_t final
 {
