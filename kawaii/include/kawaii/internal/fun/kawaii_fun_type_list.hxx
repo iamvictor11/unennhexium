@@ -277,6 +277,65 @@ struct erase_at<N, type_list<First, Rest...> > final
 template <size_t N, typename L>
 using erase_at_t = typename erase_at<N, L>::type;
 
+// MARK: ordering
+struct lt {};
+struct eq {};
+struct gt {};
+
+// MARK: insert
+template <template <typename, typename> class Cmp, typename T, typename L>
+struct insert;
+
+template <template <typename, typename> class Cmp, typename T>
+struct insert<Cmp, T, type_list<> > final
+{
+    using type = type_list<T>;
+};
+
+template <template <typename, typename> class Cmp, typename T, typename U, typename... Rest>
+struct insert<Cmp, T, type_list<U, Rest...> > final
+{
+    using type = std::conditional_t<
+        std::is_same_v<typename Cmp<T, U>::type, gt>,
+        typename append<
+            type_list<U>,
+            typename insert<Cmp, T, type_list<Rest...> >::type
+        >::type,
+        type_list<T, U, Rest...>
+    >;
+};
+
+template <template <typename, typename> class Cmp, typename T, typename L>
+using insert_t = typename insert<Cmp, T, L>::type;
+
+// MARK: erase
+template <typename T, typename L>
+struct erase;
+
+template <typename T>
+struct erase<T, type_list<> > final
+{
+    using type = type_list<>;
+};
+
+template <typename T, typename... Rest>
+struct erase<T, type_list<T, Rest...> > final
+{
+    using type = type_list<Rest...>;
+};
+
+template <typename T, typename U, typename... Rest>
+struct erase<T, type_list<U, Rest...> > final
+{
+    using type = typename append<
+        type_list<U>,
+        typename erase<T, type_list<Rest...> >::type
+    >::type;
+};
+
+template <typename T, typename L>
+using erase_t = typename erase<T, L>::type;
+
 // MARK: foldl
 template <template <typename, typename> class F, typename Init, typename L>
 struct foldl;
@@ -570,6 +629,13 @@ using ::kawaii_internal::fun::insert_at;
 using ::kawaii_internal::fun::insert_at_t;
 using ::kawaii_internal::fun::erase_at;
 using ::kawaii_internal::fun::erase_at_t;
+using ::kawaii_internal::fun::lt;
+using ::kawaii_internal::fun::eq;
+using ::kawaii_internal::fun::gt;
+using ::kawaii_internal::fun::insert;
+using ::kawaii_internal::fun::insert_t;
+using ::kawaii_internal::fun::erase;
+using ::kawaii_internal::fun::erase_t;
 using ::kawaii_internal::fun::foldl;
 using ::kawaii_internal::fun::foldl_t;
 using ::kawaii_internal::fun::foldr;
