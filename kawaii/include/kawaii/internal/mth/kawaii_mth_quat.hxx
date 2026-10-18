@@ -4,7 +4,6 @@
 #pragma once
 #include "kawaii/internal/mth/kawaii_mth_vec.hxx"
 
-
 namespace kawaii_internal::mth
 {
 // MARK: quat_t
