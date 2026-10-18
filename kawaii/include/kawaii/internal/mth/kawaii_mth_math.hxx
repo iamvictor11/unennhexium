@@ -703,6 +703,7 @@ constexpr auto normalize_angle_signed(T rad) noexcept -> math_detail::promote_t<
 
 namespace kawaii::mth
 {
+using ::kawaii_internal::mth::arithmetic;
 namespace constant = ::kawaii_internal::mth::constant;
 using ::kawaii_internal::mth::constant_pi;
 using ::kawaii_internal::mth::constant_tau;
