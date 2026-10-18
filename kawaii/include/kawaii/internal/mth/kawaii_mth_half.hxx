@@ -185,8 +185,6 @@ inline constexpr half_t copysign(half_t mag, half_t sgn) noexcept
     return half_t::from_bits(static_cast<uint16_t>((mag.bits & 0x7FFFu) | (sgn.bits & 0x8000u)));
 }
 inline constexpr half_t fabs(half_t x) noexcept { return half_t::from_bits(static_cast<uint16_t>(x.bits & 0x7FFFu)); }
-
-template <> inline constexpr bool is_half_v<half_t> = true;
 }
 
 namespace std

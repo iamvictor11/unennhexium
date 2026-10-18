@@ -11,7 +11,7 @@ namespace kawaii_internal::mth
 {
 struct half_t;
 
-template <typename T> inline constexpr bool is_half_v = false;
+template <typename T> inline constexpr bool is_half_v = std::is_same_v<std::remove_cv_t<T>, half_t>;
 
 template <typename T>
 concept arithmetic =
@@ -137,13 +137,13 @@ struct div_result final
 // MARK: constant
 namespace constant
 {
-template <arithmetic T> inline constexpr T pi       = static_cast<T>(3.141592653589793238462643383279502884L);
-template <arithmetic T> inline constexpr T tau      = static_cast<T>(6.283185307179586476925286766559005768L);
-template <arithmetic T> inline constexpr T e        = static_cast<T>(2.718281828459045235360287471352662498L);
-template <arithmetic T> inline constexpr T phi      = static_cast<T>(1.618033988749894848204586834365638118L);
-template <arithmetic T> inline constexpr T sqrt2    = static_cast<T>(1.414213562373095048801688724209698079L);
-template <arithmetic T> inline constexpr T ln2      = static_cast<T>(0.693147180559945309417232121458176568L);
-template <arithmetic T> inline constexpr T ln10     = static_cast<T>(2.302585092994045684017991454684364208L);
+template <arithmetic T> inline constexpr T pi       = static_cast<T>(static_cast<double>(3.141592653589793238462643383279502884L));
+template <arithmetic T> inline constexpr T tau      = static_cast<T>(static_cast<double>(6.283185307179586476925286766559005768L));
+template <arithmetic T> inline constexpr T e        = static_cast<T>(static_cast<double>(2.718281828459045235360287471352662498L));
+template <arithmetic T> inline constexpr T phi      = static_cast<T>(static_cast<double>(1.618033988749894848204586834365638118L));
+template <arithmetic T> inline constexpr T sqrt2    = static_cast<T>(static_cast<double>(1.414213562373095048801688724209698079L));
+template <arithmetic T> inline constexpr T ln2      = static_cast<T>(static_cast<double>(0.693147180559945309417232121458176568L));
+template <arithmetic T> inline constexpr T ln10     = static_cast<T>(static_cast<double>(2.302585092994045684017991454684364208L));
 template <arithmetic T> inline constexpr T epsilon  = std::numeric_limits<T>::epsilon();
 template <arithmetic T> inline constexpr T infinity = std::numeric_limits<T>::infinity();
 template <arithmetic T> inline constexpr T nan      = std::numeric_limits<T>::quiet_NaN();
@@ -430,7 +430,7 @@ constexpr auto pow(T base, U exp) noexcept
                 e >>= 1;
                 if (e) b *= b;
             }
-            return result;
+            return static_cast<math_detail::promote_t<R> >(result);
         }
     }
 

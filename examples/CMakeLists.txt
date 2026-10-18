@@ -51,3 +51,4 @@ function(target_setup TARGET_NAME)
 endfunction()
 
 target_setup(oop_01_interface)
+target_setup(mth_01_half)
