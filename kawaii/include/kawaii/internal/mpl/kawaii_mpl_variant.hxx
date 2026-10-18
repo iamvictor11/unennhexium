@@ -10,7 +10,7 @@ namespace kawaii_internal::mpl
 template <typename T, typename... Ts>
 consteval size_t variant_index_impl()
 {
-    constexpr bool matches[] = { std::is_same_v<T, Ts>... };
+    constexpr bool matches[] = { std::is_same_v<T, Ts>..., false };
     for (size_t i = 0; i < sizeof...(Ts); ++i)
         if (matches[i]) return i;
     return static_cast<size_t>(-1);
@@ -19,18 +19,21 @@ template <typename T, typename Variant>
 struct variant_index;
 template <typename T, typename... Ts>
 struct variant_index<T, std::variant<Ts...> > : std::integral_constant<size_t, variant_index_impl<T, Ts...>()> {};
+
 // MARK: dedup
 template<typename... T>
 struct dedup_variant_traits final
 {
-    using set = decltype((std::declval<mpl::type_set<> >() << ... << std::declval<T>()));
-    using type = typename set::variant_type;
+    using list = typename type_list<T...>::dedup;
+    using type = typename list::variant_type;
 };
 }
+
 namespace kawaii::mpl
 {
 template <typename Variant, typename T>
 inline constexpr size_t variant_index_v = ::kawaii_internal::mpl::variant_index<T, Variant>::value;
+
 template<typename... T>
-using dedup_variant = ::kawaii_internal::mpl::dedup_variant_traits<T...>::type;
+using dedup_variant = typename ::kawaii_internal::mpl::dedup_variant_traits<T...>::type;
 }
