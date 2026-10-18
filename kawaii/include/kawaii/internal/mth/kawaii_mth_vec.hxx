@@ -9,17 +9,17 @@
 
 namespace kawaii_internal::mth
 {
-template <typename T, size_t N>
+template <arithmetic T, size_t N>
 struct vec_t final
 {
-    static_assert(std::is_arithmetic_v<T>, "vec::T must is arithmetic type");
     static_assert(N > 1 && N <= 4, "vec::N must in (1, 4]");
 private:
     std::array<T, N> m_data;
 public:
     constexpr vec_t() { m_data.fill(T(0)); }
-    template <typename... Args, typename = std::enable_if_t<(sizeof...(Args) <= N)>>
-    constexpr vec_t(Args... args) : m_data{static_cast<T>(args)...} 
+    template <typename... Args>
+    requires (sizeof...(Args) <= N) && (arithmetic<Args> && ...)
+    constexpr vec_t(Args... args) : m_data{static_cast<T>(args)...}
     {
         if constexpr (sizeof...(Args) < N)
             for (size_t i = sizeof...(Args); i < N; ++i)
@@ -27,6 +27,7 @@ public:
     }
     explicit constexpr vec_t(const std::array<T, N>& arr) : m_data(arr) {}
     template <size_t M>
+    requires (M > 1 && M <= 4)
     explicit constexpr vec_t(const vec_t<T, M>& other)
     {
         const size_t copy_count = (M < N) ? M : N;
@@ -74,7 +75,7 @@ public:
     struct swizzle_ref_t final
     {
         vec_t& v;
-        template <typename U, size_t M>
+        template <arithmetic U, size_t M>
         constexpr auto operator=(const vec_t<U, M>& other) -> swizzle_ref_t&
         {
             static_assert(sizeof...(Idxs) == M, "swizzle size mismatch");
@@ -326,6 +327,6 @@ public:
 }
 namespace kawaii::mth
 {
-template <typename T, size_t N>
+template <arithmetic T, size_t N>
 using vec = ::kawaii_internal::mth::vec_t<T, N>;
 }

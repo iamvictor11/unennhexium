@@ -10,10 +10,9 @@ namespace kawaii_internal::mth
 enum class order_t : uint8_t { col_major = 0, row_major };
 inline constexpr auto order_col_major = order_t::col_major;
 inline constexpr auto order_row_major = order_t::row_major;
-template <typename T, size_t R, size_t C, order_t Order>
+template <arithmetic T, size_t R, size_t C, order_t Order>
 struct mat_t final
 {
-    static_assert(std::is_arithmetic_v<T>, "mat::T must is arithmetic type");
     static_assert(R > 1 && R <= 4, "mat::R must in (1, 4]");
     static_assert(C > 1 && C <= 4, "mat::C must in (1, 4]");
 private:
@@ -27,15 +26,16 @@ public:
         for (size_t i = 0; i < n; ++i)
             at(i, i) = scalar;
     }
-    template <typename... Args, typename = std::enable_if_t<(sizeof...(Args) <= R * C)>>
-    constexpr mat_t(Args... args) : m_data{static_cast<T>(args)...} 
+    template <typename... Args>
+    requires (sizeof...(Args) <= R * C) && (arithmetic<Args> && ...)
+    constexpr mat_t(Args... args) : m_data{static_cast<T>(args)...}
     {
         if constexpr (sizeof...(Args) < R * C)
             for (size_t i = sizeof...(Args); i < R * C; ++i)
                 m_data[i] = T(0);
     }
     explicit constexpr mat_t(const std::array<T, R * C>& arr) : m_data(arr) {}
-    template <typename U, size_t R2, size_t C2>
+    template <arithmetic U, size_t R2, size_t C2>
     explicit constexpr mat_t(const mat_t<U, R2, C2, Order>& other)
     {
         m_data.fill(T(0));
@@ -66,7 +66,7 @@ public:
     {
         mat_t& m;
         size_t row;
-        template <typename U, size_t M>
+        template <arithmetic U, size_t M>
         constexpr auto operator=(const vec_t<U, M>& other) -> row_ref_t&
         {
             static_assert(M == C, "row size mismatch");
@@ -109,7 +109,7 @@ public:
     {
         mat_t& m;
         size_t col;
-        template <typename U, size_t M>
+        template <arithmetic U, size_t M>
         constexpr auto operator=(const vec_t<U, M>& other) -> col_ref_t&
         {
             static_assert(M == R, "col size mismatch");
@@ -152,7 +152,7 @@ public:
     {
         static_assert(R == C, "diag_ref only works for square mat");
         mat_t& m;
-        template <typename U, size_t M>
+        template <arithmetic U, size_t M>
         constexpr auto operator=(const vec_t<U, M>& other) -> diag_ref_t&
         {
             static_assert(M == R, "diag size mismatch");
@@ -195,7 +195,7 @@ public:
     {
         static_assert(R == C, "anti_diag_ref only works for square mat");
         mat_t& m;
-        template <typename U, size_t M>
+        template <arithmetic U, size_t M>
         constexpr auto operator=(const vec_t<U, M>& other) -> anti_diag_ref_t&
         {
             static_assert(M == R, "anti_diag size mismatch");
@@ -270,6 +270,20 @@ public:
             r.m_data[i] = a.m_data[i] - b.m_data[i];
         return r;
     }
+    constexpr friend mat_t operator*(const mat_t& a, const mat_t& b)
+    {
+        mat_t r;
+        for (size_t i = 0; i < R * C; ++i)
+            r.m_data[i] = a.m_data[i] * b.m_data[i];
+        return r;
+    }
+    constexpr friend mat_t operator/(const mat_t& a, const mat_t& b)
+    {
+        mat_t r;
+        for (size_t i = 0; i < R * C; ++i)
+            r.m_data[i] = a.m_data[i] / b.m_data[i];
+        return r;
+    }
     constexpr friend mat_t operator%(const mat_t& a, const mat_t& b)
     {
         mat_t r;
@@ -314,11 +328,25 @@ public:
             r.m_data[i] = a.m_data[i] / s;
         return r;
     }
+    constexpr friend mat_t operator/(T s, const mat_t& a)
+    {
+        mat_t r;
+        for (size_t i = 0; i < R * C; ++i)
+            r.m_data[i] = s / a.m_data[i];
+        return r;
+    }
     constexpr friend mat_t operator%(const mat_t& a, T s)
     {
         mat_t r;
         for (size_t i = 0; i < R * C; ++i)
             r.m_data[i] = rem(a.m_data[i], s);
+        return r;
+    }
+    constexpr friend mat_t operator%(T s, const mat_t& a)
+    {
+        mat_t r;
+        for (size_t i = 0; i < R * C; ++i)
+            r.m_data[i] = rem(s, a.m_data[i]);
         return r;
     }
     constexpr friend mat_t operator-(const mat_t& a)
@@ -343,8 +371,14 @@ public:
     }
     constexpr mat_t& operator*=(const mat_t& other)
     {
-        static_assert(R == C, "mat *= must is square matrix");
-        *this = *this * other;
+        for (size_t i = 0; i < R * C; ++i)
+            m_data[i] *= other.m_data[i];
+        return *this;
+    }
+    constexpr mat_t& operator/=(const mat_t& other)
+    {
+        for (size_t i = 0; i < R * C; ++i)
+            m_data[i] /= other.m_data[i];
         return *this;
     }
     constexpr mat_t& operator%=(const mat_t& other)
@@ -390,6 +424,6 @@ namespace kawaii::mth
 using order = ::kawaii_internal::mth::order_t;
 using ::kawaii_internal::mth::order_col_major;
 using ::kawaii_internal::mth::order_row_major;
-template <typename T, size_t R, size_t C, order Order>
+template <arithmetic T, size_t R, size_t C, order Order>
 using mat = ::kawaii_internal::mth::mat_t<T, R, C, Order>;
 }
