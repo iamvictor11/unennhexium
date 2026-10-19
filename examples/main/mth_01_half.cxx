@@ -4,16 +4,17 @@
 
 // mth_01_half —— 检验 kawaii::mth::half 与 internal/mth 下各求值函数的适配
 //
-//   1. 位级往返: half -> float / double -> half（全 65536 个位模式）
-//   2. 舍入: 就近偶数、次正规、溢出边界
-//   3. 返回 half 的求值函数（half 输入 → half 输出）
-//   4. 用 float 输入的求值函数（返回 float，类型由输入决定）
-//   5. 类型契约: 输入类型 = 输出类型，common_t 只做多参数合并
+//   1. 位级往返 half -> float / double -> half（全 65536 个位模式）
+//   2. 就近偶数舍入 / 次正规 / 溢出边界（float 与 double 两条通道）
+//   3. half 输入的求值函数（返回 half）
+//   4. float 输入的求值函数（返回 float，类型由输入决定）
+//   5. 类型契约：输入类型 = 输出类型，common_t 只做多参数合并
 //   6. 运算符 / 赋值 / 比较
-//   7. 特殊值: inf / NaN / 有符号零
+//   7. 特殊值：inf / NaN / 有符号零 / 运算边界
 //   8. numeric_limits / constant / std::hash
 
 #include "kua.hxx"
+
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -65,7 +66,7 @@ void record(bool ok, const char* label)
 {
     if (ok) { ++g_pass; }
     else { ++g_fail; }
-    printf("  %s%s%s %-38s ", ok ? kGreen : kRed, ok ? "ok" : "FAIL", kReset, label);
+    printf("  %s%s%s %-42s ", ok ? kGreen : kRed, ok ? "ok" : "FAIL", kReset, label);
 }
 
 void section(const char* title)
@@ -85,12 +86,50 @@ bool same_bits(uint16_t a, uint16_t b) noexcept
     return mth::isnan(hb(a)) && mth::isnan(hb(b));
 }
 
+bool near_scalar(double got, double want, double eps) noexcept
+{
+    if (std::isnan(want)) return std::isnan(got);
+    if (std::isinf(want)) return got == want;
+    if (std::isnan(got) || std::isinf(got)) return false;
+
+    const double diff = std::fabs(got - want);
+    if (eps <= 0.0) return diff == 0.0;
+    return diff <= eps * std::fmax(1.0, std::fabs(want));
+}
+
+void check_bool(const char* label, bool ok)
+{
+    record(ok, label);
+    printf("got %s\n", ok ? "true" : "false");
+}
+
+void check_double(const char* label, double got, double want, double eps)
+{
+    record(near_scalar(got, want, eps), label);
+    printf("got %-14.8g want %-14.8g (eps %g)\n", got, want, eps);
+}
+
+void check_float(const char* label, float got, float want, float eps)
+{
+    record(near_scalar(double(got), double(want), double(eps)), label);
+    printf("got %-14.8g want %-14.8g (eps %g)\n", double(got), double(want), double(eps));
+}
+
 void check_half(const char* label, half got, half want)
 {
     record(same_value(got, want), label);
-    printf("got 0x%04X (%-12g) want 0x%04X (%-12g)\n",
+    printf("got 0x%04X (%-14.8g) want 0x%04X (%-14.8g)\n",
         unsigned(got.raw()), double(got.tofloat()),
         unsigned(want.raw()), double(want.tofloat()));
+}
+
+void check_half_near(const char* label, half got, half want, float eps)
+{
+    const double g = double(got.tofloat());
+    const double w = double(want.tofloat());
+    record(near_scalar(g, w, double(eps)), label);
+    printf("got 0x%04X (%-14.8g) want 0x%04X (%-14.8g) (eps %g)\n",
+        unsigned(got.raw()), g, unsigned(want.raw()), w, double(eps));
 }
 
 void check_bits(const char* label, uint16_t got, uint16_t want)
@@ -99,55 +138,10 @@ void check_bits(const char* label, uint16_t got, uint16_t want)
     printf("got 0x%04X want 0x%04X\n", unsigned(got), unsigned(want));
 }
 
-bool near(float got, float want, float eps) noexcept
-{
-    if (std::isnan(want)) return std::isnan(got);
-    if (std::isinf(want)) return got == want;
-    if (std::isnan(got) || std::isinf(got)) return false;
-
-    const float diff = std::fabs(got - want);
-    if (eps <= 0.0f) return diff == 0.0f;
-
-    const float scale = std::fmax(1.0f, std::fabs(want));
-    return diff <= eps * scale;
-}
-
-void check_half_near(const char* label, half got, half want, float eps)
-{
-    const float g = got.tofloat();
-    const float w = want.tofloat();
-    record(near(g, w, eps), label);
-    printf("got 0x%04X (%-12g) want 0x%04X (%-12g) (eps %g)\n",
-        unsigned(got.raw()), double(g),
-        unsigned(want.raw()), double(w), double(eps));
-}
-
-void check_float(const char* label, float got, float want, float eps)
-{
-    record(near(got, want, eps), label);
-    printf("got %-15.9g want %-15.9g (eps %g)\n", double(got), double(want), double(eps));
-}
-
-void check_double(const char* label, double got, double want, double eps)
-{
-    const bool ok =
-        (std::isnan(want) && std::isnan(got)) ||
-        (got == want) ||
-        (std::fabs(got - want) <= eps * std::fmax(1.0, std::fabs(want)));
-    record(ok, label);
-    printf("got %-17.12g want %-17.12g (eps %g)\n", got, want, eps);
-}
-
 void check_int(const char* label, long long got, long long want)
 {
     record(got == want, label);
-    printf("got %-13lld want %-13lld\n", got, want);
-}
-
-void check_bool(const char* label, bool ok)
-{
-    record(ok, label);
-    printf("got %s\n", ok ? "true" : "false");
+    printf("got %-14lld want %-14lld\n", got, want);
 }
 
 struct tally final
@@ -169,7 +163,7 @@ void check_count(const char* label, int total, const tally& t)
     else printf("%d/%d 不一致, 首个出错位模式 0x%04X\n", t.bad, total, t.first);
 }
 
-// MARK: 1. 位级往返
+// MARK: 1. 位级往返 half -> float / double -> half（全 65536 个位模式）
 void test_roundtrip()
 {
     section("1. 位级往返 half -> float / double -> half（全 65536 个位模式）");
@@ -209,7 +203,7 @@ void test_roundtrip()
         count_normal, count_subnormal, count_zero, count_inf, count_nan);
 }
 
-// MARK: 2. 舍入
+// MARK: 2. 就近偶数舍入 / 次正规 / 溢出边界（float 与 double 两条通道）
 void test_rounding()
 {
     section("2. 就近偶数舍入 / 次正规 / 溢出边界（float 与 double 两条通道）");
@@ -241,7 +235,7 @@ void test_rounding()
     check_bits("half_from_double(0.1)", mth::half_from_double(0.1), 0x2E66);
 }
 
-// MARK: 3. 返回 half 的求值函数
+// MARK: 3. half 输入的求值函数（返回 half）
 void test_half_results()
 {
     section("3. half 输入的求值函数（返回 half）");
@@ -329,7 +323,7 @@ void test_half_results()
     check_half_near("normalize_angle_signed(4)", mth::normalize_angle_signed(hd(4.0)), hd(-2.283185307), 1e-2f);
 }
 
-// MARK: 4. float 输入 / float 输出
+// MARK: 4. float 输入的求值函数（返回 float，类型由输入决定）
 void test_float_results()
 {
     section("4. float 输入的求值函数（返回 float，类型由输入决定）");
@@ -388,7 +382,7 @@ void test_float_results()
     check_float("normalize_angle_signed(0.0f)", mth::normalize_angle_signed(0.0f), 0.0f, 1e-6f);
 }
 
-// MARK: 5. 类型契约
+// MARK: 5. 类型契约：输入类型 = 输出类型，common_t 只做多参数合并
 void test_promotion()
 {
     section("5. 类型契约：输入类型 = 输出类型，common_t 只做多参数合并");
@@ -520,7 +514,7 @@ void test_operators()
     check_bool("2.5 >= 2.5", hd(2.5) >= hd(2.5));
 }
 
-// MARK: 7. 特殊值
+// MARK: 7. 特殊值：inf / NaN / 有符号零 / 运算边界
 void test_special_values()
 {
     section("7. 特殊值：inf / NaN / 有符号零 / 运算边界");
@@ -581,7 +575,7 @@ void test_special_values()
     check_bool("isnan(rem(half(inf), half(2)))", mth::isnan(mth::rem(pinf, hd(2.0))));
 }
 
-// MARK: 8. numeric_limits / constant / hash
+// MARK: 8. numeric_limits / constant / std::hash
 void test_limits_and_hash()
 {
     section("8. numeric_limits / constant / std::hash");
@@ -631,10 +625,8 @@ int main()
 {
     useUTF8();
 
-    printf(
-        "%s%s mth_01_half: half 与求值函数的适配检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset
-    );
+    printf("%s%s mth_01_half: half 与求值函数的适配检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
     printf(
         "  sizeof(half) = %zu, digits = %d, max_digits10 = %d\n",
         sizeof(half), std::numeric_limits<half>::digits, std::numeric_limits<half>::max_digits10

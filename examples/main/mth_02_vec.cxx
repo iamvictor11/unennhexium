@@ -7,13 +7,14 @@
 //   1. 构造 / 访问 / swizzle / traits
 //   2. 运算符与复合赋值
 //   3. 分量式一元函数（元素类型不变）
-//   4. 分量式单参数数学函数（元素类型 = 输入元素类型，不再 promote）
+//   4. 分量式单参数函数（元素类型 = 输入元素类型）
 //   5. 分量式二元 / 三元函数
-//   6. 归约与几何：dot / norm / distance / normalize / direction / cross / reflect / wedge / sum / product
-//   7. half 元素与元素类型提升
+//   6. 归约与几何（元素类型 = 输入元素类型）
+//   7. half 元素与元素类型提升（half + half = half）
 //   8. 返回类型契约（输入元素类型 = 输出元素类型）
 
 #include "kua.hxx"
+
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -53,7 +54,7 @@ void record(bool ok, const char* label)
 {
     if (ok) { ++g_pass; }
     else { ++g_fail; }
-    printf("  %s%s%s %-38s ", ok ? kGreen : kRed, ok ? "ok" : "FAIL", kReset, label);
+    printf("  %s%s%s %-42s ", ok ? kGreen : kRed, ok ? "ok" : "FAIL", kReset, label);
 }
 
 void section(const char* title)
@@ -84,6 +85,18 @@ bool near_scalar(double got, double want, double eps) noexcept
     return diff <= eps * std::fmax(1.0, std::fabs(want));
 }
 
+void check_bool(const char* label, bool ok)
+{
+    record(ok, label);
+    printf("got %s\n", ok ? "true" : "false");
+}
+
+void check_double(const char* label, double got, double want, double eps)
+{
+    record(near_scalar(got, want, eps), label);
+    printf("got %-14.8g want %-14.8g (eps %g)\n", got, want, eps);
+}
+
 template <typename V>
 void check_vec(const char* label, const V& got, const V& want)
 {
@@ -100,7 +113,7 @@ void check_vec_near(const char* label, const V& got, const V& want, double eps)
 {
     bool ok = true;
     for (size_t i = 0; i < mth::vec_size_v<V>; ++i)
-        ok = ok && near_scalar(double(got[i]), double(want[i]), eps);
+        ok = ok && near_scalar(double{ got[i] }, double{ want[i] }, eps);
 
     record(ok, label);
     printf("got ");
@@ -108,18 +121,6 @@ void check_vec_near(const char* label, const V& got, const V& want, double eps)
     printf(" want ");
     print_vec(want);
     printf(" (eps %g)\n", eps);
-}
-
-void check_bool(const char* label, bool ok)
-{
-    record(ok, label);
-    printf("got %s\n", ok ? "true" : "false");
-}
-
-void check_double(const char* label, double got, double want, double eps)
-{
-    record(near_scalar(got, want, eps), label);
-    printf("got %-16.10g want %-16.10g (eps %g)\n", got, want, eps);
 }
 
 void check_int(const char* label, long long got, long long want)
@@ -211,7 +212,7 @@ void test_operators()
     check_bool("vec3{1,2,3} != vec3{1,2,4}", vec3<float> { 1, 2, 3 } != vec3<float> { 1, 2, 4 });
 }
 
-// MARK: 3. 分量式一元（元素类型不变）
+// MARK: 3. 分量式一元函数（元素类型不变）
 void test_unary_same_type()
 {
     section("3. 分量式一元函数（元素类型不变）");
@@ -229,7 +230,7 @@ void test_unary_same_type()
     check_vec("saturate({-1,0.5,2})", mth::saturate(vec3<float> { -1, 0.5f, 2 }), vec3<float> { 0, 0.5f, 1 });
 }
 
-// MARK: 4. 单参数数学函数（元素类型 = 输入元素类型）
+// MARK: 4. 分量式单参数函数（元素类型 = 输入元素类型）
 void test_unary_same_element_type()
 {
     section("4. 分量式单参数函数（元素类型 = 输入元素类型）");
@@ -271,7 +272,7 @@ void test_unary_same_element_type()
     check_vec_near("normalize_angle_signed({4,0,-4})", mth::normalize_angle_signed(vec3<float> { 4, 0, -4 }), vec3<float> { 4 - tau, 0, tau - 4 }, 1e-5);
 }
 
-// MARK: 5. 分量式二元 / 三元
+// MARK: 5. 分量式二元 / 三元函数
 void test_binary()
 {
     section("5. 分量式二元 / 三元函数");
@@ -307,7 +308,7 @@ void test_binary()
     check_vec("fma({2,3,4}, {2,2,2}, 1.0f)", mth::fma(vec3<float> { 2, 3, 4 }, vec3<float> { 2, 2, 2 }, 1.0f), vec3<float> { 5, 7, 9 });
 }
 
-// MARK: 6. 归约与几何
+// MARK: 6. 归约与几何（元素类型 = 输入元素类型）
 void test_reduce_geometry()
 {
     section("6. 归约与几何（元素类型 = 输入元素类型）");
@@ -380,7 +381,7 @@ void test_reduce_geometry()
     check_bool("!all_finite({1,inf,3})", !mth::all_finite(vec3<float> { 1, inf, 3 }));
 }
 
-// MARK: 7. half 元素与元素类型提升
+// MARK: 7. half 元素与元素类型提升（half + half = half）
 void test_half_elements()
 {
     section("7. half 元素与元素类型提升（half + half = half）");
@@ -408,7 +409,7 @@ void test_half_elements()
     check_bool("cross(vec3<half>, vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::cross(hv, hv)), vec3<half> >);
 }
 
-// MARK: 8. 返回类型契约
+// MARK: 8. 返回类型契约（输入元素类型 = 输出元素类型）
 void test_contracts()
 {
     section("8. 返回类型契约（输入元素类型 = 输出元素类型）");
@@ -457,10 +458,8 @@ int main()
 {
     useUTF8();
 
-    printf(
-        "%s%s mth_02_vec: vec 的分量式求值函数 / 归约 / 几何检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset
-    );
+    printf("%s%s mth_02_vec: vec 的分量式求值函数 / 归约 / 几何检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
     printf(
         "  sizeof(vec3<float>) = %zu, vec_size_v = %zu\n",
         sizeof(mth::vec3<float>), mth::vec_size_v<mth::vec3<float> >

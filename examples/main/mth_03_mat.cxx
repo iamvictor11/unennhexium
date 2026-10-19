@@ -5,13 +5,16 @@
 // mth_03_mat —— 检验 kawaii::mth::mat 的构造、矩阵代数、变换与投影 / 视图矩阵
 //
 //   1. 构造 / 访问 / row / col / diag / traits
-//   2. mul：mat * mat、mat * vec、vec * mat
+//   2. mul：mat * mat / mat * vec / vec * mat
 //   3. transpose / identity / diagonal / determinant / trace / inverse
-//   4. 元素级：abs / sign / floor / round / min / max / clamp / lerp / saturate / approx_equal
+//   4. 元素级函数
 //   5. translation / scaling / rotation
 //   6. perspective：手性 × 深度范围 × y 轴正方向
 //   7. ortho / frustum
 //   8. look_at
+//   9. 矩阵函数：sqrt / exp / ln / pow
+//   10. 矩阵分解 / 合成（平移 / 旋转 / 缩放 / 偏斜 / 透视）
+//   11. perspective_infinite / reflection / 2D 变换
 
 #include "kua.hxx"
 
@@ -59,28 +62,12 @@ void record(bool ok, const char* label)
 {
     if (ok) { ++g_pass; }
     else { ++g_fail; }
-    printf("  %s%s%s %-40s ", ok ? kGreen : kRed, ok ? "ok" : "FAIL", kReset, label);
+    printf("  %s%s%s %-42s ", ok ? kGreen : kRed, ok ? "ok" : "FAIL", kReset, label);
 }
 
 void section(const char* title)
 {
     printf("\n%s%s== %s ==%s\n", ansi::bold.data(), ansi::fg_cyan.data(), title, kReset);
-}
-
-// 按“行优先”的直观顺序填一个矩阵，避免受 Order 布局影响
-template <typename M>
-M from_rows(std::initializer_list<double> vals)
-{
-    using E = mth::mat_value_t<M>;
-    M m;
-    const size_t cols = mth::mat_cols_v<M>;
-    size_t i = 0;
-    for (double v : vals)
-    {
-        m.at(i / cols, i % cols) = static_cast<E>(v);
-        ++i;
-    }
-    return m;
 }
 
 template <typename V>
@@ -111,6 +98,22 @@ void print_mat(const M& m)
     printf("]");
 }
 
+// 按“行优先”的直观顺序填一个矩阵，避免受 Order 布局影响
+template <typename M>
+M from_rows(std::initializer_list<double> vals)
+{
+    using E = mth::mat_value_t<M>;
+    M m;
+    const size_t cols = mth::mat_cols_v<M>;
+    size_t i = 0;
+    for (double v : vals)
+    {
+        m.at(i / cols, i % cols) = static_cast<E>(v);
+        ++i;
+    }
+    return m;
+}
+
 bool near_scalar(double got, double want, double eps) noexcept
 {
     if (std::isnan(want)) return std::isnan(got);
@@ -120,6 +123,44 @@ bool near_scalar(double got, double want, double eps) noexcept
     const double diff = std::fabs(got - want);
     if (eps <= 0.0) return diff == 0.0;
     return diff <= eps * std::fmax(1.0, std::fabs(want));
+}
+
+void check_bool(const char* label, bool ok)
+{
+    record(ok, label);
+    printf("got %s\n", ok ? "true" : "false");
+}
+
+void check_double(const char* label, double got, double want, double eps)
+{
+    record(near_scalar(got, want, eps), label);
+    printf("got %-14.8g want %-14.8g (eps %g)\n", got, want, eps);
+}
+
+template <typename V>
+void check_vec(const char* label, const V& got, const V& want)
+{
+    record(got == want, label);
+    printf("got ");
+    print_vec(got);
+    printf(" want ");
+    print_vec(want);
+    printf("\n");
+}
+
+template <typename V>
+void check_vec_near(const char* label, const V& got, const V& want, double eps)
+{
+    bool ok = true;
+    for (size_t i = 0; i < mth::vec_size_v<V>; ++i)
+        ok = ok && near_scalar(double{ got[i] }, double{ want[i] }, eps);
+
+    record(ok, label);
+    printf("got ");
+    print_vec(got);
+    printf(" want ");
+    print_vec(want);
+    printf(" (eps %g)\n", eps);
 }
 
 template <typename M>
@@ -149,44 +190,6 @@ void check_mat_near(const char* label, const M& got, const M& want, double eps)
     printf(" (eps %g)\n", eps);
 }
 
-template <typename V>
-void check_vec(const char* label, const V& got, const V& want)
-{
-    record(got == want, label);
-    printf("got ");
-    print_vec(got);
-    printf(" want ");
-    print_vec(want);
-    printf("\n");
-}
-
-template <typename V>
-void check_vec_near(const char* label, const V& got, const V& want, double eps)
-{
-    bool ok = true;
-    for (size_t i = 0; i < mth::vec_size_v<V>; ++i)
-        ok = ok && near_scalar(double(got[i]), double(want[i]), eps);
-
-    record(ok, label);
-    printf("got ");
-    print_vec(got);
-    printf(" want ");
-    print_vec(want);
-    printf(" (eps %g)\n", eps);
-}
-
-void check_bool(const char* label, bool ok)
-{
-    record(ok, label);
-    printf("got %s\n", ok ? "true" : "false");
-}
-
-void check_double(const char* label, double got, double want, double eps)
-{
-    record(near_scalar(got, want, eps), label);
-    printf("got %-14.8g want %-14.8g (eps %g)\n", got, want, eps);
-}
-
 // 把 eye 空间的点用投影矩阵变换，再做透视除法
 template <typename T>
 vec3<double> ndc_of(const mth::mat4<T, mth::storage_order_col_major>& p, double x, double y, double z)
@@ -197,7 +200,7 @@ vec3<double> ndc_of(const mth::mat4<T, mth::storage_order_col_major>& p, double 
     return vec3<double> { double(c[0]) / w, double(c[1]) / w, double(c[2]) / w };
 }
 
-// MARK: 1. 构造 / 访问 / traits
+// MARK: 1. 构造 / 访问 / row / col / diag / traits
 void test_basics()
 {
     section("1. 构造 / 访问 / row / col / diag / traits");
@@ -235,7 +238,7 @@ void test_basics()
     check_bool("!is_mat_v<vec3<float>>", !mth::is_mat_v<vec3<float> >);
 }
 
-// MARK: 2. mul
+// MARK: 2. mul：mat * mat / mat * vec / vec * mat
 void test_mul()
 {
     section("2. mul：mat * mat / mat * vec / vec * mat");
@@ -267,7 +270,7 @@ void test_mul()
     check_vec_near("(A B) v == A (B v)", mth::multiply(mth::multiply(a, b), v), mth::multiply(a, mth::multiply(b, v)), 1e-6);
 }
 
-// MARK: 3. transpose / determinant / trace / inverse
+// MARK: 3. transpose / identity / diagonal / determinant / trace / inverse
 void test_algebra()
 {
     section("3. transpose / identity / diagonal / determinant / trace / inverse");
@@ -299,7 +302,7 @@ void test_algebra()
     );
 }
 
-// MARK: 4. 元素级
+// MARK: 4. 元素级函数
 void test_elementwise()
 {
     section("4. 元素级函数");
@@ -378,7 +381,7 @@ void test_transform()
     check_double("rotation 保持行列式为 1", double(mth::determinant(mth::rotation(vec3<float> { 1, 2, 3 }, 0.7f))), 1.0, 1e-5);
 }
 
-// MARK: 6. perspective
+// MARK: 6. perspective：手性 × 深度范围 × y 轴正方向
 void test_perspective()
 {
     section("6. perspective：手性 × 深度范围 × y 轴正方向");
@@ -525,7 +528,7 @@ void test_look_at()
 }
 }
 
-// MARK: 9. 矩阵函数 sqrt / exp / ln / pow
+// MARK: 9. 矩阵函数：sqrt / exp / ln / pow
 void test_matrix_functions()
 {
     section("9. 矩阵函数：sqrt / exp / ln / pow");
@@ -561,7 +564,7 @@ void test_matrix_functions()
         from_rows<mat3<float> >({ 2, 0, 0, 0, 3, 0, 0, 0, 4 }), 1e-4);
 }
 
-// MARK: 10. decompose / compose
+// MARK: 10. 矩阵分解 / 合成（平移 / 旋转 / 缩放 / 偏斜 / 透视）
 void test_decompose_compose()
 {
     section("10. 矩阵分解 / 合成（平移 / 旋转 / 缩放 / 偏斜 / 透视）");
@@ -676,7 +679,6 @@ void test_graphics_extra()
         vec3<float> { nm(0, 0), nm(1, 1), nm(2, 2) },
         vec3<float> { 0.5f, 1.0f / 3.0f, 0.25f }, 1e-6);
 }
-
 
 // MARK: main
 int main()
