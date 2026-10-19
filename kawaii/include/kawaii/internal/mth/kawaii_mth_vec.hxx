@@ -4,11 +4,8 @@
 #pragma once
 #include "kawaii/internal/mth/kawaii_mth_math.hxx"
 #include <array>
-#include <cassert>
-#include <cmath>
 #include <cstdint>
 #include <algorithm>
-#include <type_traits>
 
 namespace kawaii_internal::mth
 {

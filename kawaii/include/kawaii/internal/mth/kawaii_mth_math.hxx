@@ -2,10 +2,10 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include <type_traits>
+#include <cmath>
 #include <limits>
 #include <cassert>
-#include <cmath>
+#include <type_traits>
 
 namespace kawaii_internal::mth
 {
