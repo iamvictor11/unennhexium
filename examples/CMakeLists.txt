@@ -52,3 +52,4 @@ endfunction()
 
 target_setup(oop_01_interface)
 target_setup(mth_01_half)
+target_setup(mth_02_vec)
