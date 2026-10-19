@@ -3,7 +3,7 @@
 // License: MIT (see LICENSE)
 #pragma once
 
-#include "kawaii/internal/utl/kawaii_utl_cbitset.hxx"
+#include "kawaii/internal/utl/kawaii_utl_bitset.hxx"
 #include "kawaii/internal/utl/kawaii_utl_container.hxx"
 #include "kawaii/internal/utl/kawaii_utl_cvector.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_function.hxx"
