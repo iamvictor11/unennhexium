@@ -445,15 +445,16 @@ template <typename T, typename... Ts>
 struct elem_index_impl<T, list<T, Ts...> >
     : std::integral_constant<size_t, 0> {};
 template <typename T, typename U, typename... Ts>
-struct elem_index_impl<T, list<U, Ts...> >
-    : std::integral_constant<size_t,
+struct elem_index_impl<T, list<U, Ts...> > :
+    std::integral_constant<size_t,
         elem_index_impl<T, list<Ts...> >::value == static_cast<size_t>(-1)
             ? static_cast<size_t>(-1)
-            : elem_index_impl<T, list<Ts...> >::value + 1> {};
+            : elem_index_impl<T, list<Ts...> >::value + 1
+    > {};
 }
 template <typename T, typename L, size_t Fallback = static_cast<size_t>(-1)>
-struct elem_index final
-    : std::integral_constant<
+struct elem_index final :
+    std::integral_constant<
         size_t,
         detail::elem_index_impl<T, L>::value == static_cast<size_t>(-1)
             ? Fallback
@@ -543,7 +544,6 @@ template <typename L>
 using join_t = typename join<L>::type;
 
 // MARK: iota
-// 将索引作为 integral_constant 类型包，仅用于需要索引作为类型参数传给其他模板的场景
 template <typename Seq>
 struct iota;
 template <size_t... Is>
