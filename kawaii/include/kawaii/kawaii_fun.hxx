@@ -3,5 +3,6 @@
 // License: MIT (see LICENSE)
 #pragma once
 
-#include "kawaii/internal/fun/kawaii_fun_type_list.hxx"
 #include "kawaii/internal/fun/kawaii_fun_overload.hxx"
+#include "kawaii/internal/fun/kawaii_fun_type_level.hxx"
+#include "kawaii/internal/fun/kawaii_fun_value_level.hxx"
