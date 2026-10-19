@@ -4,3 +4,4 @@
 #pragma once
 
 #include "kawaii/internal/fun/kawaii_fun_type_list.hxx"
+#include "kawaii/internal/fun/kawaii_fun_overload.hxx"

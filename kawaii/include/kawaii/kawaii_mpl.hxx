@@ -4,6 +4,5 @@
 #pragma once
 
 #include "kawaii/internal/mpl/kawaii_mpl_eval.hxx"
-#include "kawaii/internal/mpl/kawaii_mpl_overload.hxx"
 #include "kawaii/internal/mpl/kawaii_mpl_type.hxx"
 #include "kawaii/internal/mpl/kawaii_mpl_variant.hxx"

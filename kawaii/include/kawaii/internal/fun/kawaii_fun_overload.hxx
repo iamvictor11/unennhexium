@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace kawaii_internal::mpl
+namespace kawaii_internal::fun
 {
 // MARK: overload
 template <typename... Lambdas>
@@ -33,9 +33,9 @@ void foreach(F&& fn, Ts&&... args)
     }
 }
 }
-namespace kawaii::mpl
+namespace kawaii::fun
 {
 template <typename... Lambdas>
-using overload = ::kawaii_internal::mpl::overload<Lambdas...>;
-using ::kawaii_internal::mpl::foreach;
+using overload = ::kawaii_internal::fun::overload<Lambdas...>;
+using ::kawaii_internal::fun::foreach;
 }
