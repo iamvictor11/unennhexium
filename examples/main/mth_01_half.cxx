@@ -607,8 +607,10 @@ int main()
 {
     useUTF8();
 
-    printf("%s%s mth_01_half: half 与求值函数的适配检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
+    printf(
+        "%s%s mth_01_half: half 与求值函数的适配检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset
+    );
     printf(
         "  sizeof(half) = %zu, digits = %d, max_digits10 = %d\n",
         sizeof(half), std::numeric_limits<half>::digits, std::numeric_limits<half>::max_digits10
