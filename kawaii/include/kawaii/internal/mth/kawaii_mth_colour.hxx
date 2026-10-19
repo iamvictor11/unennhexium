@@ -280,9 +280,61 @@ public:
         return *this;
     }
 };
+// MARK: mk
+inline constexpr color_t mkhsv(double h, double s, double v) noexcept
+{
+};
+inline constexpr color_t mkhsl(double h, double s, double l) noexcept
+{
+};
+inline constexpr color_t mkhsi(double h, double s, double i) noexcept
+{
+};
+inline constexpr color_t mkcmyk(double c, double m, double y, double k) noexcept
+{
+};
+inline constexpr color_t mkrgb8(uint8_t r, uint8_t g, uint8_t b) noexcept
+{
+};
+// MARK: to
+struct hsv_t final { double h, s, v; };
+struct hsl_t final { double h, s, l; };
+struct hsi_t final { double h, s, i; };
+struct cmyk_t final { double c, m, y, k; };
+struct rgb8_t final { uint8_t r, g, b; };
+inline constexpr hsv_t tohsv(color_t color) noexcept
+{
+};
+inline constexpr hsl_t tohsl(color_t color) noexcept
+{
+};
+inline constexpr hsi_t tohsi(color_t color) noexcept
+{
+};
+inline constexpr cmyk_t tocmyk(color_t color) noexcept
+{
+};
+inline constexpr rgb8_t torgb8(color_t color) noexcept
+{
+};
 }
 namespace kawaii::mth
 {
 template <arithmetic T> using colour = ::kawaii_internal::mth::colour_t<T>;
 template <arithmetic T> using color = ::kawaii_internal::mth::color_t<T>;
+using ::kawaii_internal::mth::mkhsv;
+using ::kawaii_internal::mth::mkhsl;
+using ::kawaii_internal::mth::mkhsi;
+using ::kawaii_internal::mth::mkcmyk;
+using ::kawaii_internal::mth::mkrgb8;
+using hsv = ::kawaii_internal::mth::hsv_t;
+using hsl = ::kawaii_internal::mth::hsl_t;
+using hsi = ::kawaii_internal::mth::hsi_t;
+using cmyk = ::kawaii_internal::mth::cmyk_t;
+using rgb8 = ::kawaii_internal::mth::rgb8_t;
+using ::kawaii_internal::mth::tohsv;
+using ::kawaii_internal::mth::tohsl;
+using ::kawaii_internal::mth::tohsi;
+using ::kawaii_internal::mth::tocmyk;
+using ::kawaii_internal::mth::torgb8;
 }
