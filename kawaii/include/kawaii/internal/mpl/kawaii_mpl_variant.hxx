@@ -24,7 +24,7 @@ struct variant_index<T, std::variant<Ts...> > : std::integral_constant<size_t, v
 template<typename... T>
 struct dedup_variant_traits final
 {
-    using list = typename fun::type_list<T...>::dedup;
+    using list = typename fun::type::list<T...>::dedup;
     using type = typename list::variant_type;
 };
 }
