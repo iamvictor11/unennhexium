@@ -7,14 +7,13 @@
 //   1. 构造 / 访问 / swizzle / traits
 //   2. 运算符与复合赋值
 //   3. 分量式一元函数（元素类型不变）
-//   4. 分量式一元函数（元素类型按 promote_t 提升）
+//   4. 分量式单参数数学函数（元素类型 = 输入元素类型，不再 promote）
 //   5. 分量式二元 / 三元函数
-//   6. 归约与几何：dot / length / distance / normalize / cross / reflect / sum / product
+//   6. 归约与几何：dot / norm / distance / normalize / direction / cross / reflect / wedge / sum / product
 //   7. half 元素与元素类型提升
-//   8. 返回类型契约
+//   8. 返回类型契约（输入元素类型 = 输出元素类型）
 
 #include "kua.hxx"
-
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -85,7 +84,6 @@ bool near_scalar(double got, double want, double eps) noexcept
     return diff <= eps * std::fmax(1.0, std::fabs(want));
 }
 
-// 逐分量精确比较（元素用 == / !=，NaN 不等于自身）
 template <typename V>
 void check_vec(const char* label, const V& got, const V& want)
 {
@@ -97,7 +95,6 @@ void check_vec(const char* label, const V& got, const V& want)
     printf("\n");
 }
 
-// 逐分量近似比较
 template <typename V>
 void check_vec_near(const char* label, const V& got, const V& want, double eps)
 {
@@ -125,6 +122,12 @@ void check_double(const char* label, double got, double want, double eps)
     printf("got %-16.10g want %-16.10g (eps %g)\n", got, want, eps);
 }
 
+void check_int(const char* label, long long got, long long want)
+{
+    record(got == want, label);
+    printf("got %-14lld want %-14lld\n", got, want);
+}
+
 // MARK: 1. 构造 / 访问 / swizzle / traits
 void test_basics()
 {
@@ -140,29 +143,24 @@ void test_basics()
     check_bool("at(2) == a[2]", a.at(2) == 3.0f);
     check_bool("data() 是连续数组", a.data()[0] == 1.0f && a.data()[2] == 3.0f);
 
-    // 少于 N 个实参时补 0
     const vec3<int> partial { 7 };
     check_bool("vec3<int>{7} -> {7,0,0}", partial.x() == 7 && partial.y() == 0 && partial.z() == 0);
 
     const vec4<double> four { 1.0, 2.0 };
     check_bool("vec4<double>{1,2} -> {1,2,0,0}", four[0] == 1.0 && four[1] == 2.0 && four[2] == 0.0 && four[3] == 0.0);
 
-    // 长度不同的构造
     check_vec("vec4<float>{vec3<float>{1,2,3}}", vec4<float> { vec3<float> { 1, 2, 3 } }, vec4<float> { 1, 2, 3, 0 });
     check_vec("vec2<float>{vec3<float>{4,5,6}}", vec2<float> { vec3<float> { 4, 5, 6 } }, vec2<float> { 4, 5 });
 
-    // swizzle 读
     check_vec("a.xy().get()", a.xy().get(), vec2<float> { 1.0f, 2.0f });
     check_vec("a.swizzle<2,0>().get()", a.swizzle<2, 0>().get(), vec2<float> { 3.0f, 1.0f });
 
-    // swizzle 写
     vec3<float> w { 1.0f, 2.0f, 3.0f };
     w.xy() = vec2<float> { 9.0f, 8.0f };
     check_vec("w.xy() = {9, 8}", w, vec3<float> { 9.0f, 8.0f, 3.0f });
     w.z() = 7.0f;
     check_vec("w.z() = 7", w, vec3<float> { 9.0f, 8.0f, 7.0f });
 
-    // traits
     check_bool("vec_size_v<vec3<float>> == 3", mth::vec_size_v<vec3<float> > == 3);
     check_bool("is_vec_v<vec2<int>>", mth::is_vec_v<vec2<int> >);
     check_bool("is_vec_v<const vec2<int>&>", mth::is_vec_v<const vec2<int>&>);
@@ -231,29 +229,35 @@ void test_unary_same_type()
     check_vec("saturate({-1,0.5,2})", mth::saturate(vec3<float> { -1, 0.5f, 2 }), vec3<float> { 0, 0.5f, 1 });
 }
 
-// MARK: 4. 分量式一元（元素类型提升）
-void test_unary_promoted()
+// MARK: 4. 单参数数学函数（元素类型 = 输入元素类型）
+void test_unary_same_element_type()
 {
-    section("4. 分量式一元函数（元素类型按 promote_t 提升）");
+    section("4. 分量式单参数函数（元素类型 = 输入元素类型）");
 
-    check_vec("sqrt({4,9,16})", mth::sqrt(vec3<float> { 4, 9, 16 }), vec3<float> { 2, 3, 4 });
-    check_vec("sqrt(vec3<int>{4,9,16})", mth::sqrt(vec3<int> { 4, 9, 16 }), vec3<double> { 2, 3, 4 });
-    check_vec("rsqrt({4,16,1})", mth::rsqrt(vec3<float> { 4, 16, 1 }), vec3<float> { 0.5f, 0.25f, 1 });
-    check_vec("inversesqrt({4,4,4})", mth::inversesqrt(vec3<float> { 4, 4, 4 }), vec3<float> { 0.5f, 0.5f, 0.5f });
-    check_vec("exp({0,0,0})", mth::exp(vec3<float> { 0, 0, 0 }), vec3<float> { 1, 1, 1 });
-    check_vec("exp2({1,2,3})", mth::exp2(vec3<float> { 1, 2, 3 }), vec3<float> { 2, 4, 8 });
-    check_vec("ln({1,1,1})", mth::ln(vec3<float> { 1, 1, 1 }), vec3<float> { 0, 0, 0 });
+    // --- float 元素: 保留 float
+    check_vec("sqrt(vec3<float>{4,9,16})", mth::sqrt(vec3<float> { 4, 9, 16 }), vec3<float> { 2, 3, 4 });
+    check_vec("rsqrt(vec3<float>{4,16,1})", mth::rsqrt(vec3<float> { 4, 16, 1 }), vec3<float> { 0.5f, 0.25f, 1 });
+    check_vec("inversesqrt(vec3<float>{4,4,4})", mth::inversesqrt(vec3<float> { 4, 4, 4 }), vec3<float> { 0.5f, 0.5f, 0.5f });
+    check_vec("exp(vec3<float>{0,0,0})", mth::exp(vec3<float> { 0, 0, 0 }), vec3<float> { 1, 1, 1 });
+    check_vec("exp2(vec3<float>{1,2,3})", mth::exp2(vec3<float> { 1, 2, 3 }), vec3<float> { 2, 4, 8 });
+    check_vec("ln(vec3<float>{1,1,1})", mth::ln(vec3<float> { 1, 1, 1 }), vec3<float> { 0, 0, 0 });
     check_vec_near("ln({2,4,8})", mth::ln(vec3<float> { 2, 4, 8 }), vec3<float> { 0.693147f, 1.386294f, 2.079442f }, 1e-6);
     check_vec_near("lg({1000,100,10})", mth::lg(vec3<float> { 1000, 100, 10 }), vec3<float> { 3, 2, 1 }, 1e-6);
     check_vec_near("log2({8,4,2})", mth::log2(vec3<float> { 8, 4, 2 }), vec3<float> { 3, 2, 1 }, 1e-6);
     check_vec_near("log10({1000,100,10})", mth::log10(vec3<float> { 1000, 100, 10 }), vec3<float> { 3, 2, 1 }, 1e-6);
-    check_vec("sin({0,0,0})", mth::sin(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
-    check_vec("cos({0,0,0})", mth::cos(vec3<float> { 0, 0, 0 }), vec3<float> { 1, 1, 1 });
-    check_vec("tan({0,0,0})", mth::tan(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
-    check_vec("asin({0,0,0})", mth::asin(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
-    check_vec("acos({1,1,1})", mth::acos(vec3<float> { 1, 1, 1 }), vec3<float> { 0, 0, 0 });
-    check_vec("atan({0,0,0})", mth::atan(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
+    check_vec("sin(vec3<float>{0,0,0})", mth::sin(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
+    check_vec("cos(vec3<float>{0,0,0})", mth::cos(vec3<float> { 0, 0, 0 }), vec3<float> { 1, 1, 1 });
+    check_vec("tan(vec3<float>{0,0,0})", mth::tan(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
+    check_vec("asin(vec3<float>{0,0,0})", mth::asin(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
+    check_vec("acos(vec3<float>{1,1,1})", mth::acos(vec3<float> { 1, 1, 1 }), vec3<float> { 0, 0, 0 });
+    check_vec("atan(vec3<float>{0,0,0})", mth::atan(vec3<float> { 0, 0, 0 }), vec3<float> { 0, 0, 0 });
 
+    // --- int 元素: 结果仍是 int（截断）
+    check_vec("sqrt(vec3<int>{4,9,16})", mth::sqrt(vec3<int> { 4, 9, 16 }), vec3<int> { 2, 3, 4 });
+    check_vec("sqrt(vec3<int>{2,3,4})", mth::sqrt(vec3<int> { 2, 3, 4 }), vec3<int> { 1, 1, 2 });
+    check_vec("abs(vec3<int>{-1,2,-3})", mth::abs(vec3<int> { -1, 2, -3 }), vec3<int> { 1, 2, 3 });
+
+    // --- 角度换算（float 元素）
     constexpr float pi = 3.141592654f;
     check_vec_near("deg({0,90,180})", mth::deg(vec3<float> { 0, 90, 180 }), vec3<float> { 0, pi / 2, pi }, 1e-5);
     check_vec_near("grad({0,100,200})", mth::grad(vec3<float> { 0, 100, 200 }), vec3<float> { 0, pi / 2, pi }, 1e-5);
@@ -292,6 +296,7 @@ void test_binary()
 
     check_vec("pow({2,3,4}, {2,2,2})", mth::pow(vec3<float> { 2, 3, 4 }, vec3<float> { 2, 2, 2 }), vec3<float> { 4, 9, 16 });
     check_vec("pow({2,3,4}, 2.0f)", mth::pow(vec3<float> { 2, 3, 4 }, 2.0f), vec3<float> { 4, 9, 16 });
+    check_vec("pow(vec3<int>{2,3,4}, 2)", mth::pow(vec3<int> { 2, 3, 4 }, 2), vec3<int> { 4, 9, 16 });
     check_vec("mod({-1,1,5}, 3.0f)", mth::mod(vec3<float> { -1, 1, 5 }, 3.0f), vec3<float> { 2, 1, 2 });
     check_vec("rem(vec3<int>{7,8,9}, 3)", mth::rem(vec3<int> { 7, 8, 9 }, 3), vec3<int> { 1, 2, 0 });
     check_vec("fmod({-5.5,5.5,4}, 2.0f)", mth::fmod(vec3<float> { -5.5f, 5.5f, 4 }, 2.0f), vec3<float> { -1.5f, 1.5f, 0 });
@@ -305,33 +310,61 @@ void test_binary()
 // MARK: 6. 归约与几何
 void test_reduce_geometry()
 {
-    section("6. 归约与几何");
+    section("6. 归约与几何（元素类型 = 输入元素类型）");
 
-    check_double("dot(vec2{1,2}, vec2{3,4})", mth::dot(vec2<float> { 1, 2 }, vec2<float> { 3, 4 }), 11.0, 0.0);
-    check_double("dot(vec3<int>{1,2,3}, vec3<int>{1,1,1})", mth::dot(vec3<int> { 1, 2, 3 }, vec3<int> { 1, 1, 1 }), 6.0, 0.0);
+    // --- dot
+    check_double("dot(vec2<float>{1,2}, vec2<float>{3,4})", mth::dot(vec2<float> { 1, 2 }, vec2<float> { 3, 4 }), 11.0, 0.0);
+    check_int("dot(vec3<int>{1,2,3}, vec3<int>{1,1,1})", mth::dot(vec3<int> { 1, 2, 3 }, vec3<int> { 1, 1, 1 }), 6);
+
+    // --- norm
+    check_double("norm_sq({1,2,2})", mth::norm_sq(vec3<float> { 1, 2, 2 }), 9.0, 0.0);
+    check_double("norm({1,2,2})",    mth::norm(vec3<float> { 1, 2, 2 }),    3.0, 0.0);
     check_double("length_sq({1,2,2})", mth::length_sq(vec3<float> { 1, 2, 2 }), 9.0, 0.0);
-    check_double("length({1,2,2})", mth::length(vec3<float> { 1, 2, 2 }), 3.0, 0.0);
+    check_double("length({1,2,2})",    mth::length(vec3<float> { 1, 2, 2 }),    3.0, 0.0);
+    check_double("magnitude_sq({1,2,2})", mth::magnitude_sq(vec3<float> { 1, 2, 2 }), 9.0, 0.0);
+    check_double("magnitude({1,2,2})",    mth::magnitude(vec3<float> { 1, 2, 2 }),    3.0, 0.0);
+    check_bool("norm / length / magnitude 同值",
+        mth::norm(vec3<float> { 1, 2, 2 }) == mth::length(vec3<float> { 1, 2, 2 }) &&
+        mth::norm(vec3<float> { 1, 2, 2 }) == mth::magnitude(vec3<float> { 1, 2, 2 }));
+
+    // --- int 元素: 归约结果是 int
+    check_int("norm_sq(vec3<int>{1,2,2}) -> int", mth::norm_sq(vec3<int> { 1, 2, 2 }), 9);
+    check_int("norm(vec3<int>{0,3,4}) -> int", mth::norm(vec3<int> { 0, 3, 4 }), 5);
+    check_int("sum(vec3<int>{1,2,3}) -> int", mth::sum(vec3<int> { 1, 2, 3 }), 6);
+
+    // --- distance
     check_double("distance_sq({0,0}, {3,4})", mth::distance_sq(vec2<float> { 0, 0 }, vec2<float> { 3, 4 }), 25.0, 0.0);
-    check_double("distance({0,0}, {3,4})", mth::distance(vec2<float> { 0, 0 }, vec2<float> { 3, 4 }), 5.0, 0.0);
+    check_double("distance({0,0}, {3,4})",    mth::distance(vec2<float> { 0, 0 }, vec2<float> { 3, 4 }),    5.0,  0.0);
 
+    // --- normalize（float 元素）
     check_vec_near("normalize({0,3,4})", mth::normalize(vec3<float> { 0, 3, 4 }), vec3<float> { 0, 0.6f, 0.8f }, 1e-6);
-    check_double("length(normalize({1,2,3}))", mth::length(mth::normalize(vec3<float> { 1, 2, 3 })), 1.0, 1e-6);
+    check_double("norm(normalize({1,2,3}))", mth::norm(mth::normalize(vec3<float> { 1, 2, 3 })), 1.0, 1e-6);
 
+    // --- direction
+    check_vec("direction(v) == normalize(v)", mth::direction(vec3<float> { 0, 3, 4 }), mth::normalize(vec3<float> { 0, 3, 4 }));
+    check_vec_near("direction({0,0}, {3,4})", mth::direction(vec2<float> { 0, 0 }, vec2<float> { 3, 4 }), vec2<float> { 0.6f, 0.8f }, 1e-6);
+    check_vec_near("direction({1,2,3}, {4,6,8})", mth::direction(vec3<float> { 1, 2, 3 }, vec3<float> { 4, 6, 8 }), mth::normalize(vec3<float> { 3, 4, 5 }), 1e-6);
+
+    // --- cross
     check_vec("cross({1,0,0}, {0,1,0})", mth::cross(vec3<float> { 1, 0, 0 }, vec3<float> { 0, 1, 0 }), vec3<float> { 0, 0, 1 });
     check_vec("cross({1,2,3}, {4,5,6})", mth::cross(vec3<float> { 1, 2, 3 }, vec3<float> { 4, 5, 6 }), vec3<float> { -3, 6, -3 });
+
+    // --- reflect
     check_vec("reflect({1,-1,0}, {0,1,0})", mth::reflect(vec3<float> { 1, -1, 0 }, vec3<float> { 0, 1, 0 }), vec3<float> { 1, 1, 0 });
 
-    check_double("wedge({1,0}, {0,1})",  double(mth::wedge(vec2<float> { 1, 0 }, vec2<float> { 0, 1 })),  1.0,  0.0);
-    check_double("wedge({1,2}, {3,4})",  double(mth::wedge(vec2<float> { 1, 2 }, vec2<float> { 3, 4 })), -2.0,  0.0);
-    check_double("wedge({3,4}, {1,2})",  double(mth::wedge(vec2<float> { 3, 4 }, vec2<float> { 1, 2 })),  2.0,  0.0);
+    // --- wedge
+    check_double("wedge({1,0}, {0,1})", double(mth::wedge(vec2<float> { 1, 0 }, vec2<float> { 0, 1 })),  1.0, 0.0);
+    check_double("wedge({1,2}, {3,4})", double(mth::wedge(vec2<float> { 1, 2 }, vec2<float> { 3, 4 })), -2.0, 0.0);
+    check_double("wedge({3,4}, {1,2})", double(mth::wedge(vec2<float> { 3, 4 }, vec2<float> { 1, 2 })),  2.0, 0.0);
     check_double("wedge({1,2}, {2,4}) == 0", double(mth::wedge(vec2<float> { 1, 2 }, vec2<float> { 2, 4 })), 0.0, 0.0);
 
+    // --- reduce
     check_double("sum({1,2,3})", mth::sum(vec3<float> { 1, 2, 3 }), 6.0, 0.0);
-    check_double("sum(vec3<int>{1,2,3})", mth::sum(vec3<int> { 1, 2, 3 }), 6.0, 0.0);
     check_double("product({2,3,4})", mth::product(vec3<float> { 2, 3, 4 }), 24.0, 0.0);
     check_double("min_component({3,-1,2})", double(mth::min_component(vec3<float> { 3, -1, 2 })), -1.0, 0.0);
     check_double("max_component({3,-1,2})", double(mth::max_component(vec3<float> { 3, -1, 2 })), 3.0, 0.0);
 
+    // --- approx_equal / is
     check_bool("approx_equal({1,2,3}, {1,2,3})", mth::approx_equal(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3 }));
     check_bool("!approx_equal({1,2,3}, {1,2,4})", !mth::approx_equal(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 4 }));
     check_bool("approx_equal({1,2,3}, {1,2,3.0005}, 1e-3)", mth::approx_equal(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3.0005f }, 1e-3f));
@@ -350,46 +383,72 @@ void test_reduce_geometry()
 // MARK: 7. half 元素与元素类型提升
 void test_half_elements()
 {
-    section("7. half 元素与元素类型提升");
+    section("7. half 元素与元素类型提升（half + half = half）");
 
     const vec3<half> hv { 1, 2, 3 };
     check_vec("vec3<half>{1,2,3} + {1,1,1}", hv + vec3<half> { 1, 1, 1 }, vec3<half> { 2, 3, 4 });
     check_vec("floor(vec3<half>{-1.5,2.5,3.5})", mth::floor(vec3<half> { -1.5, 2.5, 3.5 }), vec3<half> { -2, 2, 3 });
     check_vec("abs(vec3<half>{-1,2,-3})", mth::abs(vec3<half> { -1, 2, -3 }), vec3<half> { 1, 2, 3 });
     check_vec("saturate(vec3<half>{-1,0.5,2})", mth::saturate(vec3<half> { -1, 0.5, 2 }), vec3<half> { 0, 0.5, 1 });
-    check_vec("sqrt(vec3<half>{4,9,16})", mth::sqrt(vec3<half> { 4, 9, 16 }), vec3<float> { 2, 3, 4 });
+    check_vec("sqrt(vec3<half>{4,9,16})", mth::sqrt(vec3<half> { 4, 9, 16 }), vec3<half> { 2, 3, 4 });
     check_vec("min(vec3<half>{1,5,3}, vec3<half>{4,2,6})", mth::min(vec3<half> { 1, 5, 3 }, vec3<half> { 4, 2, 6 }), vec3<half> { 1, 2, 3 });
 
     check_double("dot(vec3<half>{1,2,3}, {1,1,1})", mth::dot(hv, vec3<half> { 1, 1, 1 }), 6.0, 0.0);
+    check_double("norm(vec3<half>{0,3,4})",   mth::norm(vec3<half> { 0, 3, 4 }),   5.0, 0.0);
     check_double("length(vec3<half>{0,3,4})", mth::length(vec3<half> { 0, 3, 4 }), 5.0, 0.0);
-    check_vec("cross(vec3<half>, vec3<half>)", mth::cross(vec3<half> { 1, 0, 0 }, vec3<half> { 0, 1, 0 }), vec3<float> { 0, 0, 1 });
+    check_vec("cross(vec3<half>, vec3<half>)", mth::cross(vec3<half> { 1, 0, 0 }, vec3<half> { 0, 1, 0 }), vec3<half> { 0, 0, 1 });
 
-    // 元素类型契约
+    // --- 元素类型契约（half 输入 → half 输出）
     check_bool("floor(vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::floor(vec3<half> {})), vec3<half> >);
-    check_bool("sqrt(vec3<half>) -> vec3<float>", std::is_same_v<decltype(mth::sqrt(vec3<half> {})), vec3<float> >);
-    check_bool("dot(vec3<half>, vec3<half>) -> float", std::is_same_v<decltype(mth::dot(hv, hv)), float>);
+    check_bool("sqrt(vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::sqrt(vec3<half> {})), vec3<half> >);
+    check_bool("sin(vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::sin(vec3<half> {})), vec3<half> >);
+    check_bool("dot(vec3<half>, vec3<half>) -> half", std::is_same_v<decltype(mth::dot(hv, hv)), half>);
+    check_bool("norm(vec3<half>) -> half", std::is_same_v<decltype(mth::norm(hv)), half>);
     check_bool("min(vec3<half>, vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::min(hv, hv)), vec3<half> >);
+    check_bool("cross(vec3<half>, vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::cross(hv, hv)), vec3<half> >);
 }
 
 // MARK: 8. 返回类型契约
 void test_contracts()
 {
-    section("8. 返回类型契约");
+    section("8. 返回类型契约（输入元素类型 = 输出元素类型）");
 
+    // --- 单参数函数: 返回 = 输入
     check_bool("abs(vec3<float>) -> vec3<float>", std::is_same_v<decltype(mth::abs(vec3<float> {})), vec3<float> >);
     check_bool("sqrt(vec3<float>) -> vec3<float>", std::is_same_v<decltype(mth::sqrt(vec3<float> {})), vec3<float> >);
-    check_bool("sqrt(vec3<int>) -> vec3<double>", std::is_same_v<decltype(mth::sqrt(vec3<int> {})), vec3<double> >);
+    check_bool("sqrt(vec3<int>) -> vec3<int>", std::is_same_v<decltype(mth::sqrt(vec3<int> {})), vec3<int> >);
+    check_bool("sqrt(vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::sqrt(vec3<half> {})), vec3<half> >);
+
+    // --- 多参数函数: 返回 = common_t<...>
     check_bool("min(vec3<float>, vec3<float>) -> vec3<float>", std::is_same_v<decltype(mth::min(vec3<float> {}, vec3<float> {})), vec3<float> >);
     check_bool("min(vec3<float>, 1.0) -> vec3<double>", std::is_same_v<decltype(mth::min(vec3<float> {}, 1.0)), vec3<double> >);
     check_bool("lerp(vec3<float>, vec3<float>, 0.5f) -> vec3<float>", std::is_same_v<decltype(mth::lerp(vec3<float> {}, vec3<float> {}, 0.5f)), vec3<float> >);
     check_bool("lerp(vec3<float>, vec3<float>, 0.5) -> vec3<double>", std::is_same_v<decltype(mth::lerp(vec3<float> {}, vec3<float> {}, 0.5)), vec3<double> >);
     check_bool("clamp(vec3<float>, 0.0f, 1.0f) -> vec3<float>", std::is_same_v<decltype(mth::clamp(vec3<float> {}, 0.0f, 1.0f)), vec3<float> >);
-    check_bool("cross(vec3<int>, vec3<int>) -> vec3<double>", std::is_same_v<decltype(mth::cross(vec3<int> {}, vec3<int> {})), vec3<double> >);
-    check_bool("normalize(vec3<int>) -> vec3<double>", std::is_same_v<decltype(mth::normalize(vec3<int> {})), vec3<double> >);
+    check_bool("cross(vec3<int>, vec3<int>) -> vec3<int>", std::is_same_v<decltype(mth::cross(vec3<int> {}, vec3<int> {})), vec3<int> >);
+    check_bool("normalize(vec3<int>) -> vec3<int>", std::is_same_v<decltype(mth::normalize(vec3<int> {})), vec3<int> >);
     check_bool("dot(vec3<float>, vec3<double>) -> double", std::is_same_v<decltype(mth::dot(vec3<float> {}, vec3<double> {})), double>);
+    check_bool("dot(vec3<half>, vec3<half>) -> half", std::is_same_v<decltype(mth::dot(vec3<half> {}, vec3<half> {})), half>);
+
+    // --- reduce
     check_bool("sum(vec3<float>) -> float", std::is_same_v<decltype(mth::sum(vec3<float> {})), float>);
+    check_bool("sum(vec3<int>) -> int", std::is_same_v<decltype(mth::sum(vec3<int> {})), int>);
     check_bool("min_component(vec3<float>) -> float", std::is_same_v<decltype(mth::min_component(vec3<float> {})), float>);
     check_bool("approx_equal(vec3<float>, vec3<float>) -> bool", std::is_same_v<decltype(mth::approx_equal(vec3<float> {}, vec3<float> {})), bool>);
+
+    // --- norm 家族契约：主名 + 别名一致
+    check_bool("norm(vec3<float>) -> float", std::is_same_v<decltype(mth::norm(vec3<float> {})), float>);
+    check_bool("norm_sq(vec3<int>) -> int", std::is_same_v<decltype(mth::norm_sq(vec3<int> {})), int>);
+    check_bool("norm(vec3<int>) -> int", std::is_same_v<decltype(mth::norm(vec3<int> {})), int>);
+    check_bool("length == norm 返回类型", std::is_same_v<decltype(mth::length(vec3<float> {})), decltype(mth::norm(vec3<float> {}))>);
+    check_bool("magnitude == norm 返回类型", std::is_same_v<decltype(mth::magnitude(vec3<float> {})), decltype(mth::norm(vec3<float> {}))>);
+    check_bool("norm_sq(vec3<int>) == dot 返回类型", std::is_same_v<decltype(mth::norm_sq(vec3<int> {})), decltype(mth::dot(vec3<int> {}, vec3<int> {}))>);
+
+    // --- direction 契约
+    check_bool("direction(1 参) == normalize 返回类型", std::is_same_v<decltype(mth::direction(vec3<float> {})), decltype(mth::normalize(vec3<float> {}))>);
+    check_bool("direction(vec3<float>, vec3<float>) -> vec3<float>", std::is_same_v<decltype(mth::direction(vec3<float> {}, vec3<float> {})), vec3<float> >);
+    check_bool("direction(vec3<int>, vec3<int>) -> vec3<int>", std::is_same_v<decltype(mth::direction(vec3<int> {}, vec3<int> {})), vec3<int> >);
+    check_bool("direction(vec3<half>, vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::direction(vec3<half> {}, vec3<half> {})), vec3<half> >);
 }
 }
 
@@ -410,7 +469,7 @@ int main()
     test_basics();
     test_operators();
     test_unary_same_type();
-    test_unary_promoted();
+    test_unary_same_element_type();
     test_binary();
     test_reduce_geometry();
     test_half_elements();
