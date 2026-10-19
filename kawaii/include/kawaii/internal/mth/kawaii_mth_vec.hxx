@@ -325,9 +325,15 @@ public:
         return *this;
     }
 };
+template <arithmetic T> using vec2_t = vec_t<T, 2>;
+template <arithmetic T> using vec3_t = vec_t<T, 3>;
+template <arithmetic T> using vec4_t = vec_t<T, 4>;
 }
 namespace kawaii::mth
 {
 template <arithmetic T, size_t N>
 using vec = ::kawaii_internal::mth::vec_t<T, N>;
+template <arithmetic T> using vec2 = vec<T, 2>;
+template <arithmetic T> using vec3 = vec<T, 3>;
+template <arithmetic T> using vec4 = vec<T, 4>;
 }

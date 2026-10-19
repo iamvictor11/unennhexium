@@ -11,12 +11,12 @@ template <arithmetic T>
 struct colour_t final
 {
 private:
-    vec_t<T, 4> m_data;
+    vec4_t<T> m_data;
 public:
     constexpr colour_t() : m_data(T(0), T(0), T(0), T(1)) {}
     constexpr colour_t(T r, T g, T b, T a) : m_data(r, g, b, a) {}
-    explicit constexpr colour_t(const vec_t<T, 4>& v) : m_data(v) {}
-    explicit constexpr colour_t(const vec_t<T, 3>& v) : m_data(v[0], v[1], v[2], T(1)) {}
+    explicit constexpr colour_t(const vec4_t<T>& v) : m_data(v) {}
+    explicit constexpr colour_t(const vec3_t<T>& v) : m_data(v[0], v[1], v[2], T(1)) {}
 public:
     constexpr auto operator[](size_t i) -> T& { return m_data[i]; }
     constexpr auto operator[](size_t i) const -> const T& { return m_data[i]; }
@@ -34,20 +34,20 @@ public:
     constexpr auto a() const -> const T& { return m_data[3]; }
 public:
     template <size_t... Idxs>
-    constexpr auto swizzle() -> typename vec_t<T, 4>::template swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() -> typename vec4_t<T>::template swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
     template <size_t... Idxs>
-    constexpr auto swizzle() const -> typename vec_t<T, 4>::template const_swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() const -> typename vec4_t<T>::template const_swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
 public:
-    constexpr auto rgb() -> typename vec_t<T, 4>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
-    constexpr auto rgb() const -> typename vec_t<T, 4>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
-    constexpr auto rgba() -> typename vec_t<T, 4>::template swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
-    constexpr auto rgba() const -> typename vec_t<T, 4>::template const_swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
+    constexpr auto rgb() -> typename vec4_t<T>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto rgb() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto rgba() -> typename vec4_t<T>::template swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
+    constexpr auto rgba() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
 public:
     static constexpr auto transparent() -> colour_t { return {T(0), T(0), T(0), T(0)}; }
     static constexpr auto black() -> colour_t { return {T(0), T(0), T(0), T(1)}; }
@@ -149,12 +149,12 @@ template <arithmetic T>
 struct color_t final
 {
 private:
-    vec_t<T, 3> m_data;
+    vec3_t<T> m_data;
 public:
     constexpr color_t() : m_data(T(0), T(0), T(0)) {}
     constexpr color_t(T r, T g, T b) : m_data(r, g, b) {}
-    explicit constexpr color_t(const vec_t<T, 3>& v) : m_data(v) {}
-    explicit constexpr color_t(const vec_t<T, 4>& v) : m_data(v[0], v[1], v[2]) {}
+    explicit constexpr color_t(const vec3_t<T>& v) : m_data(v) {}
+    explicit constexpr color_t(const vec4_t<T>& v) : m_data(v[0], v[1], v[2]) {}
 public:
     constexpr auto operator[](size_t i) -> T& { return m_data[i]; }
     constexpr auto operator[](size_t i) const -> const T& { return m_data[i]; }
@@ -170,18 +170,18 @@ public:
     constexpr auto b() const -> const T& { return m_data[2]; }
 public:
     template <size_t... Idxs>
-    constexpr auto swizzle() -> typename vec_t<T, 3>::template swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() -> typename vec3_t<T>::template swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
     template <size_t... Idxs>
-    constexpr auto swizzle() const -> typename vec_t<T, 3>::template const_swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() const -> typename vec3_t<T>::template const_swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
 public:
-    constexpr auto rgb() -> typename vec_t<T, 3>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
-    constexpr auto rgb() const -> typename vec_t<T, 3>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto rgb() -> typename vec3_t<T>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto rgb() const -> typename vec3_t<T>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
 public:
     static constexpr auto black() -> color_t { return {T(0), T(0), T(0)}; }
     static constexpr auto white() -> color_t { return {T(1), T(1), T(1)}; }

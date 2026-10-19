@@ -11,11 +11,11 @@ template <arithmetic T>
 struct quat_t final
 {
 private:
-    vec_t<T, 4> m_data;
+    vec4_t<T> m_data;
 public:
     constexpr quat_t() : m_data(T(0), T(0), T(0), T(1)) {}
     constexpr quat_t(T x, T y, T z, T w) : m_data(x, y, z, w) {}
-    explicit constexpr quat_t(const vec_t<T, 3>& v, T s) : m_data(v[0], v[1], v[2], s) {}
+    explicit constexpr quat_t(const vec3_t<T>& v, T s) : m_data(v[0], v[1], v[2], s) {}
 public:
     constexpr auto operator[](size_t i) -> T& { return m_data[i]; }
     constexpr auto operator[](size_t i) const -> const T& { return m_data[i]; }
@@ -33,22 +33,22 @@ public:
     constexpr auto w() const -> const T& { return m_data[3]; }
 public:
     template <size_t... Idxs>
-    constexpr auto swizzle() -> typename vec_t<T, 4>::template swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() -> typename vec4_t<T>::template swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
     template <size_t... Idxs>
-    constexpr auto swizzle() const -> typename vec_t<T, 4>::template const_swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() const -> typename vec4_t<T>::template const_swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
 public:
-    constexpr auto xy() -> typename vec_t<T, 4>::template swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
-    constexpr auto xy() const -> typename vec_t<T, 4>::template const_swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
-    constexpr auto xyz() -> typename vec_t<T, 4>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
-    constexpr auto xyz() const -> typename vec_t<T, 4>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
-    constexpr auto xyzw() -> typename vec_t<T, 4>::template swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
-    constexpr auto xyzw() const -> typename vec_t<T, 4>::template const_swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
+    constexpr auto xy() -> typename vec4_t<T>::template swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
+    constexpr auto xy() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
+    constexpr auto xyz() -> typename vec4_t<T>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto xyz() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto xyzw() -> typename vec4_t<T>::template swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
+    constexpr auto xyzw() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
 public:
     static constexpr auto identity() -> quat_t { return {}; }
 public:

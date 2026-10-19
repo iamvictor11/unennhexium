@@ -419,6 +419,15 @@ public:
         return *this;
     }
 };
+template <arithmetic T, order_t Order> using mat2_t = mat_t<T, 2, 2, Order>;
+template <arithmetic T, order_t Order> using mat3_t = mat_t<T, 3, 3, Order>;
+template <arithmetic T, order_t Order> using mat4_t = mat_t<T, 4, 4, Order>;
+template <arithmetic T, order_t Order> using mat2x3_t = mat_t<T, 2, 3, Order>;
+template <arithmetic T, order_t Order> using mat2x4_t = mat_t<T, 2, 4, Order>;
+template <arithmetic T, order_t Order> using mat3x2_t = mat_t<T, 3, 2, Order>;
+template <arithmetic T, order_t Order> using mat3x4_t = mat_t<T, 3, 4, Order>;
+template <arithmetic T, order_t Order> using mat4x2_t = mat_t<T, 4, 2, Order>;
+template <arithmetic T, order_t Order> using mat4x3_t = mat_t<T, 4, 3, Order>;
 // MARK: handedness
 enum class handedness_t : uint8_t { left = 0, right };
 inline constexpr auto handedness_left = handedness_t::left;
@@ -431,6 +440,15 @@ using ::kawaii_internal::mth::order_col_major;
 using ::kawaii_internal::mth::order_row_major;
 template <arithmetic T, size_t R, size_t C, order Order>
 using mat = ::kawaii_internal::mth::mat_t<T, R, C, Order>;
+template <arithmetic T, order Order> using mat2 = mat<T, 2, 2, Order>;
+template <arithmetic T, order Order> using mat3 = mat<T, 3, 3, Order>;
+template <arithmetic T, order Order> using mat4 = mat<T, 4, 4, Order>;
+template <arithmetic T, order Order> using mat2x3 = mat<T, 2, 3, Order>;
+template <arithmetic T, order Order> using mat2x4 = mat<T, 2, 4, Order>;
+template <arithmetic T, order Order> using mat3x2 = mat<T, 3, 2, Order>;
+template <arithmetic T, order Order> using mat3x4 = mat<T, 3, 4, Order>;
+template <arithmetic T, order Order> using mat4x2 = mat<T, 4, 2, Order>;
+template <arithmetic T, order Order> using mat4x3 = mat<T, 4, 3, Order>;
 using handedness = ::kawaii_internal::mth::handedness_t;
 using ::kawaii_internal::mth::handedness_left;
 using ::kawaii_internal::mth::handedness_right;
