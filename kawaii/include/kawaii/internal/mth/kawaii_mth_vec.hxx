@@ -797,7 +797,7 @@ constexpr bool all_finite(const vec_t<T, N>& v) noexcept
     return true;
 }
 
-// MARK: dot / length / distance
+// MARK: dot
 template <arithmetic T, size_t N, arithmetic U>
 constexpr auto dot(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
 {
@@ -807,16 +807,26 @@ constexpr auto dot(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
         acc += static_cast<R>(a[i]) * static_cast<R>(b[i]);
     return acc;
 }
+// MARK: norm / length / magnitude
 template <arithmetic T, size_t N>
-constexpr auto length_sq(const vec_t<T, N>& v) noexcept
+constexpr auto norm_sq(const vec_t<T, N>& v) noexcept
 {
     return dot(v, v);
 }
 template <arithmetic T, size_t N>
-constexpr auto length(const vec_t<T, N>& v) noexcept
+constexpr auto norm(const vec_t<T, N>& v) noexcept
 {
-    return std::sqrt(length_sq(v));
+    return std::sqrt(norm_sq(v));
 }
+template <arithmetic T, size_t N>
+constexpr auto length_sq(const vec_t<T, N>& v) noexcept    { return norm_sq(v); }
+template <arithmetic T, size_t N>
+constexpr auto length(const vec_t<T, N>& v) noexcept       { return norm(v); }
+template <arithmetic T, size_t N>
+constexpr auto magnitude_sq(const vec_t<T, N>& v) noexcept { return norm_sq(v); }
+template <arithmetic T, size_t N>
+constexpr auto magnitude(const vec_t<T, N>& v) noexcept    { return norm(v); }
+// MARK: distance
 template <arithmetic T, size_t N, arithmetic U>
 constexpr auto distance_sq(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
 {
@@ -835,17 +845,32 @@ constexpr auto distance(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
     return std::sqrt(distance_sq(a, b));
 }
 
-// MARK: normalize / cross / reflect
+// MARK: normalize / direction
 template <arithmetic T, size_t N>
 constexpr auto normalize(const vec_t<T, N>& v) noexcept
 {
     using F = math_detail::promote_t<T>;
-    const F len = length(v);
+    const F len = norm(v);
     vec_t<F, N> r;
     for (size_t i = 0; i < N; ++i)
         r[i] = static_cast<F>(v[i]) / len;
     return r;
 }
+template <arithmetic T, size_t N>
+constexpr auto direction(const vec_t<T, N>& v) noexcept
+{
+    return normalize(v);
+}
+template <arithmetic T, size_t N, arithmetic U>
+constexpr auto direction(const vec_t<T, N>& from, const vec_t<U, N>& to) noexcept
+{
+    using F = math_detail::promote_t<math_detail::common_t<T, U> >;
+    vec_t<F, N> diff;
+    for (size_t i = 0; i < N; ++i)
+        diff[i] = static_cast<F>(to[i]) - static_cast<F>(from[i]);
+    return normalize(diff);
+}
+// MARK: cross / reflect
 template <arithmetic T, arithmetic U>
 constexpr auto cross(const vec_t<T, 3>& a, const vec_t<U, 3>& b) noexcept
 {
@@ -931,7 +956,6 @@ using ::kawaii_internal::mth::floor;
 using ::kawaii_internal::mth::ceil;
 using ::kawaii_internal::mth::round;
 using ::kawaii_internal::mth::roundeven;
-using ::kawaii_internal::mth::saturate;
 using ::kawaii_internal::mth::sqrt;
 using ::kawaii_internal::mth::rsqrt;
 using ::kawaii_internal::mth::inversesqrt;
@@ -957,15 +981,16 @@ using ::kawaii_internal::mth::tograd;
 using ::kawaii_internal::mth::toturn;
 using ::kawaii_internal::mth::normalize_angle;
 using ::kawaii_internal::mth::normalize_angle_signed;
+using ::kawaii_internal::mth::min;
+using ::kawaii_internal::mth::max;
 using ::kawaii_internal::mth::rem;
 using ::kawaii_internal::mth::fmod;
 using ::kawaii_internal::mth::remainder;
 using ::kawaii_internal::mth::mod;
 using ::kawaii_internal::mth::pow;
-using ::kawaii_internal::mth::min;
-using ::kawaii_internal::mth::max;
 using ::kawaii_internal::mth::clamp;
 using ::kawaii_internal::mth::lerp;
+using ::kawaii_internal::mth::saturate;
 using ::kawaii_internal::mth::step;
 using ::kawaii_internal::mth::smoothstep;
 using ::kawaii_internal::mth::fma;
@@ -975,12 +1000,17 @@ using ::kawaii_internal::mth::all_nan;
 using ::kawaii_internal::mth::any_inf;
 using ::kawaii_internal::mth::all_finite;
 using ::kawaii_internal::mth::dot;
-using ::kawaii_internal::mth::cross;
-using ::kawaii_internal::mth::length;
+using ::kawaii_internal::mth::norm_sq;
+using ::kawaii_internal::mth::norm;
 using ::kawaii_internal::mth::length_sq;
-using ::kawaii_internal::mth::distance;
+using ::kawaii_internal::mth::length;
+using ::kawaii_internal::mth::magnitude_sq;
+using ::kawaii_internal::mth::magnitude;
 using ::kawaii_internal::mth::distance_sq;
+using ::kawaii_internal::mth::distance;
 using ::kawaii_internal::mth::normalize;
+using ::kawaii_internal::mth::direction;
+using ::kawaii_internal::mth::cross;
 using ::kawaii_internal::mth::reflect;
 using ::kawaii_internal::mth::wedge;
 using ::kawaii_internal::mth::sum;
