@@ -13,12 +13,6 @@
 
 namespace kawaii_internal::mpl
 {
-// MARK: remove_cvref
-template <typename T>
-struct remove_cvref final { using type = std::remove_cv_t<std::remove_reference_t<T> >; };
-template <typename T>
-using remove_cvref_t = remove_cvref<T>::type;
-
 // MARK: is_c_compatible
 template <typename T>
 struct is_c_compatible final : std::bool_constant<std::is_default_constructible_v<T> && std::is_trivially_destructible_v<T> > {};
@@ -52,8 +46,6 @@ inline constexpr bool has_duplicates_v = has_duplicates<Ts...>::value;
 
 namespace kawaii::mpl
 {
-using ::kawaii_internal::mpl::remove_cvref;
-using ::kawaii_internal::mpl::remove_cvref_t;
 using ::kawaii_internal::mpl::is_c_compatible;
 using ::kawaii_internal::mpl::is_c_compatible_v;
 using ::kawaii_internal::mpl::is_initializer_list;
