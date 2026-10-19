@@ -145,7 +145,7 @@ constexpr auto conjugate(const quat_t<T>& q) noexcept
 template <arithmetic T>
 constexpr auto norm_sq(const quat_t<T>& q) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F x = static_cast<F>(q.x());
     const F y = static_cast<F>(q.y());
     const F z = static_cast<F>(q.z());
@@ -160,13 +160,19 @@ constexpr auto norm(const quat_t<T>& q) noexcept
 template <arithmetic T>
 constexpr auto normalize(const quat_t<T>& q) noexcept
 {
-    const T n = norm(q);
-    return quat_t<T>{ q.x() / n, q.y() / n, q.z() / n, q.w() / n };
+    using F = math_detail::promote_t<T>;
+    const F n = static_cast<F>(::kawaii_internal::mth::norm(q));
+    return quat_t<T>{
+        math_detail::make_num<T>(static_cast<F>(q.x()) / n),
+        math_detail::make_num<T>(static_cast<F>(q.y()) / n),
+        math_detail::make_num<T>(static_cast<F>(q.z()) / n),
+        math_detail::make_num<T>(static_cast<F>(q.w()) / n)
+    };
 }
 template <arithmetic T>
 constexpr auto inverse(const quat_t<T>& q) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F n2 = static_cast<F>(norm_sq(q));
     return quat_t<T>{
         math_detail::make_num<T>(-static_cast<F>(q.x()) / n2),
@@ -178,8 +184,8 @@ constexpr auto inverse(const quat_t<T>& q) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto dot(const quat_t<T>& a, const quat_t<U>& b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     F acc = static_cast<F>(a.x()) * static_cast<F>(b.x());
     acc += static_cast<F>(a.y()) * static_cast<F>(b.y());
     acc += static_cast<F>(a.z()) * static_cast<F>(b.z());
@@ -191,8 +197,8 @@ constexpr auto dot(const quat_t<T>& a, const quat_t<U>& b) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto multiply(const quat_t<T>& a, const quat_t<U>& b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F ax = static_cast<F>(a.x());
     const F ay = static_cast<F>(a.y());
     const F az = static_cast<F>(a.z());
@@ -213,8 +219,8 @@ constexpr auto multiply(const quat_t<T>& a, const quat_t<U>& b) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto rotate(const quat_t<T>& q, const vec_t<U, 3>& v) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F ux = static_cast<F>(q.x());
     const F uy = static_cast<F>(q.y());
     const F uz = static_cast<F>(q.z());
@@ -238,7 +244,7 @@ constexpr auto rotate(const quat_t<T>& q, const vec_t<U, 3>& v) noexcept
 template <arithmetic T>
 constexpr auto axis_angle(const vec_t<T, 3>& axis, T angle) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F ax = static_cast<F>(axis[0]);
     const F ay = static_cast<F>(axis[1]);
     const F az = static_cast<F>(axis[2]);
@@ -256,7 +262,7 @@ constexpr auto axis_angle(const vec_t<T, 3>& axis, T angle) noexcept
 template <arithmetic T, storage_order_t Order>
 constexpr auto from_matrix(const mat_t<T, 3, 3, Order>& m) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F m00 = static_cast<F>(m(0, 0));
     const F m01 = static_cast<F>(m(0, 1));
     const F m02 = static_cast<F>(m(0, 2));
@@ -311,7 +317,7 @@ constexpr auto from_matrix(const mat_t<T, 3, 3, Order>& m) noexcept
 template <arithmetic T, storage_order_t Order>
 constexpr auto from_matrix(const mat_t<T, 4, 4, Order>& m) noexcept
 {
-    mat_t<T, 3, 3, storage_order_col_major> r;
+    mat_t<T, 3, 3, Order> r;
     for (size_t i = 0; i < 3; ++i)
         for (size_t j = 0; j < 3; ++j)
             r(i, j) = m(i, j);
@@ -319,10 +325,10 @@ constexpr auto from_matrix(const mat_t<T, 4, 4, Order>& m) noexcept
 }
 
 // MARK: to
-template <arithmetic T>
+template <arithmetic T, storage_order_t Order = storage_order_col_major>
 constexpr auto to_matrix3(const quat_t<T>& q) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const quat_t<T> n = normalize(q);
     const F x = static_cast<F>(n.x());
     const F y = static_cast<F>(n.y());
@@ -332,7 +338,7 @@ constexpr auto to_matrix3(const quat_t<T>& q) noexcept
     const F xy = x * y, xz = x * z, yz = y * z;
     const F wx = w * x, wy = w * y, wz = w * z;
 
-    mat_t<T, 3, 3, storage_order_col_major> r;
+    mat_t<T, 3, 3, Order> r;
     r(0, 0) = math_detail::make_num<T>(F{ 1 } - F{ 2 } * (yy + zz));
     r(0, 1) = math_detail::make_num<T>(F{ 2 } * (xy - wz));
     r(0, 2) = math_detail::make_num<T>(F{ 2 } * (xz + wy));
@@ -360,7 +366,7 @@ constexpr auto to_matrix4(const quat_t<T>& q) noexcept
 template <arithmetic T, storage_order_t Order = storage_order_col_major>
 constexpr auto rotation(const quat_t<T>& q) noexcept
 {
-    const mat_t<T, 3, 3, storage_order_col_major> r3 = to_matrix3(q);
+    const mat_t<T, 3, 3, Order> r3 = to_matrix3<T, Order>(q);
     mat_t<T, 4, 4, Order> r;
     for (size_t i = 0; i < 3; ++i)
         for (size_t j = 0; j < 3; ++j)
@@ -371,7 +377,7 @@ constexpr auto rotation(const quat_t<T>& q) noexcept
 template <arithmetic T>
 constexpr auto angle(const quat_t<T>& q) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F x = static_cast<F>(q.x());
     const F y = static_cast<F>(q.y());
     const F z = static_cast<F>(q.z());
@@ -381,7 +387,7 @@ constexpr auto angle(const quat_t<T>& q) noexcept
 template <arithmetic T>
 constexpr auto axis(const quat_t<T>& q) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const vec_t<F, 3> v { static_cast<F>(q.x()), static_cast<F>(q.y()), static_cast<F>(q.z()) };
     const F len = ::kawaii_internal::mth::norm(v);
     if (len == F{ 0 })
@@ -397,8 +403,8 @@ constexpr auto axis(const quat_t<T>& q) noexcept
 template <arithmetic T, arithmetic U, arithmetic V>
 constexpr auto nlerp(const quat_t<T>& a, const quat_t<U>& b, V t) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
     const quat_t<R> qa { static_cast<R>(a.x()), static_cast<R>(a.y()), static_cast<R>(a.z()), static_cast<R>(a.w()) };
     quat_t<R> qb { static_cast<R>(b.x()), static_cast<R>(b.y()), static_cast<R>(b.z()), static_cast<R>(b.w()) };
     if (dot(qa, qb) < R{ 0 }) qb = -qb;
@@ -414,8 +420,8 @@ constexpr auto nlerp(const quat_t<T>& a, const quat_t<U>& b, V t) noexcept
 template <arithmetic T, arithmetic U, arithmetic V>
 constexpr auto slerp(const quat_t<T>& a, const quat_t<U>& b, V t) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
     const quat_t<R> qa = normalize(quat_t<R>{
         static_cast<R>(a.x()), static_cast<R>(a.y()), static_cast<R>(a.z()), static_cast<R>(a.w()) });
     quat_t<R> qb = normalize(quat_t<R>{
@@ -462,13 +468,13 @@ constexpr bool approx_equal(const quat_t<T>& a, const quat_t<U>& b, E eps) noexc
 }
 
 // MARK: look_rotation
-template <arithmetic T>
+template <arithmetic T, storage_order_t Order = storage_order_col_major>
 constexpr auto look_rotation(
     const vec_t<T, 3>& forward, const vec_t<T, 3>& up,
     handedness_t hand = handedness_right
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const vec_t<F, 3> f = normalize(vec_t<F, 3> { static_cast<F>(forward[0]), static_cast<F>(forward[1]), static_cast<F>(forward[2]) });
     const vec_t<F, 3> u0 { static_cast<F>(up[0]), static_cast<F>(up[1]), static_cast<F>(up[2]) };
     const bool rh = (hand == handedness_right);
@@ -479,7 +485,7 @@ constexpr auto look_rotation(
         ? ::kawaii_internal::mth::cross(s, f)
         : ::kawaii_internal::mth::cross(f, s);
 
-    mat_t<F, 3, 3, storage_order_col_major> rot;
+    mat_t<F, 3, 3, Order> rot;
     for (size_t i = 0; i < 3; ++i)
     {
         rot(i, 0) = s[i];
@@ -569,7 +575,7 @@ constexpr auto from_euler(const vec_t<T, 3>& angles, axis_order_t order = axis_o
 template <arithmetic T>
 constexpr auto to_euler(const quat_t<T>& q, axis_order_t order = axis_order_xyz) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const mat_t<F, 3, 3, storage_order_col_major> m = mat_detail::mat_cast<F>(to_matrix3(q));
     const F eps = static_cast<F>(1e-6);
 
@@ -638,7 +644,7 @@ constexpr void swing_twist(
     quat_t<T>* twist
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const vec_t<F, 3> n = normalize(vec_t<F, 3> { static_cast<F>(axis[0]), static_cast<F>(axis[1]), static_cast<F>(axis[2]) });
     const F d = static_cast<F>(q.x()) * n[0] + static_cast<F>(q.y()) * n[1] + static_cast<F>(q.z()) * n[2];
 
@@ -648,9 +654,14 @@ constexpr void swing_twist(
         math_detail::make_num<T>(n[2] * d),
         q.w()
     };
-    const T len = norm(tw);
-    tw = (len > T{ 0 })
-        ? quat_t<T> { tw.x() / len, tw.y() / len, tw.z() / len, tw.w() / len }
+    const F len = static_cast<F>(::kawaii_internal::mth::norm(tw));
+    tw = (len > F{ 0 })
+        ? quat_t<T> {
+            math_detail::make_num<T>(static_cast<F>(tw.x()) / len),
+            math_detail::make_num<T>(static_cast<F>(tw.y()) / len),
+            math_detail::make_num<T>(static_cast<F>(tw.z()) / len),
+            math_detail::make_num<T>(static_cast<F>(tw.w()) / len)
+        }
         : quat_t<T>::identity();
 
     if (twist != nullptr) *twist = tw;
@@ -678,7 +689,7 @@ constexpr void decompose(
     quat_detail::non_deduced_t<vec3_t<T>>* scaling = nullptr
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
 
     const F w = static_cast<F>(m(3, 3));
     if (w == F{ 0 })
@@ -781,7 +792,7 @@ constexpr auto compose(
     const vec3_t<T>& scaling
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
 
     const vec_t<F, 3> p {
         static_cast<F>(perspective[0]), static_cast<F>(perspective[1]), static_cast<F>(perspective[2])

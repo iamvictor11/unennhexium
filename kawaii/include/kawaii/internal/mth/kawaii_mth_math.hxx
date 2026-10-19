@@ -25,7 +25,7 @@ template <typename T>
 using half_to_float_t = std::conditional_t<is_half_v<std::remove_cv_t<T> >, float, T>;
 
 template <arithmetic T>
-using calc_t = std::conditional_t<
+using promote_t = std::conditional_t<
     is_half_v<std::remove_cv_t<T> >,
     float,
     std::conditional_t<std::is_integral_v<T>, double, T>
@@ -54,7 +54,7 @@ template <typename... Ts>
 inline constexpr bool mixed_signedness_v = all_integral_v<Ts...> && has_signed_integral_v<Ts...> && has_unsigned_integral_v<Ts...>;
 
 template <typename... Ts>
-struct common_type final
+struct unify final
 {
     static_assert(!mixed_signedness_v<Ts...>, "kawaii::mth: mixed signed/unsigned integral types are not supported");
     static constexpr bool all_half = (is_half_v<std::remove_cv_t<Ts>> && ...);
@@ -66,7 +66,7 @@ struct common_type final
 };
 
 template <typename... Ts>
-using common_t = typename common_type<Ts...>::type;
+using unify_t = typename unify<Ts...>::type;
 
 template <arithmetic T>
 constexpr T trunc_impl(T x) noexcept
@@ -179,7 +179,7 @@ template <arithmetic T> inline constexpr T constant_min         = constant::min<
 template <arithmetic T, arithmetic U>
 constexpr auto rem(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
     return math_detail::fmod_impl<R>(static_cast<R>(a), static_cast<R>(b));
 }
 template <arithmetic T, arithmetic U>
@@ -188,7 +188,7 @@ constexpr auto fmod(T a, U b) noexcept { return rem<T, U>(a, b); }
 template <arithmetic T, arithmetic U>
 constexpr auto remainder(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
 
     if constexpr (std::is_integral_v<R> && std::is_unsigned_v<R>)
     {
@@ -226,7 +226,7 @@ constexpr auto remainder(T a, U b) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto mod(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
     R r  = math_detail::fmod_impl<R>(static_cast<R>(a), static_cast<R>(b));
     R bb = static_cast<R>(b);
     if (r != R{ 0 } && ((r < R{ 0 }) != (bb < R{ 0 })))
@@ -237,7 +237,7 @@ constexpr auto mod(T a, U b) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto quot(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
 
     if constexpr (std::is_integral_v<R>)
     {
@@ -270,7 +270,7 @@ constexpr auto quot(T a, U b) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto divmod(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
     return math_detail::div_result<R>{ quot(a, b), rem(a, b) };
 }
 
@@ -360,14 +360,14 @@ constexpr T roundeven(T x) noexcept
 template <arithmetic T>
 constexpr T sqrt(T x) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(std::sqrt(static_cast<F>(x)));
 }
 
 template <arithmetic T>
 constexpr T rsqrt(T x) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(F{ 1 } / std::sqrt(static_cast<F>(x)));
 }
 
@@ -378,14 +378,14 @@ constexpr T inversesqrt(T x) noexcept { return rsqrt(x); }
 template <arithmetic T>
 constexpr T exp(T x) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(std::exp(static_cast<F>(x)));
 }
 
 template <arithmetic T>
 constexpr T exp2(T x) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(std::exp2(static_cast<F>(x)));
 }
 
@@ -393,21 +393,21 @@ constexpr T exp2(T x) noexcept
 template <arithmetic T>
 constexpr T ln(T x) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(std::log(static_cast<F>(x)));
 }
 
 template <arithmetic T>
 constexpr T lg(T x) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(std::log10(static_cast<F>(x)));
 }
 
 template <arithmetic T>
 constexpr T log2(T x) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(std::log2(static_cast<F>(x)));
 }
 
@@ -417,8 +417,8 @@ constexpr T log10(T x) noexcept { return lg(x); }
 template <arithmetic T, arithmetic U>
 constexpr auto log(T base, U x) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     return math_detail::make_num<R>(
         std::log(static_cast<F>(x)) / std::log(static_cast<F>(base)));
 }
@@ -427,7 +427,7 @@ constexpr auto log(T base, U x) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto pow(T base, U exp) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
     if constexpr (std::is_integral_v<T> && std::is_integral_v<U>)
     {
         if (exp >= 0)
@@ -445,7 +445,7 @@ constexpr auto pow(T base, U exp) noexcept
         }
     }
 
-    using F = math_detail::calc_t<R>;
+    using F = math_detail::promote_t<R>;
     return math_detail::make_num<R>(
         std::pow(static_cast<F>(base), static_cast<F>(exp)));
 }
@@ -454,7 +454,7 @@ constexpr auto pow(T base, U exp) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto min(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
 
     if constexpr (!std::is_integral_v<R>)
     {
@@ -468,7 +468,7 @@ constexpr auto min(T a, U b) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto max(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
 
     if constexpr (!std::is_integral_v<R>)
     {
@@ -483,7 +483,7 @@ constexpr auto max(T a, U b) noexcept
 template <arithmetic T, arithmetic U, arithmetic V>
 constexpr auto clamp(T x, U lo, V hi) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
+    using R = math_detail::unify_t<T, U, V>;
     assert(static_cast<R>(lo) <= static_cast<R>(hi) && "clamp: lo must be <= hi");
     return x < static_cast<R>(lo)
         ? static_cast<R>(lo)
@@ -495,15 +495,15 @@ constexpr auto clamp(T x, U lo, V hi) noexcept
 template <arithmetic T, arithmetic U, arithmetic V>
 constexpr auto lerp(T a, U b, V t) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
+    using R = math_detail::unify_t<T, U, V>;
     return static_cast<R>(a) + (static_cast<R>(b) - static_cast<R>(a)) * static_cast<R>(t);
 }
 
 template <arithmetic T, arithmetic U, arithmetic V>
 constexpr auto inv_lerp(T a, U b, V x) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
     assert(static_cast<R>(a) != static_cast<R>(b) && "inv_lerp: a must != b");
     return math_detail::make_num<R>(
         (static_cast<F>(x) - static_cast<F>(a)) / (static_cast<F>(b) - static_cast<F>(a)));
@@ -518,7 +518,7 @@ constexpr T saturate(T x) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto wrap(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
     assert(b > U{ 0 } && "wrap: divisor must be positive");
     R r = mod(a, b);
     return r < R{ 0 } ? r + static_cast<R>(b) : r;
@@ -528,15 +528,15 @@ constexpr auto wrap(T a, U b) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto step(T edge, U x) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
     return static_cast<R>(x) < static_cast<R>(edge) ? R{ 0 } : R{ 1 };
 }
 
 template <arithmetic T, arithmetic U, arithmetic V>
 constexpr auto smoothstep(T e0, U e1, V x) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
 
     F f0 = static_cast<F>(e0);
     F f1 = static_cast<F>(e1);
@@ -557,8 +557,8 @@ constexpr auto smoothstep(T e0, U e1, V x) noexcept
 template <arithmetic T, arithmetic U, arithmetic V>
 constexpr auto fma(T a, U b, V c) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
     return math_detail::make_num<R>(
         std::fma(static_cast<F>(a), static_cast<F>(b), static_cast<F>(c)));
 }
@@ -567,7 +567,7 @@ constexpr auto fma(T a, U b, V c) noexcept
 template <arithmetic T, arithmetic U>
 constexpr bool approx_equal(T a, U b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
 
     if constexpr (std::is_integral_v<R>)
         return a == b;
@@ -588,7 +588,7 @@ constexpr bool approx_equal(T a, U b) noexcept
 template <arithmetic T, arithmetic U, arithmetic E>
 constexpr bool approx_equal(T a, U b, E eps) noexcept
 {
-    using R = math_detail::common_t<T, U, E>;
+    using R = math_detail::unify_t<T, U, E>;
 
     if constexpr (std::is_integral_v<R>)
         return a == b;
@@ -614,18 +614,18 @@ template <arithmetic T>
 constexpr bool isfinite(T x) noexcept { return math_detail::isfinite_impl(x); }
 
 // MARK: trigonometric
-template <arithmetic T> constexpr T sin(T x) noexcept  { using F = math_detail::calc_t<T>; return math_detail::make_num<T>(std::sin(static_cast<F>(x))); }
-template <arithmetic T> constexpr T cos(T x) noexcept  { using F = math_detail::calc_t<T>; return math_detail::make_num<T>(std::cos(static_cast<F>(x))); }
-template <arithmetic T> constexpr T tan(T x) noexcept  { using F = math_detail::calc_t<T>; return math_detail::make_num<T>(std::tan(static_cast<F>(x))); }
-template <arithmetic T> constexpr T asin(T x) noexcept { using F = math_detail::calc_t<T>; return math_detail::make_num<T>(std::asin(static_cast<F>(x))); }
-template <arithmetic T> constexpr T acos(T x) noexcept { using F = math_detail::calc_t<T>; return math_detail::make_num<T>(std::acos(static_cast<F>(x))); }
-template <arithmetic T> constexpr T atan(T x) noexcept { using F = math_detail::calc_t<T>; return math_detail::make_num<T>(std::atan(static_cast<F>(x))); }
+template <arithmetic T> constexpr T sin(T x) noexcept  { using F = math_detail::promote_t<T>; return math_detail::make_num<T>(std::sin(static_cast<F>(x))); }
+template <arithmetic T> constexpr T cos(T x) noexcept  { using F = math_detail::promote_t<T>; return math_detail::make_num<T>(std::cos(static_cast<F>(x))); }
+template <arithmetic T> constexpr T tan(T x) noexcept  { using F = math_detail::promote_t<T>; return math_detail::make_num<T>(std::tan(static_cast<F>(x))); }
+template <arithmetic T> constexpr T asin(T x) noexcept { using F = math_detail::promote_t<T>; return math_detail::make_num<T>(std::asin(static_cast<F>(x))); }
+template <arithmetic T> constexpr T acos(T x) noexcept { using F = math_detail::promote_t<T>; return math_detail::make_num<T>(std::acos(static_cast<F>(x))); }
+template <arithmetic T> constexpr T atan(T x) noexcept { using F = math_detail::promote_t<T>; return math_detail::make_num<T>(std::atan(static_cast<F>(x))); }
 
 template <arithmetic T, arithmetic U>
 constexpr auto atan2(T y, U x) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     return math_detail::make_num<R>(std::atan2(static_cast<F>(y), static_cast<F>(x)));
 }
 
@@ -633,49 +633,49 @@ constexpr auto atan2(T y, U x) noexcept
 template <arithmetic T>
 constexpr T deg(T val) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(static_cast<F>(val) * constant::pi<F> / F{ 180 });
 }
 
 template <arithmetic T>
 constexpr T grad(T val) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(static_cast<F>(val) * constant::pi<F> / F{ 200 });
 }
 
 template <arithmetic T>
 constexpr T turn(T val) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(static_cast<F>(val) * F{ 2 } * constant::pi<F>);
 }
 
 template <arithmetic T>
 constexpr T todeg(T rad) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(static_cast<F>(rad) * F{ 180 } / constant::pi<F>);
 }
 
 template <arithmetic T>
 constexpr T tograd(T rad) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(static_cast<F>(rad) * F{ 200 } / constant::pi<F>);
 }
 
 template <arithmetic T>
 constexpr T toturn(T rad) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     return math_detail::make_num<T>(static_cast<F>(rad) / (F{ 2 } * constant::pi<F>));
 }
 
 template <arithmetic T>
 constexpr T normalize_angle(T rad) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     F r0 = static_cast<F>(rad);
 
     if constexpr (std::is_integral_v<T>) return static_cast<T>(r0);
@@ -691,7 +691,7 @@ constexpr T normalize_angle(T rad) noexcept
 template <arithmetic T>
 constexpr T normalize_angle_signed(T rad) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     F r0 = static_cast<F>(rad);
 
     if constexpr (std::is_integral_v<T>) return static_cast<T>(r0);

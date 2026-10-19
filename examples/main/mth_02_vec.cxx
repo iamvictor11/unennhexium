@@ -420,7 +420,7 @@ void test_contracts()
     check_bool("sqrt(vec3<int>) -> vec3<int>", std::is_same_v<decltype(mth::sqrt(vec3<int> {})), vec3<int> >);
     check_bool("sqrt(vec3<half>) -> vec3<half>", std::is_same_v<decltype(mth::sqrt(vec3<half> {})), vec3<half> >);
 
-    // --- 多参数函数: 返回 = common_t<...>
+    // --- 多参数函数: 返回 = unify_t<...>
     check_bool("min(vec3<float>, vec3<float>) -> vec3<float>", std::is_same_v<decltype(mth::min(vec3<float> {}, vec3<float> {})), vec3<float> >);
     check_bool("min(vec3<float>, 1.0) -> vec3<double>", std::is_same_v<decltype(mth::min(vec3<float> {}, 1.0)), vec3<double> >);
     check_bool("lerp(vec3<float>, vec3<float>, 0.5f) -> vec3<float>", std::is_same_v<decltype(mth::lerp(vec3<float> {}, vec3<float> {}, 0.5f)), vec3<float> >);
@@ -458,8 +458,10 @@ int main()
 {
     useUTF8();
 
-    printf("%s%s mth_02_vec: vec 的分量式求值函数 / 归约 / 几何检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
+    printf(
+        "%s%s mth_02_vec: vec 的分量式求值函数 / 归约 / 几何检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset
+    );
     printf(
         "  sizeof(vec3<float>) = %zu, vec_size_v = %zu\n",
         sizeof(mth::vec3<float>), mth::vec_size_v<mth::vec3<float> >

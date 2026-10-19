@@ -490,6 +490,7 @@ constexpr auto map1(const M& m, F f) noexcept
     return r;
 }
 template <typename A, typename B, typename F>
+    requires (mat_traits<A>::storage_order == mat_traits<B>::storage_order)
 constexpr auto map2(const A& a, const B& b, F f) noexcept
 {
     static_assert(mat_traits<A>::rows == mat_traits<B>::rows, "mat: rows mismatch");
@@ -512,6 +513,7 @@ constexpr auto map2s(const A& a, S s, F f) noexcept
     return r;
 }
 template <typename A, typename B, typename C, typename F>
+    requires (mat_traits<A>::storage_order == mat_traits<B>::storage_order) && (mat_traits<A>::storage_order == mat_traits<C>::storage_order)
 constexpr auto map3(const A& a, const B& b, const C& c, F f) noexcept
 {
     static_assert(mat_traits<A>::rows == mat_traits<B>::rows, "mat: rows mismatch");
@@ -526,6 +528,7 @@ constexpr auto map3(const A& a, const B& b, const C& c, F f) noexcept
     return r;
 }
 template <typename A, typename B, arithmetic S, typename F>
+    requires (mat_traits<A>::storage_order == mat_traits<B>::storage_order)
 constexpr auto map3s(const A& a, const B& b, S s, F f) noexcept
 {
     static_assert(mat_traits<A>::rows == mat_traits<B>::rows, "mat: rows mismatch");
@@ -549,7 +552,7 @@ constexpr auto mat_cast(const mat_t<U, R, C, Order>& m) noexcept
 template <typename M>
 constexpr auto frobenius_sq(const M& m) noexcept
 {
-    using F = math_detail::calc_t<typename mat_traits<M>::value_type>;
+    using F = math_detail::promote_t<typename mat_traits<M>::value_type>;
     F acc = F{ 0 };
     for (size_t i = 0; i < mat_traits<M>::rows; ++i)
         for (size_t j = 0; j < mat_traits<M>::cols; ++j)
@@ -611,8 +614,8 @@ constexpr auto roundeven(const mat_t<T, R, C, Order>& m) noexcept
 }
 
 // MARK: min / max
-template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, storage_order_t Order2>
-constexpr auto min(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order2>& b) noexcept
+template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U>
+constexpr auto min(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order>& b) noexcept
 {
     return mat_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::min(x, y); });
 }
@@ -626,8 +629,8 @@ constexpr auto min(U a, const mat_t<T, R, C, Order>& b) noexcept
 {
     return mat_detail::map2s(b, a, [](auto x, auto y) { return ::kawaii_internal::mth::min(y, x); });
 }
-template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, storage_order_t Order2>
-constexpr auto max(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order2>& b) noexcept
+template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U>
+constexpr auto max(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order>& b) noexcept
 {
     return mat_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::max(x, y); });
 }
@@ -649,18 +652,18 @@ constexpr auto clamp(const mat_t<T, R, C, Order>& m, L lo, H hi) noexcept
     assert(lo <= hi && "clamp: lo must be <= hi");
     return min(max(m, lo), hi);
 }
-template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, storage_order_t O2, arithmetic V, storage_order_t O3>
-constexpr auto clamp(const mat_t<T, R, C, Order>& m, const mat_t<U, R, C, O2>& lo, const mat_t<V, R, C, O3>& hi) noexcept
+template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, arithmetic V>
+constexpr auto clamp(const mat_t<T, R, C, Order>& m, const mat_t<U, R, C, Order>& lo, const mat_t<V, R, C, Order>& hi) noexcept
 {
     return min(max(m, lo), hi);
 }
-template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, storage_order_t O2, arithmetic V, storage_order_t O3>
-constexpr auto lerp(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, O2>& b, const mat_t<V, R, C, O3>& t) noexcept
+template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, arithmetic V>
+constexpr auto lerp(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order>& b, const mat_t<V, R, C, Order>& t) noexcept
 {
     return mat_detail::map3(a, b, t, [](auto x, auto y, auto z) { return ::kawaii_internal::mth::lerp(x, y, z); });
 }
-template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, storage_order_t O2, arithmetic V>
-constexpr auto lerp(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, O2>& b, V t) noexcept
+template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, arithmetic V>
+constexpr auto lerp(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order>& b, V t) noexcept
 {
     return mat_detail::map3s(a, b, t, [](auto x, auto y, auto z) { return ::kawaii_internal::mth::lerp(x, y, z); });
 }
@@ -671,8 +674,8 @@ constexpr auto saturate(const mat_t<T, R, C, Order>& m) noexcept
 }
 
 // MARK: approx_equal / is
-template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, storage_order_t O2>
-constexpr bool approx_equal(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, O2>& b) noexcept
+template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U>
+constexpr bool approx_equal(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order>& b) noexcept
 {
     for (size_t i = 0; i < R; ++i)
         for (size_t j = 0; j < C; ++j)
@@ -680,8 +683,8 @@ constexpr bool approx_equal(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C,
                 return false;
     return true;
 }
-template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, storage_order_t O2, arithmetic E>
-constexpr bool approx_equal(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, O2>& b, E eps) noexcept
+template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, arithmetic E>
+constexpr bool approx_equal(const mat_t<T, R, C, Order>& a, const mat_t<U, R, C, Order>& b, E eps) noexcept
 {
     for (size_t i = 0; i < R; ++i)
         for (size_t j = 0; j < C; ++j)
@@ -710,8 +713,8 @@ constexpr bool all_finite(const mat_t<T, R, C, Order>& m) noexcept
 template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U, size_t K>
 constexpr auto multiply(const mat_t<T, R, C, Order>& a, const mat_t<U, C, K, Order>& b) noexcept
 {
-    using E = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<E>;
+    using E = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<E>;
     mat_t<E, R, K, Order> r;
     for (size_t i = 0; i < R; ++i)
         for (size_t j = 0; j < K; ++j)
@@ -726,8 +729,8 @@ constexpr auto multiply(const mat_t<T, R, C, Order>& a, const mat_t<U, C, K, Ord
 template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U>
 constexpr auto multiply(const mat_t<T, R, C, Order>& m, const vec_t<U, C>& v) noexcept
 {
-    using E = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<E>;
+    using E = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<E>;
     vec_t<E, R> r;
     for (size_t i = 0; i < R; ++i)
     {
@@ -741,8 +744,8 @@ constexpr auto multiply(const mat_t<T, R, C, Order>& m, const vec_t<U, C>& v) no
 template <arithmetic T, size_t R, size_t C, storage_order_t Order, arithmetic U>
 constexpr auto multiply(const vec_t<U, R>& v, const mat_t<T, R, C, Order>& m) noexcept
 {
-    using E = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<E>;
+    using E = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<E>;
     vec_t<E, C> r;
     for (size_t j = 0; j < C; ++j)
     {
@@ -762,6 +765,26 @@ constexpr auto transpose(const mat_t<T, R, C, Order>& m) noexcept
     for (size_t i = 0; i < R; ++i)
         for (size_t j = 0; j < C; ++j)
             r(j, i) = m(i, j);
+    return r;
+}
+
+// MARK: storage order
+template <arithmetic T, size_t R, size_t C, storage_order_t Order>
+constexpr auto to_col_major(const mat_t<T, R, C, Order>& m) noexcept -> mat_t<T, R, C, storage_order_col_major>
+{
+    mat_t<T, R, C, storage_order_col_major> r;
+    for (size_t i = 0; i < R; ++i)
+        for (size_t j = 0; j < C; ++j)
+            r(i, j) = m(i, j);
+    return r;
+}
+template <arithmetic T, size_t R, size_t C, storage_order_t Order>
+constexpr auto to_row_major(const mat_t<T, R, C, Order>& m) noexcept -> mat_t<T, R, C, storage_order_row_major>
+{
+    mat_t<T, R, C, storage_order_row_major> r;
+    for (size_t i = 0; i < R; ++i)
+        for (size_t j = 0; j < C; ++j)
+            r(i, j) = m(i, j);
     return r;
 }
 
@@ -787,7 +810,7 @@ constexpr auto diagonal(const vec_t<T, N>& v) noexcept
 template <arithmetic T, size_t N, storage_order_t Order>
 constexpr auto determinant(const mat_t<T, N, N, Order>& m) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     std::array<F, N * N> a{};
     for (size_t i = 0; i < N; ++i)
         for (size_t j = 0; j < N; ++j)
@@ -828,7 +851,7 @@ constexpr auto determinant(const mat_t<T, N, N, Order>& m) noexcept
 template <arithmetic T, size_t N, storage_order_t Order>
 constexpr auto trace(const mat_t<T, N, N, Order>& m) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     F acc = F{ 0 };
     for (size_t i = 0; i < N; ++i)
         acc += static_cast<F>(m(i, i));
@@ -839,7 +862,7 @@ constexpr auto trace(const mat_t<T, N, N, Order>& m) noexcept
 template <arithmetic T, size_t N, storage_order_t Order>
 constexpr auto inverse(const mat_t<T, N, N, Order>& m) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     constexpr size_t W = N * 2;
     std::array<F, N * W> a{};
     for (size_t i = 0; i < N; ++i)
@@ -901,7 +924,7 @@ constexpr auto normal_matrix(const mat_t<T, 3, 3, Order>& m) noexcept
 template <arithmetic T, storage_order_t Order>
 constexpr auto normal_matrix(const mat_t<T, 4, 4, Order>& m) noexcept
 {
-    mat_t<T, 3, 3, storage_order_col_major> u;
+    mat_t<T, 3, 3, Order> u;
     for (size_t r = 0; r < 3; ++r)
         for (size_t c = 0; c < 3; ++c)
             u(r, c) = m(r, c);
@@ -912,7 +935,7 @@ constexpr auto normal_matrix(const mat_t<T, 4, 4, Order>& m) noexcept
 template <arithmetic T, size_t N, storage_order_t Order>
 constexpr auto sqrt(const mat_t<T, N, N, Order>& m) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const mat_t<F, N, N, Order> a = mat_detail::mat_cast<F>(m);
     mat_t<F, N, N, Order> x = identity<F, N, Order>();
     for (int i = 0; i < 24; ++i)
@@ -922,7 +945,7 @@ constexpr auto sqrt(const mat_t<T, N, N, Order>& m) noexcept
 template <arithmetic T, size_t N, storage_order_t Order>
 constexpr auto exp(const mat_t<T, N, N, Order>& m) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const mat_t<F, N, N, Order> a = mat_detail::mat_cast<F>(m);
 
     F norm = ::kawaii_internal::mth::sqrt(mat_detail::frobenius_sq(a));
@@ -950,7 +973,7 @@ constexpr auto exp(const mat_t<T, N, N, Order>& m) noexcept
 template <arithmetic T, size_t N, storage_order_t Order>
 constexpr auto ln(const mat_t<T, N, N, Order>& m) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     mat_t<F, N, N, Order> a = mat_detail::mat_cast<F>(m);
     const mat_t<F, N, N, Order> eye = identity<F, N, Order>();
 
@@ -978,7 +1001,7 @@ constexpr auto ln(const mat_t<T, N, N, Order>& m) noexcept
 template <arithmetic T, size_t N, storage_order_t Order, arithmetic U>
 constexpr auto pow(const mat_t<T, N, N, Order>& m, U exponent) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     if constexpr (std::is_integral_v<U>)
     {
         const long long e = static_cast<long long>(exponent);
@@ -1056,7 +1079,7 @@ constexpr auto scaling(const vec_t<T, 2>& s) noexcept
 template <arithmetic T, storage_order_t Order = storage_order_col_major>
 constexpr auto rotation(const vec_t<T, 3>& axis, T angle) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F x = static_cast<F>(axis[0]);
     const F y = static_cast<F>(axis[1]);
     const F z = static_cast<F>(axis[2]);
@@ -1084,7 +1107,7 @@ constexpr auto rotation(const vec_t<T, 3>& axis, T angle) noexcept
 template <arithmetic T, storage_order_t Order = storage_order_col_major>
 constexpr auto rotation(T angle) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F c = ::kawaii_internal::mth::cos(static_cast<F>(angle));
     const F s = ::kawaii_internal::mth::sin(static_cast<F>(angle));
 
@@ -1103,7 +1126,7 @@ constexpr auto orthographic(
     T left, T right, T bottom, T top
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F l = static_cast<F>(left);
     const F r_ = static_cast<F>(right);
     const F b = static_cast<F>(bottom);
@@ -1127,7 +1150,7 @@ constexpr auto perspective(
     y_axis_t yaxis = y_axis_up
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F n = static_cast<F>(near_plane);
     const F f = static_cast<F>(far_plane);
     const F a = static_cast<F>(aspect);
@@ -1153,7 +1176,7 @@ constexpr auto orthographic(
     y_axis_t yaxis = y_axis_up
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F l = static_cast<F>(left);
     const F r_ = static_cast<F>(right);
     const F b = static_cast<F>(bottom);
@@ -1185,7 +1208,7 @@ constexpr auto frustum(
     y_axis_t yaxis = y_axis_up
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F l = static_cast<F>(left);
     const F r_ = static_cast<F>(right);
     const F b = static_cast<F>(bottom);
@@ -1217,7 +1240,7 @@ constexpr auto perspective_infinite(
     y_axis_t yaxis = y_axis_up
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F n = static_cast<F>(near_plane);
     const F a = static_cast<F>(aspect);
     const F t = F{ 1 } / ::kawaii_internal::mth::tan(static_cast<F>(fov_y) / F{ 2 });
@@ -1257,7 +1280,7 @@ constexpr auto look_at(
     y_axis_t yaxis = y_axis_up
 ) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const vec_t<F, 3> e { static_cast<F>(eye[0]), static_cast<F>(eye[1]), static_cast<F>(eye[2]) };
     const vec_t<F, 3> c { static_cast<F>(center[0]), static_cast<F>(center[1]), static_cast<F>(center[2]) };
     const vec_t<F, 3> u { static_cast<F>(up[0]), static_cast<F>(up[1]), static_cast<F>(up[2]) };
@@ -1293,7 +1316,7 @@ constexpr auto look_at(
 template <arithmetic T, storage_order_t Order = storage_order_col_major>
 constexpr auto reflection(const vec_t<T, 3>& normal, T distance) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F nx = static_cast<F>(normal[0]);
     const F ny = static_cast<F>(normal[1]);
     const F nz = static_cast<F>(normal[2]);
@@ -1384,6 +1407,8 @@ using ::kawaii_internal::mth::any_nan;
 using ::kawaii_internal::mth::all_finite;
 using ::kawaii_internal::mth::multiply;
 using ::kawaii_internal::mth::transpose;
+using ::kawaii_internal::mth::to_col_major;
+using ::kawaii_internal::mth::to_row_major;
 using ::kawaii_internal::mth::identity;
 using ::kawaii_internal::mth::diagonal;
 using ::kawaii_internal::mth::determinant;

@@ -552,8 +552,10 @@ int main()
 {
     useUTF8();
 
-    printf("%s%s mth_05_colour: 颜色（colour_t / color_t）的模型、打包、合成与调整检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
+    printf(
+        "%s%s mth_05_colour: 颜色（colour_t / color_t）的模型、打包、合成与调整检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset
+    );
     printf(
         "  sizeof(colour<float>) = %zu, sizeof(color<float>) = %zu, colour_t 分量顺序 (r, g, b, a)\n",
         sizeof(colour<float>), sizeof(color<float>)

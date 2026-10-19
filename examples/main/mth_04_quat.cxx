@@ -471,8 +471,10 @@ int main()
 {
     useUTF8();
 
-    printf("%s%s mth_04_quat: quat 的代数运算与旋转转换检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
+    printf(
+        "%s%s mth_04_quat: quat 的代数运算与旋转转换检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset
+    );
     printf(
         "  sizeof(quat<float>) = %zu, 分量顺序 (x, y, z, w)\n",
         sizeof(quat<float>)

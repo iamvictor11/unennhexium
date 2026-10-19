@@ -194,7 +194,7 @@ public:
 private:
     static constexpr auto from_packed(std::uint32_t rgb) -> color_t
     {
-        using F = math_detail::calc_t<T>;
+        using F = math_detail::promote_t<T>;
         constexpr F scale = F{255};
         return color_t{
             math_detail::make_num<T>(static_cast<F>((rgb >> 16) & 0xFFu) / scale),
@@ -466,67 +466,71 @@ struct rgba8_t final { uint8_t r, g, b, a; };
 // MARK: detail
 namespace colour_detail
 {
-inline constexpr double clamp01(double x) noexcept
+template <typename F>
+constexpr F clamp01(F x) noexcept
 {
-    return std::clamp(x, 0.0, 1.0);
+    return std::clamp(x, F{0}, F{1});
 }
 
-inline constexpr double absd(double x) noexcept
+template <typename F>
+constexpr F absd(F x) noexcept
 {
     if (std::is_constant_evaluated())
-        return x < 0.0 ? -x : x;
+        return x < F{0} ? -x : x;
     return std::abs(x);
 }
 
-inline constexpr double normalize_hue(double h) noexcept
+template <typename F>
+constexpr F normalize_hue(F h) noexcept
 {
     if (std::is_constant_evaluated())
     {
-        h -= 360.0 * static_cast<long long>(h / 360.0);
-        if (h < 0.0) h += 360.0;
+        h -= F{360} * static_cast<long long>(h / F{360});
+        if (h < F{0}) h += F{360};
         return h;
     }
-    h = std::fmod(h, 360.0);
-    if (h < 0.0) h += 360.0;
+    h = std::fmod(h, F{360});
+    if (h < F{0}) h += F{360};
     return h;
 }
 
-inline constexpr double hue_from_rgb(double r, double g, double b, double maxv, double delta) noexcept
+template <typename F>
+constexpr F hue_from_rgb(F r, F g, F b, F maxv, F delta) noexcept
 {
-    if (delta == 0.0) return 0.0;
+    if (delta == F{0}) return F{0};
 
-    double h = 0.0;
+    F h = F{0};
     if (maxv == r)
     {
-        h = 60.0 * ((g - b) / delta);
-        if (h < 0.0) h += 360.0;
+        h = F{60} * ((g - b) / delta);
+        if (h < F{0}) h += F{360};
     }
     else if (maxv == g)
     {
-        h = 60.0 * ((b - r) / delta) + 120.0;
+        h = F{60} * ((b - r) / delta) + F{120};
     }
     else
     {
-        h = 60.0 * ((r - g) / delta) + 240.0;
+        h = F{60} * ((r - g) / delta) + F{240};
     }
     return normalize_hue(h);
 }
 
-inline constexpr double cos_deg(double d) noexcept
+template <typename F>
+constexpr F cos_deg(F d) noexcept
 {
-    constexpr double kPiOver180 = 0.017453292519943295769236907684886;
+    const F x = d * static_cast<F>(0.017453292519943295769236907684886);
     if (std::is_constant_evaluated())
     {
-        const double x = d * kPiOver180;
-        const double x2 = x * x;
-        return 1.0 + x2 * (
-            -0.5 + x2 * (
-                1.0 / 24.0 + x2 * (
-                    -1.0 / 720.0 + x2 * (
-                        1.0 / 40320.0 + x2 * (
-                            -1.0 / 3628800.0 + x2 * (
-                                1.0 / 479001600.0 + x2 * (
-                                    -1.0 / 87178291200.0
+        const F x2 = x * x;
+        return F{1} + x2 * (
+            static_cast<F>(-1.0 / 2.0) + x2 * (
+                static_cast<F>(1.0 / 24.0) + x2 * (
+                    static_cast<F>(-1.0 / 720.0) + x2 * (
+                        static_cast<F>(1.0 / 40320.0) + x2 * (
+                            static_cast<F>(-1.0 / 3628800.0) + x2 * (
+                                static_cast<F>(1.0 / 479001600.0) + x2 * (
+                                    static_cast<F>(-1.0 / 87178291200.0)
                                 )
                             )
                         )
@@ -537,307 +541,332 @@ inline constexpr double cos_deg(double d) noexcept
     }
     else
     {
-        return std::cos(d * kPiOver180);
+        return std::cos(x);
     }
 }
 
-inline constexpr color_t<double> hsv_to_rgb(double h, double s, double v) noexcept
+template <typename F>
+constexpr color_t<F> hsv_to_rgb(F h, F s, F v) noexcept
 {
     h = normalize_hue(h);
     s = clamp01(s);
     v = clamp01(v);
 
-    const double c = v * s;
-    const double hp = h / 60.0;
+    const F c = v * s;
+    const F hp = h / F{60};
     const int sector = static_cast<int>(hp);
-    const double f = hp - static_cast<double>(sector);
-    const double x = c * ((sector % 2 == 0) ? f : 1.0 - f);
-    const double m = v - c;
+    const F f = hp - static_cast<F>(sector);
+    const F x = c * ((sector % 2 == 0) ? f : F{1} - f);
+    const F m = v - c;
 
-    double r = 0.0, g = 0.0, b = 0.0;
+    F r = F{0}, g = F{0}, b = F{0};
     switch (sector)
     {
-    case 0: r = c; g = x; b = 0.0; break;
-    case 1: r = x; g = c; b = 0.0; break;
-    case 2: r = 0.0; g = c; b = x; break;
-    case 3: r = 0.0; g = x; b = c; break;
-    case 4: r = x; g = 0.0; b = c; break;
-    default: r = c; g = 0.0; b = x; break;
+    case 0: r = c; g = x; b = F{0}; break;
+    case 1: r = x; g = c; b = F{0}; break;
+    case 2: r = F{0}; g = c; b = x; break;
+    case 3: r = F{0}; g = x; b = c; break;
+    case 4: r = x; g = F{0}; b = c; break;
+    default: r = c; g = F{0}; b = x; break;
     }
 
-    return color_t<double>{r + m, g + m, b + m};
+    return color_t<F>{r + m, g + m, b + m};
 }
 
-inline constexpr color_t<double> hsl_to_rgb(double h, double s, double l) noexcept
+template <typename F>
+constexpr color_t<F> hsl_to_rgb(F h, F s, F l) noexcept
 {
     h = normalize_hue(h);
     s = clamp01(s);
     l = clamp01(l);
 
-    const double c = (1.0 - absd(2.0 * l - 1.0)) * s;
-    const double hp = h / 60.0;
+    const F c = (F{1} - absd(F{2} * l - F{1})) * s;
+    const F hp = h / F{60};
     const int sector = static_cast<int>(hp);
-    const double f = hp - static_cast<double>(sector);
-    const double x = c * ((sector % 2 == 0) ? f : 1.0 - f);
-    const double m = l - c * 0.5;
+    const F f = hp - static_cast<F>(sector);
+    const F x = c * ((sector % 2 == 0) ? f : F{1} - f);
+    const F m = l - c * F{0.5};
 
-    double r = 0.0, g = 0.0, b = 0.0;
+    F r = F{0}, g = F{0}, b = F{0};
     switch (sector)
     {
-    case 0: r = c; g = x; b = 0.0; break;
-    case 1: r = x; g = c; b = 0.0; break;
-    case 2: r = 0.0; g = c; b = x; break;
-    case 3: r = 0.0; g = x; b = c; break;
-    case 4: r = x; g = 0.0; b = c; break;
-    default: r = c; g = 0.0; b = x; break;
+    case 0: r = c; g = x; b = F{0}; break;
+    case 1: r = x; g = c; b = F{0}; break;
+    case 2: r = F{0}; g = c; b = x; break;
+    case 3: r = F{0}; g = x; b = c; break;
+    case 4: r = x; g = F{0}; b = c; break;
+    default: r = c; g = F{0}; b = x; break;
     }
 
-    return color_t<double>{r + m, g + m, b + m};
+    return color_t<F>{r + m, g + m, b + m};
 }
 
-inline constexpr color_t<double> hsi_to_rgb(double h, double s, double i) noexcept
+template <typename F>
+constexpr color_t<F> hsi_to_rgb(F h, F s, F i) noexcept
 {
     h = normalize_hue(h);
     s = clamp01(s);
     i = clamp01(i);
 
-    double r = 0.0, g = 0.0, b = 0.0;
+    F r = F{0}, g = F{0}, b = F{0};
 
-    if (h < 120.0)
+    if (h < F{120})
     {
-        b = i * (1.0 - s);
-        r = i * (1.0 + s * cos_deg(h) / cos_deg(60.0 - h));
-        g = 3.0 * i - (r + b);
+        b = i * (F{1} - s);
+        r = i * (F{1} + s * cos_deg(h) / cos_deg(F{60} - h));
+        g = F{3} * i - (r + b);
     }
-    else if (h < 240.0)
+    else if (h < F{240})
     {
-        const double hh = h - 120.0;
-        r = i * (1.0 - s);
-        g = i * (1.0 + s * cos_deg(hh) / cos_deg(60.0 - hh));
-        b = 3.0 * i - (r + g);
+        const F hh = h - F{120};
+        r = i * (F{1} - s);
+        g = i * (F{1} + s * cos_deg(hh) / cos_deg(F{60} - hh));
+        b = F{3} * i - (r + g);
     }
     else
     {
-        const double hh = h - 240.0;
-        g = i * (1.0 - s);
-        b = i * (1.0 + s * cos_deg(hh) / cos_deg(60.0 - hh));
-        r = 3.0 * i - (g + b);
+        const F hh = h - F{240};
+        g = i * (F{1} - s);
+        b = i * (F{1} + s * cos_deg(hh) / cos_deg(F{60} - hh));
+        r = F{3} * i - (g + b);
     }
 
-    return color_t<double>{
+    return color_t<F>{
         clamp01(r),
         clamp01(g),
         clamp01(b)
     };
 }
 
-inline constexpr color_t<double> cmyk_to_rgb(double c, double m, double y, double k) noexcept
+template <typename F>
+constexpr color_t<F> cmyk_to_rgb(F c, F m, F y, F k) noexcept
 {
     c = clamp01(c);
     m = clamp01(m);
     y = clamp01(y);
     k = clamp01(k);
 
-    return color_t<double>{
-        (1.0 - c) * (1.0 - k),
-        (1.0 - m) * (1.0 - k),
-        (1.0 - y) * (1.0 - k)
+    return color_t<F>{
+        (F{1} - c) * (F{1} - k),
+        (F{1} - m) * (F{1} - k),
+        (F{1} - y) * (F{1} - k)
     };
 }
 
-inline constexpr color_t<double> rgb8_to_rgb(uint8_t r, uint8_t g, uint8_t b) noexcept
+template <typename F>
+constexpr color_t<F> rgb8_to_rgb(uint8_t r, uint8_t g, uint8_t b) noexcept
 {
-    return color_t<double>{
-        static_cast<double>(r) / 255.0,
-        static_cast<double>(g) / 255.0,
-        static_cast<double>(b) / 255.0
+    return color_t<F>{
+        static_cast<F>(r) / F{255},
+        static_cast<F>(g) / F{255},
+        static_cast<F>(b) / F{255}
     };
 }
 
-inline constexpr hsv_t<double> rgb_to_hsv(color_t<double> color) noexcept
+template <typename F>
+constexpr hsv_t<F> rgb_to_hsv(color_t<F> color) noexcept
 {
-    const double r = clamp01(color.r());
-    const double g = clamp01(color.g());
-    const double b = clamp01(color.b());
+    const F r = clamp01(color.r());
+    const F g = clamp01(color.g());
+    const F b = clamp01(color.b());
 
-    const double maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
-    const double minv = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    const double delta = maxv - minv;
+    const F maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const F minv = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    const F delta = maxv - minv;
 
-    const double h = hue_from_rgb(r, g, b, maxv, delta);
-    const double s = maxv == 0.0 ? 0.0 : delta / maxv;
-    const double v = maxv;
+    const F h = hue_from_rgb(r, g, b, maxv, delta);
+    const F s = maxv == F{0} ? F{0} : delta / maxv;
+    const F v = maxv;
 
-    return hsv_t<double>{h, s, v};
+    return hsv_t<F>{h, s, v};
 }
 
-inline constexpr hsl_t<double> rgb_to_hsl(color_t<double> color) noexcept
+template <typename F>
+constexpr hsl_t<F> rgb_to_hsl(color_t<F> color) noexcept
 {
-    const double r = clamp01(color.r());
-    const double g = clamp01(color.g());
-    const double b = clamp01(color.b());
+    const F r = clamp01(color.r());
+    const F g = clamp01(color.g());
+    const F b = clamp01(color.b());
 
-    const double maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
-    const double minv = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    const double delta = maxv - minv;
+    const F maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const F minv = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    const F delta = maxv - minv;
 
-    const double h = hue_from_rgb(r, g, b, maxv, delta);
-    const double l = (maxv + minv) * 0.5;
-    const double denom = 1.0 - absd(2.0 * l - 1.0);
-    const double s = delta == 0.0 ? 0.0 : delta / denom;
+    const F h = hue_from_rgb(r, g, b, maxv, delta);
+    const F l = (maxv + minv) * F{0.5};
+    const F denom = F{1} - absd(F{2} * l - F{1});
+    const F s = delta == F{0} ? F{0} : delta / denom;
 
-    return hsl_t<double>{h, s, l};
+    return hsl_t<F>{h, s, l};
 }
 
-inline constexpr hsi_t<double> rgb_to_hsi(color_t<double> color) noexcept
+template <typename F>
+constexpr hsi_t<F> rgb_to_hsi(color_t<F> color) noexcept
 {
-    const double r = clamp01(color.r());
-    const double g = clamp01(color.g());
-    const double b = clamp01(color.b());
+    const F r = clamp01(color.r());
+    const F g = clamp01(color.g());
+    const F b = clamp01(color.b());
 
-    const double maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
-    const double minv = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    const double delta = maxv - minv;
+    const F maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const F minv = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    const F delta = maxv - minv;
 
-    const double h = hue_from_rgb(r, g, b, maxv, delta);
-    const double i = (r + g + b) / 3.0;
-    const double s = i == 0.0 ? 0.0 : 1.0 - minv / i;
+    const F h = hue_from_rgb(r, g, b, maxv, delta);
+    const F i = (r + g + b) / F{3};
+    const F s = i == F{0} ? F{0} : F{1} - minv / i;
 
-    return hsi_t<double>{h, s, i};
+    return hsi_t<F>{h, s, i};
 }
 
-inline constexpr cmyk_t<double> rgb_to_cmyk(color_t<double> color) noexcept
+template <typename F>
+constexpr cmyk_t<F> rgb_to_cmyk(color_t<F> color) noexcept
 {
-    const double r = clamp01(color.r());
-    const double g = clamp01(color.g());
-    const double b = clamp01(color.b());
+    const F r = clamp01(color.r());
+    const F g = clamp01(color.g());
+    const F b = clamp01(color.b());
 
-    const double maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
-    const double k = 1.0 - maxv;
+    const F maxv = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const F k = F{1} - maxv;
 
-    if (k >= 1.0)
-        return cmyk_t<double>{0.0, 0.0, 0.0, 1.0};
+    if (k >= F{1})
+        return cmyk_t<F>{F{0}, F{0}, F{0}, F{1}};
 
-    const double inv = 1.0 - k;
-    return cmyk_t<double>{
-        (1.0 - r - k) / inv,
-        (1.0 - g - k) / inv,
-        (1.0 - b - k) / inv,
+    const F inv = F{1} - k;
+    return cmyk_t<F>{
+        (F{1} - r - k) / inv,
+        (F{1} - g - k) / inv,
+        (F{1} - b - k) / inv,
         k
     };
 }
 
-inline constexpr uint8_t unorm8(double x) noexcept
+template <typename F>
+constexpr uint8_t unorm8(F x) noexcept
 {
-    return static_cast<uint8_t>(clamp01(x) * 255.0 + 0.5);
+    return static_cast<uint8_t>(clamp01(x) * F{255} + F{0.5});
 }
 
-inline constexpr double unorm8_inv(uint8_t x) noexcept
+template <typename F>
+constexpr F unorm8_inv(uint8_t x) noexcept
 {
-    return static_cast<double>(x) / 255.0;
+    return static_cast<F>(x) / F{255};
 }
 
-inline constexpr rgb8_t rgb_to_rgb8(color_t<double> color) noexcept
+template <typename F>
+constexpr rgb8_t rgb_to_rgb8(color_t<F> color) noexcept
 {
     return rgb8_t{unorm8(color.r()), unorm8(color.g()), unorm8(color.b())};
 }
 
-inline constexpr rgba8_t rgb_to_rgba8(color_t<double> color, double a) noexcept
+template <typename F>
+constexpr rgba8_t rgb_to_rgba8(color_t<F> color, F a) noexcept
 {
     return rgba8_t{unorm8(color.r()), unorm8(color.g()), unorm8(color.b()), unorm8(a)};
 }
 
-inline constexpr double luminance_rgb(double r, double g, double b) noexcept
+template <typename F>
+constexpr F luminance_rgb(F r, F g, F b) noexcept
 {
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return static_cast<F>(0.2126) * r + static_cast<F>(0.7152) * g + static_cast<F>(0.0722) * b;
 }
 
-inline constexpr double linear_from_srgb(double x) noexcept
+template <typename F>
+constexpr F linear_from_srgb(F x) noexcept
 {
-    if (x <= 0.04045) return x / 12.92;
-    return std::pow((x + 0.055) / 1.055, 2.4);
+    if (x <= static_cast<F>(0.04045)) return x / static_cast<F>(12.92);
+    return std::pow((x + static_cast<F>(0.055)) / static_cast<F>(1.055), static_cast<F>(2.4));
 }
 
-inline constexpr double srgb_from_linear(double x) noexcept
+template <typename F>
+constexpr F srgb_from_linear(F x) noexcept
 {
-    if (x <= 0.0031308) return x * 12.92;
-    return 1.055 * std::pow(x, 1.0 / 2.4) - 0.055;
+    if (x <= static_cast<F>(0.0031308)) return x * static_cast<F>(12.92);
+    return static_cast<F>(1.055) * std::pow(x, static_cast<F>(1.0 / 2.4)) - static_cast<F>(0.055);
 }
 
-inline constexpr double linear_from_srgb_approx(double x) noexcept
+template <typename F>
+constexpr F linear_from_srgb_approx(F x) noexcept
 {
-    return std::pow(x, 2.2);
+    return std::pow(x, static_cast<F>(2.2));
 }
 
-inline constexpr double srgb_from_linear_approx(double x) noexcept
+template <typename F>
+constexpr F srgb_from_linear_approx(F x) noexcept
 {
-    return std::pow(x, 1.0 / 2.2);
+    return std::pow(x, static_cast<F>(1.0 / 2.2));
 }
 
-inline constexpr double cube_root(double x) noexcept
+template <typename F>
+constexpr F cube_root(F x) noexcept
 {
     return std::cbrt(x);
 }
 
-inline constexpr double lab_forward(double t) noexcept
+template <typename F>
+constexpr F lab_forward(F t) noexcept
 {
-    if (t > 0.008856451679035631) return cube_root(t);
-    return (903.2962962962963 * t + 16.0) / 116.0;
+    if (t > static_cast<F>(0.008856451679035631)) return cube_root(t);
+    return (static_cast<F>(903.2962962962963) * t + static_cast<F>(16)) / static_cast<F>(116);
 }
 
-inline constexpr double lab_inverse(double t) noexcept
+template <typename F>
+constexpr F lab_inverse(F t) noexcept
 {
-    const double t3 = t * t * t;
-    if (t3 > 0.008856451679035631) return t3;
-    return (116.0 * t - 16.0) / 903.2962962962963;
+    const F t3 = t * t * t;
+    if (t3 > static_cast<F>(0.008856451679035631)) return t3;
+    return (static_cast<F>(116) * t - static_cast<F>(16)) / static_cast<F>(903.2962962962963);
 }
 
-inline constexpr xyz_t<double> linear_rgb_to_xyz(double r, double g, double b) noexcept
+template <typename F>
+constexpr xyz_t<F> linear_rgb_to_xyz(F r, F g, F b) noexcept
 {
-    return xyz_t<double>{
-        0.4124564 * r + 0.3575761 * g + 0.1804375 * b,
-        0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
-        0.0193339 * r + 0.1191920 * g + 0.9503041 * b
+    return xyz_t<F>{
+        static_cast<F>(0.4124564) * r + static_cast<F>(0.3575761) * g + static_cast<F>(0.1804375) * b,
+        static_cast<F>(0.2126729) * r + static_cast<F>(0.7151522) * g + static_cast<F>(0.0721750) * b,
+        static_cast<F>(0.0193339) * r + static_cast<F>(0.1191920) * g + static_cast<F>(0.9503041) * b
     };
 }
 
-inline constexpr color_t<double> linear_rgb_from_xyz(const xyz_t<double>& v) noexcept
+template <typename F>
+constexpr color_t<F> linear_rgb_from_xyz(const xyz_t<F>& v) noexcept
 {
-    return color_t<double>{
-         3.2404542 * v.x - 1.5371385 * v.y - 0.4985314 * v.z,
-        -0.9692660 * v.x + 1.8760108 * v.y + 0.0415560 * v.z,
-         0.0556434 * v.x - 0.2040259 * v.y + 1.0572252 * v.z
+    return color_t<F>{
+         static_cast<F>(3.2404542) * v.x - static_cast<F>(1.5371385) * v.y - static_cast<F>(0.4985314) * v.z,
+        -static_cast<F>(0.9692660) * v.x + static_cast<F>(1.8760108) * v.y + static_cast<F>(0.0415560) * v.z,
+         static_cast<F>(0.0556434) * v.x - static_cast<F>(0.2040259) * v.y + static_cast<F>(1.0572252) * v.z
     };
 }
 
-inline constexpr lab_t<double> xyz_to_lab(const xyz_t<double>& v) noexcept
+template <typename F>
+constexpr lab_t<F> xyz_to_lab(const xyz_t<F>& v) noexcept
 {
-    constexpr double white_x = 0.95047;
-    constexpr double white_y = 1.0;
-    constexpr double white_z = 1.08883;
+    constexpr F white_x = static_cast<F>(0.95047);
+    constexpr F white_y = static_cast<F>(1.0);
+    constexpr F white_z = static_cast<F>(1.08883);
 
-    const double fx = lab_forward(v.x / white_x);
-    const double fy = lab_forward(v.y / white_y);
-    const double fz = lab_forward(v.z / white_z);
+    const F fx = lab_forward(v.x / white_x);
+    const F fy = lab_forward(v.y / white_y);
+    const F fz = lab_forward(v.z / white_z);
 
-    return lab_t<double>{
-        116.0 * fy - 16.0,
-        500.0 * (fx - fy),
-        200.0 * (fy - fz)
+    return lab_t<F>{
+        F{116} * fy - F{16},
+        F{500} * (fx - fy),
+        F{200} * (fy - fz)
     };
 }
 
-inline constexpr xyz_t<double> lab_to_xyz(const lab_t<double>& v) noexcept
+template <typename F>
+constexpr xyz_t<F> lab_to_xyz(const lab_t<F>& v) noexcept
 {
-    constexpr double white_x = 0.95047;
-    constexpr double white_y = 1.0;
-    constexpr double white_z = 1.08883;
+    constexpr F white_x = static_cast<F>(0.95047);
+    constexpr F white_y = static_cast<F>(1.0);
+    constexpr F white_z = static_cast<F>(1.08883);
 
-    const double fy = (v.l + 16.0) / 116.0;
-    const double fx = fy + v.a / 500.0;
-    const double fz = fy - v.b / 200.0;
+    const F fy = (v.l + F{16}) / F{116};
+    const F fx = fy + v.a / F{500};
+    const F fz = fy - v.b / F{200};
 
-    return xyz_t<double>{
+    return xyz_t<F>{
         lab_inverse(fx) * white_x,
         lab_inverse(fy) * white_y,
         lab_inverse(fz) * white_z
@@ -847,7 +876,7 @@ inline constexpr xyz_t<double> lab_to_xyz(const lab_t<double>& v) noexcept
 template <arithmetic T, typename Fn>
 constexpr auto map1(const colour_t<T>& c, Fn f) noexcept
 {
-    using E = math_detail::calc_t<T>;
+    using E = math_detail::promote_t<T>;
     return colour_t<T>{
         math_detail::make_num<T>(f(static_cast<E>(c[0]))),
         math_detail::make_num<T>(f(static_cast<E>(c[1]))),
@@ -859,7 +888,7 @@ constexpr auto map1(const colour_t<T>& c, Fn f) noexcept
 template <arithmetic T, typename Fn>
 constexpr auto map1(const color_t<T>& c, Fn f) noexcept
 {
-    using E = math_detail::calc_t<T>;
+    using E = math_detail::promote_t<T>;
     return color_t<T>{
         math_detail::make_num<T>(f(static_cast<E>(c[0]))),
         math_detail::make_num<T>(f(static_cast<E>(c[1]))),
@@ -870,7 +899,7 @@ constexpr auto map1(const color_t<T>& c, Fn f) noexcept
 template <arithmetic T, typename Fn>
 constexpr auto map_rgb(const colour_t<T>& c, Fn f) noexcept
 {
-    using E = math_detail::calc_t<T>;
+    using E = math_detail::promote_t<T>;
     return colour_t<T>{
         math_detail::make_num<T>(f(static_cast<E>(c[0]))),
         math_detail::make_num<T>(f(static_cast<E>(c[1]))),
@@ -882,8 +911,8 @@ constexpr auto map_rgb(const colour_t<T>& c, Fn f) noexcept
 template <arithmetic T, arithmetic U, typename Fn>
 constexpr auto map2(const colour_t<T>& a, const colour_t<U>& b, Fn f) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using E = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using E = math_detail::promote_t<R>;
     return colour_t<R>{
         math_detail::make_num<R>(f(static_cast<E>(a[0]), static_cast<E>(b[0]))),
         math_detail::make_num<R>(f(static_cast<E>(a[1]), static_cast<E>(b[1]))),
@@ -895,8 +924,8 @@ constexpr auto map2(const colour_t<T>& a, const colour_t<U>& b, Fn f) noexcept
 template <arithmetic T, arithmetic U, typename Fn>
 constexpr auto map2(const color_t<T>& a, const color_t<U>& b, Fn f) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using E = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using E = math_detail::promote_t<R>;
     return color_t<R>{
         math_detail::make_num<R>(f(static_cast<E>(a[0]), static_cast<E>(b[0]))),
         math_detail::make_num<R>(f(static_cast<E>(a[1]), static_cast<E>(b[1]))),
@@ -907,8 +936,8 @@ constexpr auto map2(const color_t<T>& a, const color_t<U>& b, Fn f) noexcept
 template <arithmetic T, arithmetic S, typename Fn>
 constexpr auto map2s(const colour_t<T>& a, S s, Fn f) noexcept
 {
-    using R = math_detail::common_t<T, S>;
-    using E = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, S>;
+    using E = math_detail::promote_t<R>;
     const E v = static_cast<E>(s);
     return colour_t<R>{
         math_detail::make_num<R>(f(static_cast<E>(a[0]), v)),
@@ -921,8 +950,8 @@ constexpr auto map2s(const colour_t<T>& a, S s, Fn f) noexcept
 template <arithmetic T, arithmetic S, typename Fn>
 constexpr auto map2s(const color_t<T>& a, S s, Fn f) noexcept
 {
-    using R = math_detail::common_t<T, S>;
-    using E = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, S>;
+    using E = math_detail::promote_t<R>;
     const E v = static_cast<E>(s);
     return color_t<R>{
         math_detail::make_num<R>(f(static_cast<E>(a[0]), v)),
@@ -934,8 +963,8 @@ constexpr auto map2s(const color_t<T>& a, S s, Fn f) noexcept
 template <arithmetic T, arithmetic U, arithmetic V, typename Fn>
 constexpr auto map3s(const colour_t<T>& a, const colour_t<U>& b, V t, Fn f) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
-    using E = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U, V>;
+    using E = math_detail::promote_t<R>;
     const E s = static_cast<E>(t);
     return colour_t<R>{
         math_detail::make_num<R>(f(static_cast<E>(a[0]), static_cast<E>(b[0]), s)),
@@ -948,8 +977,8 @@ constexpr auto map3s(const colour_t<T>& a, const colour_t<U>& b, V t, Fn f) noex
 template <arithmetic T, arithmetic U, arithmetic V, typename Fn>
 constexpr auto map3s(const color_t<T>& a, const color_t<U>& b, V t, Fn f) noexcept
 {
-    using R = math_detail::common_t<T, U, V>;
-    using E = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U, V>;
+    using E = math_detail::promote_t<R>;
     const E s = static_cast<E>(t);
     return color_t<R>{
         math_detail::make_num<R>(f(static_cast<E>(a[0]), static_cast<E>(b[0]), s)),
@@ -960,50 +989,60 @@ constexpr auto map3s(const color_t<T>& a, const color_t<U>& b, V t, Fn f) noexce
 }
 
 // MARK: from
-template <arithmetic T>
-constexpr auto from_hsv(T h, T s, T v) noexcept
+template <arithmetic T, arithmetic U, arithmetic V>
+constexpr auto from_hsv(T h, U s, V v) noexcept
 {
-    const color_t<double> c = colour_detail::hsv_to_rgb(static_cast<double>(h), static_cast<double>(s), static_cast<double>(v));
-    return color_t<T>{
-        math_detail::make_num<T>(c.r()),
-        math_detail::make_num<T>(c.g()),
-        math_detail::make_num<T>(c.b())
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
+    const color_t<F> c = colour_detail::hsv_to_rgb<F>(static_cast<F>(h), static_cast<F>(s), static_cast<F>(v));
+    return color_t<R>{
+        math_detail::make_num<R>(c.r()),
+        math_detail::make_num<R>(c.g()),
+        math_detail::make_num<R>(c.b())
     };
 }
-template <arithmetic T>
-constexpr auto from_hsl(T h, T s, T l) noexcept
+template <arithmetic T, arithmetic U, arithmetic V>
+constexpr auto from_hsl(T h, U s, V l) noexcept
 {
-    const color_t<double> c = colour_detail::hsl_to_rgb(static_cast<double>(h), static_cast<double>(s), static_cast<double>(l));
-    return color_t<T>{
-        math_detail::make_num<T>(c.r()),
-        math_detail::make_num<T>(c.g()),
-        math_detail::make_num<T>(c.b())
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
+    const color_t<F> c = colour_detail::hsl_to_rgb<F>(static_cast<F>(h), static_cast<F>(s), static_cast<F>(l));
+    return color_t<R>{
+        math_detail::make_num<R>(c.r()),
+        math_detail::make_num<R>(c.g()),
+        math_detail::make_num<R>(c.b())
     };
 }
-template <arithmetic T>
-constexpr auto from_hsi(T h, T s, T i) noexcept
+template <arithmetic T, arithmetic U, arithmetic V>
+constexpr auto from_hsi(T h, U s, V i) noexcept
 {
-    const color_t<double> c = colour_detail::hsi_to_rgb(static_cast<double>(h), static_cast<double>(s), static_cast<double>(i));
-    return color_t<T>{
-        math_detail::make_num<T>(c.r()),
-        math_detail::make_num<T>(c.g()),
-        math_detail::make_num<T>(c.b())
+    using R = math_detail::unify_t<T, U, V>;
+    using F = math_detail::promote_t<R>;
+    const color_t<F> c = colour_detail::hsi_to_rgb<F>(static_cast<F>(h), static_cast<F>(s), static_cast<F>(i));
+    return color_t<R>{
+        math_detail::make_num<R>(c.r()),
+        math_detail::make_num<R>(c.g()),
+        math_detail::make_num<R>(c.b())
     };
 }
-template <arithmetic T>
-constexpr auto from_cmyk(T c, T m, T y, T k) noexcept
+template <arithmetic T, arithmetic U, arithmetic V, arithmetic W>
+constexpr auto from_cmyk(T c, U m, V y, W k) noexcept
 {
-    const color_t<double> v = colour_detail::cmyk_to_rgb(static_cast<double>(c), static_cast<double>(m), static_cast<double>(y), static_cast<double>(k));
-    return color_t<T>{
-        math_detail::make_num<T>(v.r()),
-        math_detail::make_num<T>(v.g()),
-        math_detail::make_num<T>(v.b())
+    using R = math_detail::unify_t<T, U, V, W>;
+    using F = math_detail::promote_t<R>;
+    const color_t<F> v = colour_detail::cmyk_to_rgb<F>(
+        static_cast<F>(c), static_cast<F>(m), static_cast<F>(y), static_cast<F>(k));
+    return color_t<R>{
+        math_detail::make_num<R>(v.r()),
+        math_detail::make_num<R>(v.g()),
+        math_detail::make_num<R>(v.b())
     };
 }
 template <arithmetic T>
 constexpr auto from_rgb8(uint8_t r, uint8_t g, uint8_t b) noexcept
 {
-    const color_t<double> v = colour_detail::rgb8_to_rgb(r, g, b);
+    using F = math_detail::promote_t<T>;
+    const color_t<F> v = colour_detail::rgb8_to_rgb<F>(r, g, b);
     return color_t<T>{
         math_detail::make_num<T>(v.r()),
         math_detail::make_num<T>(v.g()),
@@ -1013,11 +1052,12 @@ constexpr auto from_rgb8(uint8_t r, uint8_t g, uint8_t b) noexcept
 template <arithmetic T>
 constexpr auto from_rgba8(const rgba8_t& v) noexcept
 {
+    using F = math_detail::promote_t<T>;
     return colour_t<T>{
-        math_detail::make_num<T>(colour_detail::unorm8_inv(v.r)),
-        math_detail::make_num<T>(colour_detail::unorm8_inv(v.g)),
-        math_detail::make_num<T>(colour_detail::unorm8_inv(v.b)),
-        math_detail::make_num<T>(colour_detail::unorm8_inv(v.a))
+        math_detail::make_num<T>(colour_detail::unorm8_inv<F>(v.r)),
+        math_detail::make_num<T>(colour_detail::unorm8_inv<F>(v.g)),
+        math_detail::make_num<T>(colour_detail::unorm8_inv<F>(v.b)),
+        math_detail::make_num<T>(colour_detail::unorm8_inv<F>(v.a))
     };
 }
 
@@ -1025,7 +1065,9 @@ constexpr auto from_rgba8(const rgba8_t& v) noexcept
 template <arithmetic T>
 constexpr auto to_hsv(const color_t<T>& c) noexcept
 {
-    const hsv_t<double> v = colour_detail::rgb_to_hsv(color_t<double>{ static_cast<double>(c.r()), static_cast<double>(c.g()), static_cast<double>(c.b()) });
+    using F = math_detail::promote_t<T>;
+    const hsv_t<F> v = colour_detail::rgb_to_hsv<F>(
+        color_t<F>{ static_cast<F>(c.r()), static_cast<F>(c.g()), static_cast<F>(c.b()) });
     return hsv_t<T>{
         math_detail::make_num<T>(v.h),
         math_detail::make_num<T>(v.s),
@@ -1035,7 +1077,9 @@ constexpr auto to_hsv(const color_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto to_hsl(const color_t<T>& c) noexcept
 {
-    const hsl_t<double> v = colour_detail::rgb_to_hsl(color_t<double>{ static_cast<double>(c.r()), static_cast<double>(c.g()), static_cast<double>(c.b()) });
+    using F = math_detail::promote_t<T>;
+    const hsl_t<F> v = colour_detail::rgb_to_hsl<F>(
+        color_t<F>{ static_cast<F>(c.r()), static_cast<F>(c.g()), static_cast<F>(c.b()) });
     return hsl_t<T>{
         math_detail::make_num<T>(v.h),
         math_detail::make_num<T>(v.s),
@@ -1045,7 +1089,9 @@ constexpr auto to_hsl(const color_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto to_hsi(const color_t<T>& c) noexcept
 {
-    const hsi_t<double> v = colour_detail::rgb_to_hsi(color_t<double>{ static_cast<double>(c.r()), static_cast<double>(c.g()), static_cast<double>(c.b()) });
+    using F = math_detail::promote_t<T>;
+    const hsi_t<F> v = colour_detail::rgb_to_hsi<F>(
+        color_t<F>{ static_cast<F>(c.r()), static_cast<F>(c.g()), static_cast<F>(c.b()) });
     return hsi_t<T>{
         math_detail::make_num<T>(v.h),
         math_detail::make_num<T>(v.s),
@@ -1055,7 +1101,9 @@ constexpr auto to_hsi(const color_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto to_cmyk(const color_t<T>& c) noexcept
 {
-    const cmyk_t<double> v = colour_detail::rgb_to_cmyk(color_t<double>{ static_cast<double>(c.r()), static_cast<double>(c.g()), static_cast<double>(c.b()) });
+    using F = math_detail::promote_t<T>;
+    const cmyk_t<F> v = colour_detail::rgb_to_cmyk<F>(
+        color_t<F>{ static_cast<F>(c.r()), static_cast<F>(c.g()), static_cast<F>(c.b()) });
     return cmyk_t<T>{
         math_detail::make_num<T>(v.c),
         math_detail::make_num<T>(v.m),
@@ -1066,14 +1114,17 @@ constexpr auto to_cmyk(const color_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto to_rgb8(const color_t<T>& c) noexcept
 {
-    return colour_detail::rgb_to_rgb8(color_t<double>{ static_cast<double>(c.r()), static_cast<double>(c.g()), static_cast<double>(c.b()) });
+    using F = math_detail::promote_t<T>;
+    return colour_detail::rgb_to_rgb8<F>(
+        color_t<F>{ static_cast<F>(c.r()), static_cast<F>(c.g()), static_cast<F>(c.b()) });
 }
 template <arithmetic T>
 constexpr auto to_rgba8(const colour_t<T>& c) noexcept
 {
-    return colour_detail::rgb_to_rgba8(
-        color_t<double>{ static_cast<double>(c.r()), static_cast<double>(c.g()), static_cast<double>(c.b()) },
-        static_cast<double>(c.a())
+    using F = math_detail::promote_t<T>;
+    return colour_detail::rgb_to_rgba8<F>(
+        color_t<F>{ static_cast<F>(c.r()), static_cast<F>(c.g()), static_cast<F>(c.b()) },
+        static_cast<F>(c.a())
     );
 }
 
@@ -1131,24 +1182,26 @@ constexpr auto invert(const colour_t<T>& c) noexcept
 {
     return colour_detail::map_rgb(c, [](auto x) { return decltype(x){1} - x; });
 }
-template <arithmetic T>
-constexpr auto invert(const colour_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto invert(const colour_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
-    return colour_detail::map_rgb(c, [a](auto x) { return x + (decltype(x){1} - decltype(x){2} * x) * a; });
+    return colour_detail::map_rgb(colour_t<R>(c), [a](auto x) { return x + (decltype(x){1} - decltype(x){2} * x) * a; });
 }
 template <arithmetic T>
 constexpr auto invert(const color_t<T>& c) noexcept
 {
     return colour_detail::map1(c, [](auto x) { return decltype(x){1} - x; });
 }
-template <arithmetic T>
-constexpr auto invert(const color_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto invert(const color_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
-    return colour_detail::map1(c, [a](auto x) { return x + (decltype(x){1} - decltype(x){2} * x) * a; });
+    return colour_detail::map1(color_t<R>(c), [a](auto x) { return x + (decltype(x){1} - decltype(x){2} * x) * a; });
 }
 
 // MARK: min / max / clamp
@@ -1323,17 +1376,19 @@ constexpr bool all_finite(const color_t<T>& c) noexcept
 template <arithmetic T>
 constexpr T luminance(const color_t<T>& c) noexcept
 {
-    return math_detail::make_num<T>(colour_detail::luminance_rgb(
-        static_cast<double>(c.r()), static_cast<double>(c.g()), static_cast<double>(c.b())
+    using F = math_detail::promote_t<T>;
+    return math_detail::make_num<T>(colour_detail::luminance_rgb<F>(
+        static_cast<F>(c.r()), static_cast<F>(c.g()), static_cast<F>(c.b())
     ));
 }
 template <arithmetic T>
 constexpr T relative_luminance(const color_t<T>& c) noexcept
 {
-    return math_detail::make_num<T>(colour_detail::luminance_rgb(
-        colour_detail::linear_from_srgb(static_cast<double>(c.r())),
-        colour_detail::linear_from_srgb(static_cast<double>(c.g())),
-        colour_detail::linear_from_srgb(static_cast<double>(c.b()))
+    using F = math_detail::promote_t<T>;
+    return math_detail::make_num<T>(colour_detail::luminance_rgb<F>(
+        colour_detail::linear_from_srgb<F>(static_cast<F>(c.r())),
+        colour_detail::linear_from_srgb<F>(static_cast<F>(c.g())),
+        colour_detail::linear_from_srgb<F>(static_cast<F>(c.b()))
     ));
 }
 
@@ -1355,7 +1410,7 @@ constexpr auto grayscale(const colour_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto premultiply(const colour_t<T>& c) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F a = static_cast<F>(c.a());
     return colour_t<T>{
         math_detail::make_num<T>(static_cast<F>(c.r()) * a),
@@ -1367,7 +1422,7 @@ constexpr auto premultiply(const colour_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto unpremultiply(const colour_t<T>& c) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     const F a = static_cast<F>(c.a());
     const F inv = a == F{0} ? F{0} : F{1} / a;
     return colour_t<T>{
@@ -1400,10 +1455,11 @@ inline constexpr blend_mode_t blend_mode_lighten = blend_mode_t::lighten;
 inline constexpr blend_mode_t blend_mode_difference = blend_mode_t::difference;
 
 // MARK: blend
-template <arithmetic T>
-constexpr auto blend(const colour_t<T>& src, const colour_t<T>& dst, blend_mode_t mode) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto blend(const colour_t<T>& src, const colour_t<U>& dst, blend_mode_t mode) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const auto mix = [mode](F s, F d) noexcept -> F
     {
         switch (mode)
@@ -1421,20 +1477,21 @@ constexpr auto blend(const colour_t<T>& src, const colour_t<T>& dst, blend_mode_
     };
     const F sa = static_cast<F>(src.a());
     const F da = static_cast<F>(dst.a());
-    return colour_t<T>{
-        math_detail::make_num<T>(mix(static_cast<F>(src.r()), static_cast<F>(dst.r()))),
-        math_detail::make_num<T>(mix(static_cast<F>(src.g()), static_cast<F>(dst.g()))),
-        math_detail::make_num<T>(mix(static_cast<F>(src.b()), static_cast<F>(dst.b()))),
-        math_detail::make_num<T>(sa + da * (F{1} - sa))
+    return colour_t<R>{
+        math_detail::make_num<R>(mix(static_cast<F>(src.r()), static_cast<F>(dst.r()))),
+        math_detail::make_num<R>(mix(static_cast<F>(src.g()), static_cast<F>(dst.g()))),
+        math_detail::make_num<R>(mix(static_cast<F>(src.b()), static_cast<F>(dst.b()))),
+        math_detail::make_num<R>(sa + da * (F{1} - sa))
     };
 }
 
 // MARK: composite
-template <arithmetic T>
-constexpr auto composite(const colour_t<T>& src, const colour_t<T>& dst, blend_mode_t mode) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto composite(const colour_t<T>& src, const colour_t<U>& dst, blend_mode_t mode) noexcept
 {
-    using F = math_detail::calc_t<T>;
-    const colour_t<T> mixed = blend(src, dst, mode);
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
+    const colour_t<R> mixed = blend(src, dst, mode);
     const F sa = static_cast<F>(src.a());
     const F da = static_cast<F>(dst.a());
     const F ao = sa + da * (F{1} - sa);
@@ -1442,24 +1499,25 @@ constexpr auto composite(const colour_t<T>& src, const colour_t<T>& dst, blend_m
     const F ksrc = sa * (F{1} - da);
     const F kmix = sa * da;
     const F kdst = da * (F{1} - sa);
-    return colour_t<T>{
-        math_detail::make_num<T>((ksrc * static_cast<F>(src.r()) + kmix * static_cast<F>(mixed.r()) + kdst * static_cast<F>(dst.r())) * inv),
-        math_detail::make_num<T>((ksrc * static_cast<F>(src.g()) + kmix * static_cast<F>(mixed.g()) + kdst * static_cast<F>(dst.g())) * inv),
-        math_detail::make_num<T>((ksrc * static_cast<F>(src.b()) + kmix * static_cast<F>(mixed.b()) + kdst * static_cast<F>(dst.b())) * inv),
-        math_detail::make_num<T>(ao)
+    return colour_t<R>{
+        math_detail::make_num<R>((ksrc * static_cast<F>(src.r()) + kmix * static_cast<F>(mixed.r()) + kdst * static_cast<F>(dst.r())) * inv),
+        math_detail::make_num<R>((ksrc * static_cast<F>(src.g()) + kmix * static_cast<F>(mixed.g()) + kdst * static_cast<F>(dst.g())) * inv),
+        math_detail::make_num<R>((ksrc * static_cast<F>(src.b()) + kmix * static_cast<F>(mixed.b()) + kdst * static_cast<F>(dst.b())) * inv),
+        math_detail::make_num<R>(ao)
     };
 }
-template <arithmetic T>
-constexpr auto composite(const colour_t<T>& src, const colour_t<T>& dst) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto composite(const colour_t<T>& src, const colour_t<U>& dst) noexcept
 {
     return composite(src, dst, blend_mode_normal);
 }
 
 // MARK: contrast_ratio
-template <arithmetic T>
-constexpr T contrast_ratio(const color_t<T>& a, const color_t<T>& b) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto contrast_ratio(const color_t<T>& a, const color_t<U>& b) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     F light = static_cast<F>(relative_luminance(a));
     F dark = static_cast<F>(relative_luminance(b));
     if (light < dark)
@@ -1469,7 +1527,7 @@ constexpr T contrast_ratio(const color_t<T>& a, const color_t<T>& b) noexcept
         dark = t;
     }
     const F offset = static_cast<F>(0.05);
-    return math_detail::make_num<T>((light + offset) / (dark + offset));
+    return math_detail::make_num<R>((light + offset) / (dark + offset));
 }
 
 // MARK: gamma
@@ -1478,7 +1536,7 @@ constexpr auto to_linear(const color_t<T>& c) noexcept
 {
     return colour_detail::map1(c, [](auto x)
     {
-        return colour_detail::linear_from_srgb(static_cast<double>(x));
+        return colour_detail::linear_from_srgb(x);
     });
 }
 template <arithmetic T>
@@ -1486,7 +1544,7 @@ constexpr auto to_linear(const colour_t<T>& c) noexcept
 {
     return colour_detail::map_rgb(c, [](auto x)
     {
-        return colour_detail::linear_from_srgb(static_cast<double>(x));
+        return colour_detail::linear_from_srgb(x);
     });
 }
 template <arithmetic T>
@@ -1494,7 +1552,7 @@ constexpr auto to_srgb(const color_t<T>& c) noexcept
 {
     return colour_detail::map1(c, [](auto x)
     {
-        return colour_detail::srgb_from_linear(static_cast<double>(x));
+        return colour_detail::srgb_from_linear(x);
     });
 }
 template <arithmetic T>
@@ -1502,7 +1560,7 @@ constexpr auto to_srgb(const colour_t<T>& c) noexcept
 {
     return colour_detail::map_rgb(c, [](auto x)
     {
-        return colour_detail::srgb_from_linear(static_cast<double>(x));
+        return colour_detail::srgb_from_linear(x);
     });
 }
 template <arithmetic T>
@@ -1510,7 +1568,7 @@ constexpr auto to_linear_approx(const color_t<T>& c) noexcept
 {
     return colour_detail::map1(c, [](auto x)
     {
-        return colour_detail::linear_from_srgb_approx(static_cast<double>(x));
+        return colour_detail::linear_from_srgb_approx(x);
     });
 }
 template <arithmetic T>
@@ -1518,7 +1576,7 @@ constexpr auto to_linear_approx(const colour_t<T>& c) noexcept
 {
     return colour_detail::map_rgb(c, [](auto x)
     {
-        return colour_detail::linear_from_srgb_approx(static_cast<double>(x));
+        return colour_detail::linear_from_srgb_approx(x);
     });
 }
 template <arithmetic T>
@@ -1526,7 +1584,7 @@ constexpr auto to_srgb_approx(const color_t<T>& c) noexcept
 {
     return colour_detail::map1(c, [](auto x)
     {
-        return colour_detail::srgb_from_linear_approx(static_cast<double>(x));
+        return colour_detail::srgb_from_linear_approx(x);
     });
 }
 template <arithmetic T>
@@ -1534,94 +1592,107 @@ constexpr auto to_srgb_approx(const colour_t<T>& c) noexcept
 {
     return colour_detail::map_rgb(c, [](auto x)
     {
-        return colour_detail::srgb_from_linear_approx(static_cast<double>(x));
+        return colour_detail::srgb_from_linear_approx(x);
     });
 }
 
 // MARK: adjust
-template <arithmetic T>
-constexpr auto brighten(const color_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto brighten(const color_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
-    return colour_detail::map1(c, [a](auto x) { return x + a; });
+    return colour_detail::map1(color_t<R>(c), [a](auto x) { return x + a; });
 }
-template <arithmetic T>
-constexpr auto brighten(const colour_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto brighten(const colour_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
-    return colour_detail::map_rgb(c, [a](auto x) { return x + a; });
+    return colour_detail::map_rgb(colour_t<R>(c), [a](auto x) { return x + a; });
 }
-template <arithmetic T>
-constexpr auto darken(const color_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto darken(const color_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
-    return colour_detail::map1(c, [a](auto x) { return x - a; });
+    return colour_detail::map1(color_t<R>(c), [a](auto x) { return x - a; });
 }
-template <arithmetic T>
-constexpr auto darken(const colour_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto darken(const colour_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
-    return colour_detail::map_rgb(c, [a](auto x) { return x - a; });
+    return colour_detail::map_rgb(colour_t<R>(c), [a](auto x) { return x - a; });
 }
-template <arithmetic T>
-constexpr auto adjust_saturation(const color_t<T>& c, T factor) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto adjust_saturation(const color_t<T>& c, U factor) noexcept
 {
-    using F = math_detail::calc_t<T>;
-    const F l = static_cast<F>(luminance(c));
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
+    const color_t<R> cr(c);
+    const F l = static_cast<F>(luminance(cr));
     const F f = static_cast<F>(factor);
-    return colour_detail::map1(c, [l, f](auto x) { return l + (x - l) * f; });
+    return colour_detail::map1(cr, [l, f](auto x) { return l + (x - l) * f; });
 }
-template <arithmetic T>
-constexpr auto adjust_saturation(const colour_t<T>& c, T factor) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto adjust_saturation(const colour_t<T>& c, U factor) noexcept
 {
-    using F = math_detail::calc_t<T>;
-    const F l = static_cast<F>(luminance(color_t<T>{c.r(), c.g(), c.b()}));
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
+    const colour_t<R> cr(c);
+    const F l = static_cast<F>(luminance(color_t<R>{ cr.r(), cr.g(), cr.b() }));
     const F f = static_cast<F>(factor);
-    return colour_detail::map_rgb(c, [l, f](auto x) { return l + (x - l) * f; });
+    return colour_detail::map_rgb(cr, [l, f](auto x) { return l + (x - l) * f; });
 }
-template <arithmetic T>
-constexpr auto adjust_contrast(const color_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto adjust_contrast(const color_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
     const F half = static_cast<F>(0.5);
-    return colour_detail::map1(c, [a, half](auto x) { return (x - half) * a + half; });
+    return colour_detail::map1(color_t<R>(c), [a, half](auto x) { return (x - half) * a + half; });
 }
-template <arithmetic T>
-constexpr auto adjust_contrast(const colour_t<T>& c, T amount) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto adjust_contrast(const colour_t<T>& c, U amount) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F a = static_cast<F>(amount);
     const F half = static_cast<F>(0.5);
-    return colour_detail::map_rgb(c, [a, half](auto x) { return (x - half) * a + half; });
+    return colour_detail::map_rgb(colour_t<R>(c), [a, half](auto x) { return (x - half) * a + half; });
 }
-template <arithmetic T>
-constexpr auto adjust_exposure(const color_t<T>& c, T stops) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto adjust_exposure(const color_t<T>& c, U stops) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F g = ::kawaii_internal::mth::exp2(static_cast<F>(stops));
-    return colour_detail::map1(c, [g](auto x) { return x * g; });
+    return colour_detail::map1(color_t<R>(c), [g](auto x) { return x * g; });
 }
-template <arithmetic T>
-constexpr auto adjust_exposure(const colour_t<T>& c, T stops) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto adjust_exposure(const colour_t<T>& c, U stops) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F g = ::kawaii_internal::mth::exp2(static_cast<F>(stops));
-    return colour_detail::map_rgb(c, [g](auto x) { return x * g; });
+    return colour_detail::map_rgb(colour_t<R>(c), [g](auto x) { return x * g; });
 }
 
 // MARK: xyz / lab
 template <arithmetic T>
 constexpr auto to_xyz(const color_t<T>& c) noexcept
 {
-    const xyz_t<double> v = colour_detail::linear_rgb_to_xyz(
-        colour_detail::linear_from_srgb(static_cast<double>(c.r())),
-        colour_detail::linear_from_srgb(static_cast<double>(c.g())),
-        colour_detail::linear_from_srgb(static_cast<double>(c.b())));
+    using F = math_detail::promote_t<T>;
+    const xyz_t<F> v = colour_detail::linear_rgb_to_xyz<F>(
+        colour_detail::linear_from_srgb<F>(static_cast<F>(c.r())),
+        colour_detail::linear_from_srgb<F>(static_cast<F>(c.g())),
+        colour_detail::linear_from_srgb<F>(static_cast<F>(c.b())));
     return xyz_t<T>{
         math_detail::make_num<T>(v.x),
         math_detail::make_num<T>(v.y),
@@ -1631,20 +1702,22 @@ constexpr auto to_xyz(const color_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto from_xyz(const xyz_t<T>& v) noexcept
 {
-    const color_t<double> lin = colour_detail::linear_rgb_from_xyz(xyz_t<double>{
-        static_cast<double>(v.x), static_cast<double>(v.y), static_cast<double>(v.z) });
+    using F = math_detail::promote_t<T>;
+    const color_t<F> lin = colour_detail::linear_rgb_from_xyz<F>(xyz_t<F>{
+        static_cast<F>(v.x), static_cast<F>(v.y), static_cast<F>(v.z) });
     return color_t<T>{
-        math_detail::make_num<T>(colour_detail::srgb_from_linear(lin.r())),
-        math_detail::make_num<T>(colour_detail::srgb_from_linear(lin.g())),
-        math_detail::make_num<T>(colour_detail::srgb_from_linear(lin.b()))
+        math_detail::make_num<T>(colour_detail::srgb_from_linear<F>(lin.r())),
+        math_detail::make_num<T>(colour_detail::srgb_from_linear<F>(lin.g())),
+        math_detail::make_num<T>(colour_detail::srgb_from_linear<F>(lin.b()))
     };
 }
 template <arithmetic T>
 constexpr auto to_lab(const color_t<T>& c) noexcept
 {
+    using F = math_detail::promote_t<T>;
     const xyz_t<T> v = to_xyz(c);
-    const lab_t<double> lab = colour_detail::xyz_to_lab(xyz_t<double>{
-        static_cast<double>(v.x), static_cast<double>(v.y), static_cast<double>(v.z) });
+    const lab_t<F> lab = colour_detail::xyz_to_lab<F>(xyz_t<F>{
+        static_cast<F>(v.x), static_cast<F>(v.y), static_cast<F>(v.z) });
     return lab_t<T>{
         math_detail::make_num<T>(lab.l),
         math_detail::make_num<T>(lab.a),
@@ -1654,8 +1727,9 @@ constexpr auto to_lab(const color_t<T>& c) noexcept
 template <arithmetic T>
 constexpr auto from_lab(const lab_t<T>& v) noexcept
 {
-    const xyz_t<double> xyz = colour_detail::lab_to_xyz(lab_t<double>{
-        static_cast<double>(v.l), static_cast<double>(v.a), static_cast<double>(v.b) });
+    using F = math_detail::promote_t<T>;
+    const xyz_t<F> xyz = colour_detail::lab_to_xyz<F>(lab_t<F>{
+        static_cast<F>(v.l), static_cast<F>(v.a), static_cast<F>(v.b) });
     return from_xyz<T>(xyz_t<T>{
         math_detail::make_num<T>(xyz.x),
         math_detail::make_num<T>(xyz.y),
@@ -1664,25 +1738,27 @@ constexpr auto from_lab(const lab_t<T>& v) noexcept
 }
 
 // MARK: difference
-template <arithmetic T>
-constexpr T difference(const color_t<T>& a, const color_t<T>& b) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto difference(const color_t<T>& a, const color_t<U>& b) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     const F dr = static_cast<F>(a.r()) - static_cast<F>(b.r());
     const F dg = static_cast<F>(a.g()) - static_cast<F>(b.g());
     const F db = static_cast<F>(a.b()) - static_cast<F>(b.b());
-    return math_detail::make_num<T>(::kawaii_internal::mth::sqrt(dr * dr + dg * dg + db * db));
+    return math_detail::make_num<R>(::kawaii_internal::mth::sqrt(dr * dr + dg * dg + db * db));
 }
-template <arithmetic T>
-constexpr T difference_cie76(const color_t<T>& a, const color_t<T>& b) noexcept
+template <arithmetic T, arithmetic U>
+constexpr auto difference_cie76(const color_t<T>& a, const color_t<U>& b) noexcept
 {
-    using F = math_detail::calc_t<T>;
-    const lab_t<T> la = to_lab(a);
-    const lab_t<T> lb = to_lab(b);
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
+    const lab_t<R> la = to_lab(color_t<R>(a));
+    const lab_t<R> lb = to_lab(color_t<R>(b));
     const F dl = static_cast<F>(la.l) - static_cast<F>(lb.l);
     const F da = static_cast<F>(la.a) - static_cast<F>(lb.a);
     const F db = static_cast<F>(la.b) - static_cast<F>(lb.b);
-    return math_detail::make_num<T>(::kawaii_internal::mth::sqrt(dl * dl + da * da + db * db));
+    return math_detail::make_num<R>(::kawaii_internal::mth::sqrt(dl * dl + da * da + db * db));
 }
 }
 namespace kawaii::mth

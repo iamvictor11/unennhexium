@@ -797,8 +797,8 @@ constexpr bool all_finite(const vec_t<T, N>& v) noexcept
 template <arithmetic T, size_t N, arithmetic U>
 constexpr auto dot(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     F acc = F{ 0 };
     for (size_t i = 0; i < N; ++i)
         acc += static_cast<F>(a[i]) * static_cast<F>(b[i]);
@@ -808,7 +808,7 @@ constexpr auto dot(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
 template <arithmetic T, size_t N>
 constexpr auto norm_sq(const vec_t<T, N>& v) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     F acc = F{ 0 };
     for (size_t i = 0; i < N; ++i)
         acc += static_cast<F>(v[i]) * static_cast<F>(v[i]);
@@ -831,8 +831,8 @@ constexpr auto magnitude(const vec_t<T, N>& v) noexcept    { return norm(v); }
 template <arithmetic T, size_t N, arithmetic U>
 constexpr auto distance_sq(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    using F = math_detail::calc_t<R>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     F acc = F{ 0 };
     for (size_t i = 0; i < N; ++i)
     {
@@ -851,10 +851,11 @@ constexpr auto distance(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
 template <arithmetic T, size_t N>
 constexpr auto normalize(const vec_t<T, N>& v) noexcept
 {
-    const T len = norm(v);
+    using F = math_detail::promote_t<T>;
+    const F len = static_cast<F>(::kawaii_internal::mth::norm(v));
     vec_t<T, N> r;
     for (size_t i = 0; i < N; ++i)
-        r[i] = v[i] / len;
+        r[i] = math_detail::make_num<T>(static_cast<F>(v[i]) / len);
     return r;
 }
 template <arithmetic T, size_t N>
@@ -865,31 +866,40 @@ constexpr auto direction(const vec_t<T, N>& v) noexcept
 template <arithmetic T, size_t N, arithmetic U>
 constexpr auto direction(const vec_t<T, N>& from, const vec_t<U, N>& to) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
     vec_t<R, N> diff;
     for (size_t i = 0; i < N; ++i)
-        diff[i] = static_cast<R>(to[i]) - static_cast<R>(from[i]);
+        diff[i] = math_detail::make_num<R>(static_cast<F>(to[i]) - static_cast<F>(from[i]));
     return normalize(diff);
 }
 // MARK: cross / reflect
 template <arithmetic T, arithmetic U>
 constexpr auto cross(const vec_t<T, 3>& a, const vec_t<U, 3>& b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
+    const F a0 = static_cast<F>(a[0]);
+    const F a1 = static_cast<F>(a[1]);
+    const F a2 = static_cast<F>(a[2]);
+    const F b0 = static_cast<F>(b[0]);
+    const F b1 = static_cast<F>(b[1]);
+    const F b2 = static_cast<F>(b[2]);
     vec_t<R, 3> r;
-    r[0] = static_cast<R>(a[1]) * static_cast<R>(b[2]) - static_cast<R>(a[2]) * static_cast<R>(b[1]);
-    r[1] = static_cast<R>(a[2]) * static_cast<R>(b[0]) - static_cast<R>(a[0]) * static_cast<R>(b[2]);
-    r[2] = static_cast<R>(a[0]) * static_cast<R>(b[1]) - static_cast<R>(a[1]) * static_cast<R>(b[0]);
+    r[0] = math_detail::make_num<R>(a1 * b2 - a2 * b1);
+    r[1] = math_detail::make_num<R>(a2 * b0 - a0 * b2);
+    r[2] = math_detail::make_num<R>(a0 * b1 - a1 * b0);
     return r;
 }
 template <arithmetic T, size_t N, arithmetic U>
 constexpr auto reflect(const vec_t<T, N>& i, const vec_t<U, N>& n) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    const R d = static_cast<R>(dot(n, i)) * R{ 2 };
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
+    const F d = static_cast<F>(dot(n, i)) * F{ 2 };
     vec_t<R, N> r;
     for (size_t k = 0; k < N; ++k)
-        r[k] = static_cast<R>(i[k]) - d * static_cast<R>(n[k]);
+        r[k] = math_detail::make_num<R>(static_cast<F>(i[k]) - d * static_cast<F>(n[k]));
     return r;
 }
 
@@ -897,15 +907,16 @@ constexpr auto reflect(const vec_t<T, N>& i, const vec_t<U, N>& n) noexcept
 template <arithmetic T, arithmetic U>
 constexpr auto wedge(const vec_t<T, 2>& a, const vec_t<U, 2>& b) noexcept
 {
-    using R = math_detail::common_t<T, U>;
-    return static_cast<R>(a[0]) * static_cast<R>(b[1]) - static_cast<R>(a[1]) * static_cast<R>(b[0]);
+    using R = math_detail::unify_t<T, U>;
+    using F = math_detail::promote_t<R>;
+    return math_detail::make_num<R>(static_cast<F>(a[0]) * static_cast<F>(b[1]) - static_cast<F>(a[1]) * static_cast<F>(b[0]));
 }
 
 // MARK: reduce
 template <arithmetic T, size_t N>
 constexpr T sum(const vec_t<T, N>& v) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     F acc = F{ 0 };
     for (size_t i = 0; i < N; ++i)
         acc += static_cast<F>(v[i]);
@@ -914,7 +925,7 @@ constexpr T sum(const vec_t<T, N>& v) noexcept
 template <arithmetic T, size_t N>
 constexpr T product(const vec_t<T, N>& v) noexcept
 {
-    using F = math_detail::calc_t<T>;
+    using F = math_detail::promote_t<T>;
     F acc = F{ 1 };
     for (size_t i = 0; i < N; ++i)
         acc *= static_cast<F>(v[i]);

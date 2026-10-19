@@ -229,7 +229,8 @@ void test_basics()
         from_rows<mth::mat3<float, mth::storage_order_row_major> >({ 1, 2, 3, 4, 5, 6, 7, 8, 9 });
     check_double("row_major a(0,1)", double(a_rm(0, 1)), 2.0, 0.0);
     check_double("row_major at(3) == (1,0)", double(a_rm.at(3)), 4.0, 0.0);
-    check_bool("两种布局按 (r,c) 相等", mth::approx_equal(a, a_rm));
+    check_bool("不同布局要用 to_col_major 转换后再比较：to_col_major(a_rm) == a", mth::to_col_major(a_rm) == a);
+    check_bool("不同布局要用 to_row_major 转换后再比较：to_row_major(a) == a_rm", mth::to_row_major(a) == a_rm);
 
     check_bool("is_mat_v<mat3<float>>", mth::is_mat_v<mat3<float> >);
     check_bool("mat_rows_v<mat3<float>> == 3", mth::mat_rows_v<mat3<float> > == 3);
@@ -461,23 +462,31 @@ void test_ortho_frustum()
     check_double("ortho: 远平面 z = 1", f11[2], 1.0, 1e-6);
 
     const mat4<float> o_dn =
-        mth::orthographic(-2.0f, 2.0f, -1.0f, 1.0f, 1.0f, 100.0f,
-                   mth::handedness_right, mth::depth_range_zero_to_one, mth::y_axis_down);
+        mth::orthographic(
+            -2.0f, 2.0f, -1.0f, 1.0f, 1.0f, 100.0f,
+            mth::handedness_right, mth::depth_range_zero_to_one, mth::y_axis_down
+        );
     check_double("ortho y_axis_down: y 翻转", ndc_of(o_dn, 0, 1, -1)[1], -1.0, 1e-6);
 
     const mat4<float> o_lh =
-        mth::orthographic(-2.0f, 2.0f, -1.0f, 1.0f, 1.0f, 100.0f,
-                   mth::handedness_left, mth::depth_range_zero_to_one, mth::y_axis_up);
+        mth::orthographic(
+            -2.0f, 2.0f, -1.0f, 1.0f, 1.0f, 100.0f,
+            mth::handedness_left, mth::depth_range_zero_to_one, mth::y_axis_up
+        );
     check_double("ortho LH: +z 为前方，near -> 0", ndc_of(o_lh, 0, 0, 1)[2], 0.0, 1e-6);
     check_double("ortho LH: far -> 1", ndc_of(o_lh, 0, 0, 100)[2], 1.0, 1e-6);
 
     // frustum(-1,1,-1,1,n,f) 应当与 perspective(90°, 1, n, f) 等价
     const mat4<float> fr =
-        mth::frustum(-1.0f, 1.0f, -1.0f, 1.0f, 1.0f, 100.0f,
-                     mth::handedness_right, mth::depth_range_zero_to_one, mth::y_axis_up);
+        mth::frustum(
+            -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, 100.0f,
+            mth::handedness_right, mth::depth_range_zero_to_one, mth::y_axis_up
+        );
     const mat4<float> pe =
-        mth::perspective(1.5707964f, 1.0f, 1.0f, 100.0f,
-                         mth::handedness_right, mth::depth_range_zero_to_one, mth::y_axis_up);
+        mth::perspective(
+            1.5707964f, 1.0f, 1.0f, 100.0f,
+            mth::handedness_right, mth::depth_range_zero_to_one, mth::y_axis_up
+        );
     check_mat_near("frustum(-1,1,-1,1) == perspective(90°,1)", fr, pe, 1e-6);
     check_double("frustum: 近平面角点 -> (-1,-1)", ndc_of(fr, -1, -1, -1)[0], -1.0, 1e-6);
     check_double("frustum: 近平面角点 y", ndc_of(fr, -1, -1, -1)[1], -1.0, 1e-6);
@@ -493,38 +502,40 @@ void test_look_at()
     const vec3<float> up { 0, 1, 0 };
 
     const mat4<float> view_rh = mth::look_at(eye_rh, center, up, mth::handedness_right);
-    check_vec_near("RH: eye -> 原点", mth::multiply(view_rh, vec4<float> { 0, 0, 5, 1 }),
-        vec4<float> { 0, 0, 0, 1 }, 1e-6);
-    check_vec_near("RH: center -> (0,0,-5)", mth::multiply(view_rh, vec4<float> { 0, 0, 0, 1 }),
-        vec4<float> { 0, 0, -5, 1 }, 1e-6);
-    check_vec_near("RH: 世界 +X -> 视图 +X", mth::multiply(view_rh, vec4<float> { 1, 0, 5, 1 }),
-        vec4<float> { 1, 0, 0, 1 }, 1e-6);
-    check_vec_near("RH: 世界 +Y -> 视图 +Y", mth::multiply(view_rh, vec4<float> { 0, 1, 5, 1 }),
-        vec4<float> { 0, 1, 0, 1 }, 1e-6);
+    check_vec_near("RH: eye -> 原点", mth::multiply(view_rh, vec4<float> { 0, 0, 5, 1 }), vec4<float> { 0, 0, 0, 1 }, 1e-6);
+    check_vec_near("RH: center -> (0,0,-5)", mth::multiply(view_rh, vec4<float> { 0, 0, 0, 1 }), vec4<float> { 0, 0, -5, 1 }, 1e-6);
+    check_vec_near("RH: 世界 +X -> 视图 +X", mth::multiply(view_rh, vec4<float> { 1, 0, 5, 1 }), vec4<float> { 1, 0, 0, 1 }, 1e-6);
+    check_vec_near("RH: 世界 +Y -> 视图 +Y", mth::multiply(view_rh, vec4<float> { 0, 1, 5, 1 }), vec4<float> { 0, 1, 0, 1 }, 1e-6);
 
     const mat4<float> view_lh = mth::look_at(vec3<float> { 0, 0, -5 }, center, up, mth::handedness_left);
-    check_vec_near("LH: center -> (0,0,+5)", mth::multiply(view_lh, vec4<float> { 0, 0, 0, 1 }),
-        vec4<float> { 0, 0, 5, 1 }, 1e-6);
+    check_vec_near(
+        "LH: center -> (0,0,+5)",
+        mth::multiply(view_lh, vec4<float> { 0, 0, 0, 1 }),
+        vec4<float> { 0, 0, 5, 1 }, 1e-6
+    );
 
     const mat4<float> view_dn = mth::look_at(eye_rh, center, up, mth::handedness_right, mth::y_axis_down);
-    check_vec_near("y_axis_down: 世界 +Y -> 视图 -Y",
-        mth::multiply(view_dn, vec4<float> { 0, 1, 5, 1 }), vec4<float> { 0, -1, 0, 1 }, 1e-6);
+    check_vec_near("y_axis_down: 世界 +Y -> 视图 -Y", mth::multiply(view_dn, vec4<float> { 0, 1, 5, 1 }), vec4<float> { 0, -1, 0, 1 }, 1e-6);
 
-    check_mat_near("view * inverse(view) == I", mth::multiply(view_rh, mth::inverse(view_rh)),
-        mth::identity<float, 4>(), 1e-5);
+    check_mat_near(
+        "view * inverse(view) == I",
+        mth::multiply(view_rh, mth::inverse(view_rh)),
+        mth::identity<float, 4>(), 1e-5
+    );
     mat3<float> view_r3;
     for (size_t r = 0; r < 3; ++r)
         for (size_t c = 0; c < 3; ++c)
             view_r3(r, c) = view_rh(r, c);
-    check_mat_near("view 的 3x3 部分正交：R * R^T == I",
-        mth::multiply(view_r3, mth::transpose(view_r3)), mth::identity<float, 3>(), 1e-6);
+    check_mat_near("view 的 3x3 部分正交：R * R^T == I", mth::multiply(view_r3, mth::transpose(view_r3)), mth::identity<float, 3>(), 1e-6);
 
     // 斜视角：相机在 (1,2,3) 看原点，center 应落在 -|eye| 的 -Z 上
     const mat4<float> view_oblique = mth::look_at(vec3<float> { 1, 2, 3 }, center, up);
     const double dist = std::sqrt(14.0);
-    check_vec_near("RH 斜视角: center -> (0,0,-|eye|)",
+    check_vec_near(
+        "RH 斜视角: center -> (0,0,-|eye|)",
         mth::multiply(view_oblique, vec4<float> { 0, 0, 0, 1 }),
-        vec4<float> { 0, 0, static_cast<float>(-dist), 1 }, 1e-6);
+        vec4<float> { 0, 0, static_cast<float>(-dist), 1 }, 1e-6
+    );
 }
 }
 
@@ -534,34 +545,28 @@ void test_matrix_functions()
     section("9. 矩阵函数：sqrt / exp / ln / pow");
 
     const mat3<float> d3 = from_rows<mat3<float> >({ 4, 0, 0, 0, 9, 0, 0, 0, 16 });
-    check_mat_near("sqrt(diag(4,9,16))", mth::sqrt(d3),
-        from_rows<mat3<float> >({ 2, 0, 0, 0, 3, 0, 0, 0, 4 }), 1e-5);
+    check_mat_near("sqrt(diag(4,9,16))", mth::sqrt(d3), from_rows<mat3<float> >({ 2, 0, 0, 0, 3, 0, 0, 0, 4 }), 1e-5);
 
     const mat2<float> spd = from_rows<mat2<float> >({ 2, 1, 1, 2 });
-    check_mat_near("sqrt(m) * sqrt(m) == m",
-        mth::multiply(mth::sqrt(spd), mth::sqrt(spd)), spd, 1e-5);
+    check_mat_near("sqrt(m) * sqrt(m) == m", mth::multiply(mth::sqrt(spd), mth::sqrt(spd)), spd, 1e-5);
 
-    check_mat("exp(0) == I", mth::exp(from_rows<mat2<float> >({ 0, 0, 0, 0 })),
-        mth::identity<float, 2>());
-    check_mat_near("exp(diag(1,2))", mth::exp(from_rows<mat2<float> >({ 1, 0, 0, 2 })),
-        from_rows<mat2<float> >({ 2.7182818f, 0, 0, 7.389056f }), 1e-5);
-    check_mat_near("exp([[0,-1],[1,0]]) 是旋转矩阵",
-        mth::exp(from_rows<mat2<float> >({ 0, -1, 1, 0 })),
-        from_rows<mat2<float> >({ 0.5403023f, -0.84147096f, 0.84147096f, 0.5403023f }), 1e-5);
+    check_mat("exp(0) == I", mth::exp(from_rows<mat2<float> >({ 0, 0, 0, 0 })), mth::identity<float, 2>());
+    check_mat_near("exp(diag(1,2))", mth::exp(from_rows<mat2<float> >({ 1, 0, 0, 2 })), from_rows<mat2<float> >({ 2.7182818f, 0, 0, 7.389056f }), 1e-5);
+    check_mat_near("exp([[0,-1],[1,0]]) 是旋转矩阵", mth::exp(from_rows<mat2<float> >({ 0, -1, 1, 0 })), from_rows<mat2<float> >({ 0.5403023f, -0.84147096f, 0.84147096f, 0.5403023f }), 1e-5);
 
-    check_mat("ln(I) == 0", mth::ln(mth::identity<float, 3>()),
-        from_rows<mat3<float> >({ 0, 0, 0, 0, 0, 0, 0, 0, 0 }));
-    check_mat_near("ln(diag(1,e,e^2))",
+    check_mat("ln(I) == 0", mth::ln(mth::identity<float, 3>()), from_rows<mat3<float> >({ 0, 0, 0, 0, 0, 0, 0, 0, 0 }));
+    check_mat_near(
+        "ln(diag(1,e,e^2))",
         mth::ln(from_rows<mat3<float> >({ 1, 0, 0, 0, 2.7182818f, 0, 0, 0, 7.389056f })),
-        from_rows<mat3<float> >({ 0, 0, 0, 0, 1, 0, 0, 0, 2 }), 1e-5);
+        from_rows<mat3<float> >({ 0, 0, 0, 0, 1, 0, 0, 0, 2 }), 1e-5
+    );
     check_mat_near("exp(ln(m)) == m", mth::exp(mth::ln(spd)), spd, 1e-5);
 
     const mat3<float> a = from_rows<mat3<float> >({ 4, 7, 2, 3, 6, 1, 2, 5, 3 });
     check_mat("pow(m, 2) == m * m", mth::pow(a, 2), mth::multiply(a, a));
     check_mat("pow(m, 0) == I", mth::pow(a, 0), mth::identity<float, 3>());
     check_mat("pow(m, -1) == inverse(m)", mth::pow(a, -1), mth::inverse(a));
-    check_mat_near("pow(diag(4,9,16), 0.5)", mth::pow(d3, 0.5f),
-        from_rows<mat3<float> >({ 2, 0, 0, 0, 3, 0, 0, 0, 4 }), 1e-4);
+    check_mat_near("pow(diag(4,9,16), 0.5)", mth::pow(d3, 0.5f), from_rows<mat3<float> >({ 2, 0, 0, 0, 3, 0, 0, 0, 4 }), 1e-4);
 }
 
 // MARK: 10. 矩阵分解 / 合成（平移 / 旋转 / 缩放 / 偏斜 / 透视）
@@ -589,8 +594,7 @@ void test_decompose_compose()
     check_vec_near("decompose TRS: skew == 0", skew, skew0, 1e-5);
     check_vec_near("decompose TRS: perspective", persp, persp0, 1e-6);
     check_mat_near("decompose TRS: rotation", mth::to_matrix3(rot), mth::to_matrix3(qz), 1e-5);
-    check_mat_near("compose(decompose(TRS)) == TRS",
-        mth::compose(persp, trans, rot, skew, scale), m_trs, 1e-5);
+    check_mat_near("compose(decompose(TRS)) == TRS", mth::compose(persp, trans, rot, skew, scale), m_trs, 1e-5);
 
     const vec3<float> skew1 { 0.25f, -0.5f, 0.75f };
     const vec3<float> scale1 { 1, 2, 3 };
@@ -598,8 +602,7 @@ void test_decompose_compose()
     const mth::quat<float> rot1 = mth::axis_angle(vec3<float> { 1, 2, 3 }, 0.7f);
     const mat4<float> m_sk = mth::compose(persp0, trans1, rot1, skew1, scale1);
     mth::decompose(m_sk, &persp, &trans, &rot, &skew, &scale);
-    check_mat_near("compose(decompose(skew)) == 原矩阵",
-        mth::compose(persp, trans, rot, skew, scale), m_sk, 1e-4);
+    check_mat_near("compose(decompose(skew)) == 原矩阵", mth::compose(persp, trans, rot, skew, scale), m_sk, 1e-4);
     check_bool("decompose 报出非零偏斜", std::fabs(double(skew[0])) > 1e-3);
 
     mth::decompose(mth::identity<float, 4>(), &persp, &trans, &rot, &skew, &scale);
@@ -610,21 +613,17 @@ void test_decompose_compose()
 
     const vec3<float> trans2 { 0, 0, -2 };
     const vec4<float> persp2 { 0, 0, -0.1f, 1 };
-    const mat4<float> m_persp = mth::compose(persp2, trans2, mth::quat<float>::identity(),
-        skew0, vec3<float> { 1, 1, 1 });
+    const mat4<float> m_persp = mth::compose(persp2, trans2, mth::quat<float>::identity(), skew0, vec3<float> { 1, 1, 1 });
     mth::decompose(m_persp, &persp, &trans, &rot, &skew, &scale);
     check_bool("decompose 报出非零透视", std::fabs(double(persp[2])) > 1e-4);
     // decompose 会先除以 m(3,3)，所以还原出来的是 M / m(3,3)
-    check_mat_near("compose(decompose(透视)) == M / m(3,3)",
-        mth::compose(persp, trans, rot, skew, scale), m_persp * (1.0f / m_persp(3, 3)), 1e-4);
-    check_double("decompose 的 perspective.w == 1 - p·t",
-        double(persp[3]), double(1.0f - mth::dot(vec3<float> { persp[0], persp[1], persp[2] }, trans)), 1e-5);
+    check_mat_near("compose(decompose(透视)) == M / m(3,3)", mth::compose(persp, trans, rot, skew, scale), m_persp * (1.0f / m_persp(3, 3)), 1e-4);
+    check_double("decompose 的 perspective.w == 1 - p·t", double(persp[3]), double(1.0f - mth::dot(vec3<float> { persp[0], persp[1], persp[2] }, trans)), 1e-5);
 
     const vec3<float> scale_r { 1, 1, -1 };
     const mat4<float> m_refl = mth::compose(vec3<float> { 0, 0, 0 }, mth::quat<float>::identity(), scale_r);
     mth::decompose(m_refl, nullptr, nullptr, &rot, nullptr, &scale);
-    check_mat_near("compose(decompose(反射)) == 反射矩阵",
-        mth::compose(vec3<float> { 0, 0, 0 }, rot, scale), m_refl, 1e-5);
+    check_mat_near("compose(decompose(反射)) == 反射矩阵", mth::compose(vec3<float> { 0, 0, 0 }, rot, scale), m_refl, 1e-5);
 
     // 只取需要的分量：其余传 nullptr
     mth::decompose(m_trs, nullptr, &trans, nullptr, nullptr, nullptr);
@@ -639,45 +638,43 @@ void test_graphics_extra()
     const mat4<float> p_inf = mth::perspective_infinite(1.5707964f, 1.0f, 1.0f);
     check_double("infinite: 近平面 -> ndc.z = 0", ndc_of(p_inf, 0, 0, -1)[2], 0.0, 1e-6);
     check_double("infinite: z = -1e4 -> ndc.z ≈ 1", ndc_of(p_inf, 0, 0, -1e4)[2], 1.0, 1e-4);
-    check_double("infinite: 横向与 perspective 一致",
+    check_double(
+        "infinite: 横向与 perspective 一致",
         ndc_of(p_inf, 1, 0, -1)[0],
-        ndc_of(mth::perspective(1.5707964f, 1.0f, 1.0f, 100.0f), 1, 0, -1)[0], 1e-6);
+        ndc_of(mth::perspective(1.5707964f, 1.0f, 1.0f, 100.0f), 1, 0, -1)[0], 1e-6
+    );
 
     const mat4<float> mirror = mth::reflection(vec3<float> { 1, 0, 0 }, 1.0f);
     const vec4<float> mp = mth::multiply(mirror, vec4<float> { 2, 0, 0, 1 });
     check_vec_near("reflection: (2,0,0) 跨 x=1 -> (0,0,0)",
         vec3<float> { mp[0], mp[1], mp[2] }, vec3<float> { 0, 0, 0 }, 1e-6);
     const vec4<float> mp2 = mth::multiply(mirror, vec4<float> { 0, 2, 3, 1 });
-    check_vec_near("reflection: (0,2,3) 跨 x=1 -> (2,2,3)",
-        vec3<float> { mp2[0], mp2[1], mp2[2] }, vec3<float> { 2, 2, 3 }, 1e-6);
+    check_vec_near("reflection: (0,2,3) 跨 x=1 -> (2,2,3)", vec3<float> { mp2[0], mp2[1], mp2[2] }, vec3<float> { 2, 2, 3 }, 1e-6);
 
     const mat3<float> t2d = mth::translation(mth::vec2<float> { 1, 2 });
-    check_vec_near("2D 平移", mth::multiply(t2d, vec3<float> { 0.5f, 0.5f, 1 }),
-        vec3<float> { 1.5f, 2.5f, 1 }, 1e-6);
+    check_vec_near("2D 平移", mth::multiply(t2d, vec3<float> { 0.5f, 0.5f, 1 }), vec3<float> { 1.5f, 2.5f, 1 }, 1e-6);
     const mat3<float> s2d = mth::scaling(mth::vec2<float> { 2, 3 });
-    check_vec_near("2D 缩放", mth::multiply(s2d, vec3<float> { 1, 1, 1 }),
-        vec3<float> { 2, 3, 1 }, 1e-6);
+    check_vec_near("2D 缩放", mth::multiply(s2d, vec3<float> { 1, 1, 1 }), vec3<float> { 2, 3, 1 }, 1e-6);
     const mat3<float> r2d = mth::rotation(1.5707964f);
-    check_vec_near("2D 旋转 90°", mth::multiply(r2d, vec3<float> { 1, 0, 1 }),
-        vec3<float> { 0, 1, 1 }, 1e-6);
+    check_vec_near("2D 旋转 90°", mth::multiply(r2d, vec3<float> { 1, 0, 1 }), vec3<float> { 0, 1, 1 }, 1e-6);
 
     const mat3<float> o2d = mth::orthographic(-2.0f, 2.0f, -1.0f, 1.0f);
-    check_vec_near("2D orthographic: (2,1) -> (1,1)",
-        mth::multiply(o2d, vec3<float> { 2, 1, 1 }), vec3<float> { 1, 1, 1 }, 1e-6);
+    check_vec_near("2D orthographic: (2,1) -> (1,1)", mth::multiply(o2d, vec3<float> { 2, 1, 1 }), vec3<float> { 1, 1, 1 }, 1e-6);
 
     vec3<float> c_right;
     vec3<float> c_up;
     vec3<float> c_back;
-    mth::camera_basis(mth::look_at(vec3<float> { 0, 0, 5 }, vec3<float> { 0, 0, 0 },
-        vec3<float> { 0, 1, 0 }), &c_right, &c_up, &c_back);
+    mth::camera_basis(mth::look_at(vec3<float> { 0, 0, 5 }, vec3<float> { 0, 0, 0 }, vec3<float> { 0, 1, 0 }), &c_right, &c_up, &c_back);
     check_vec_near("camera_basis: right", c_right, vec3<float> { 1, 0, 0 }, 1e-6);
     check_vec_near("camera_basis: up", c_up, vec3<float> { 0, 1, 0 }, 1e-6);
     check_vec_near("camera_basis: back", c_back, vec3<float> { 0, 0, 1 }, 1e-6);
 
     const mat3<float> nm = mth::normal_matrix(mth::scaling(vec3<float> { 2, 3, 4 }));
-    check_vec_near("normal_matrix(diag(2,3,4)) 的对角",
+    check_vec_near(
+        "normal_matrix(diag(2,3,4)) 的对角",
         vec3<float> { nm(0, 0), nm(1, 1), nm(2, 2) },
-        vec3<float> { 0.5f, 1.0f / 3.0f, 0.25f }, 1e-6);
+        vec3<float> { 0.5f, 1.0f / 3.0f, 0.25f }, 1e-6
+    );
 }
 
 // MARK: main
@@ -685,8 +682,10 @@ int main()
 {
     useUTF8();
 
-    printf("%s%s mth_03_mat: mat 的代数运算 / 变换 / 投影与视图检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
+    printf(
+        "%s%s mth_03_mat: mat 的代数运算 / 变换 / 投影与视图检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset
+    );
     printf(
         "  sizeof(mat4<float>) = %zu, rows = %zu, cols = %zu\n",
         sizeof(mat4<float>), mth::mat_rows_v<mat4<float> >, mth::mat_cols_v<mat4<float> >

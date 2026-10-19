@@ -8,7 +8,7 @@
 //   2. 就近偶数舍入 / 次正规 / 溢出边界（float 与 double 两条通道）
 //   3. half 输入的求值函数（返回 half）
 //   4. float 输入的求值函数（返回 float，类型由输入决定）
-//   5. 类型契约：输入类型 = 输出类型，common_t 只做多参数合并
+//   5. 类型契约：输入类型 = 输出类型，unify_t 只做多参数合并
 //   6. 运算符 / 赋值 / 比较
 //   7. 特殊值：inf / NaN / 有符号零 / 运算边界
 //   8. numeric_limits / constant / std::hash
@@ -307,7 +307,7 @@ void test_half_results()
     check_half("acos(1.0)", mth::acos(hd(1.0)), hd(0.0));
     check_half("atan(0.0)", mth::atan(hd(0.0)), hd(0.0));
 
-    // --- 多参数函数: common_t<half, half> = half
+    // --- 多参数函数: unify_t<half, half> = half
     check_half("pow(2.0, 3.0)", mth::pow(hd(2.0), hd(3.0)), hd(8.0));
     check_half("fma(2.0, 3.0, 4.0)", mth::fma(hd(2.0), hd(3.0), hd(4.0)), hd(10.0));
     check_half("smoothstep(0, 1, 0.5)", mth::smoothstep(hd(0.0), hd(1.0), hd(0.5)), hd(0.5));
@@ -382,10 +382,10 @@ void test_float_results()
     check_float("normalize_angle_signed(0.0f)", mth::normalize_angle_signed(0.0f), 0.0f, 1e-6f);
 }
 
-// MARK: 5. 类型契约：输入类型 = 输出类型，common_t 只做多参数合并
+// MARK: 5. 类型契约：输入类型 = 输出类型，unify_t 只做多参数合并
 void test_promotion()
 {
-    section("5. 类型契约：输入类型 = 输出类型，common_t 只做多参数合并");
+    section("5. 类型契约：输入类型 = 输出类型，unify_t 只做多参数合并");
 
     // --- half 本身的识别
     check_bool("is_half_v<half>", kawaii_internal::mth::is_half_v<half>);
@@ -406,7 +406,7 @@ void test_promotion()
     check_bool("normalize_angle(half) -> half", std::is_same_v<decltype(mth::normalize_angle(hd(1.0))), half>);
     check_bool("normalize_angle(float) -> float", std::is_same_v<decltype(mth::normalize_angle(1.0f)), float>);
 
-    // --- 多参数函数: 返回类型 = common_t<...>
+    // --- 多参数函数: 返回类型 = unify_t<...>
     check_bool("min(half, half) -> half", std::is_same_v<decltype(mth::min(hd(1.0), hd(2.0))), half>);
     check_bool("max(half, half) -> half", std::is_same_v<decltype(mth::max(hd(1.0), hd(2.0))), half>);
     check_bool("rem(half, half) -> half", std::is_same_v<decltype(mth::rem(hd(1.0), hd(2.0))), half>);
@@ -422,7 +422,7 @@ void test_promotion()
     check_bool("smoothstep(half, half, half) -> half", std::is_same_v<decltype(mth::smoothstep(hd(0.0), hd(1.0), hd(0.5))), half>);
     check_bool("atan2(half, half) -> half", std::is_same_v<decltype(mth::atan2(hd(1.0), hd(1.0))), half>);
 
-    // --- 混用原生类型: common_t 合并
+    // --- 混用原生类型: unify_t 合并
     check_bool("min(half, float) -> float", std::is_same_v<decltype(mth::min(hd(1.0), 1.0f)), float>);
     check_bool("min(half, double) -> double", std::is_same_v<decltype(mth::min(hd(1.0), 1.0)), double>);
     check_bool("min(half, int) -> float", std::is_same_v<decltype(mth::min(hd(1.0), 1)), float>);
@@ -625,8 +625,10 @@ int main()
 {
     useUTF8();
 
-    printf("%s%s mth_01_half: half 与求值函数的适配检验 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
+    printf(
+        "%s%s mth_01_half: half 与求值函数的适配检验 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset
+    );
     printf(
         "  sizeof(half) = %zu, digits = %d, max_digits10 = %d\n",
         sizeof(half), std::numeric_limits<half>::digits, std::numeric_limits<half>::max_digits10
