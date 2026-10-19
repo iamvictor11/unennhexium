@@ -419,6 +419,10 @@ public:
         return *this;
     }
 };
+// MARK: handedness
+enum class handedness_t : uint8_t { left = 0, right };
+inline constexpr auto handedness_left = handedness_t::left;
+inline constexpr auto handedness_right = handedness_t::right;
 }
 namespace kawaii::mth
 {
@@ -427,4 +431,7 @@ using ::kawaii_internal::mth::order_col_major;
 using ::kawaii_internal::mth::order_row_major;
 template <arithmetic T, size_t R, size_t C, order Order>
 using mat = ::kawaii_internal::mth::mat_t<T, R, C, Order>;
+using handedness = ::kawaii_internal::mth::handedness_t;
+using ::kawaii_internal::mth::handedness_left;
+using ::kawaii_internal::mth::handedness_right;
 }
