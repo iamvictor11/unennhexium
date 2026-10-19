@@ -19,10 +19,10 @@ struct mat_t final
 private:
     std::array<T, R * C> m_data;
 public:
-    constexpr mat_t() { m_data.fill(T(0)); }
+    constexpr mat_t() { m_data.fill(T{0}); }
     explicit constexpr mat_t(T scalar)
     {
-        m_data.fill(T(0));
+        m_data.fill(T{0});
         const size_t n = (R < C) ? R : C;
         for (size_t i = 0; i < n; ++i)
             at(i, i) = scalar;
@@ -33,13 +33,13 @@ public:
     {
         if constexpr (sizeof...(Args) < R * C)
             for (size_t i = sizeof...(Args); i < R * C; ++i)
-                m_data[i] = T(0);
+                m_data[i] = T{0};
     }
     explicit constexpr mat_t(const std::array<T, R * C>& arr) : m_data(arr) {}
     template <arithmetic U, size_t R2, size_t C2>
     explicit constexpr mat_t(const mat_t<U, R2, C2, Order>& other)
     {
-        m_data.fill(T(0));
+        m_data.fill(T{0});
         const size_t rowc = (R2 < R) ? R2 : R;
         const size_t colc = (C2 < C) ? C2 : C;
         for (size_t r = 0; r < rowc; ++r)

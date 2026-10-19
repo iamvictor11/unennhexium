@@ -20,14 +20,14 @@ struct vec_t final
 private:
     std::array<T, N> m_data;
 public:
-    constexpr vec_t() { m_data.fill(T(0)); }
+    constexpr vec_t() { m_data.fill(T{0}); }
     template <typename... Args>
     requires (sizeof...(Args) <= N) && (arithmetic<Args> && ...)
     constexpr vec_t(Args... args) : m_data{static_cast<T>(args)...}
     {
         if constexpr (sizeof...(Args) < N)
             for (size_t i = sizeof...(Args); i < N; ++i)
-                m_data[i] = T(0);
+                m_data[i] = T{0};
     }
     explicit constexpr vec_t(const std::array<T, N>& arr) : m_data(arr) {}
     template <size_t M>
@@ -38,7 +38,7 @@ public:
         for (size_t i = 0; i < copy_count; ++i)
             m_data[i] = other[i];
         for (size_t i = copy_count; i < N; ++i)
-            m_data[i] = T(0);
+            m_data[i] = T{0};
     }
 public:
     constexpr auto data() -> T* { return m_data.data(); }
@@ -46,7 +46,6 @@ public:
 public:
     constexpr auto operator[](size_t i) -> T& { return m_data[i]; }
     constexpr auto operator[](size_t i) const -> const T& { return m_data[i]; }
-public:
     constexpr auto at(size_t i) -> T& { return m_data[i]; }
     constexpr auto at(size_t i) const -> const T& { return m_data[i]; }
 public:
