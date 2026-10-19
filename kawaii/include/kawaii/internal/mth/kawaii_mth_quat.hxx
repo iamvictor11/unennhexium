@@ -3,7 +3,6 @@
 // License: MIT (see LICENSE)
 #pragma once
 #include "kawaii/internal/mth/kawaii_mth_mat.hxx"
-#include "kawaii/internal/mth/kawaii_mth_vec.hxx"
 
 namespace kawaii_internal::mth
 {

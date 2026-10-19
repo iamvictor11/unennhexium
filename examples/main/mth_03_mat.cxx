@@ -15,6 +15,7 @@
 //   9. 矩阵函数：sqrt / exp / ln / pow
 //   10. 矩阵分解 / 合成（平移 / 旋转 / 缩放 / 偏斜 / 透视）
 //   11. perspective_infinite / reflection / 2D 变换
+//   12. viewport / project / unproject（屏幕空间 ↔ 世界空间）
 
 #include "kua.hxx"
 
@@ -677,6 +678,129 @@ void test_graphics_extra()
     );
 }
 
+// MARK: 12. viewport / project / unproject
+void test_viewport()
+{
+    section("12. viewport / project / unproject");
+
+    constexpr float half_pi_f = 1.5707964f;
+    const mat4<float> proj = mth::perspective(half_pi_f, 1.0f, 1.0f, 100.0f);
+    const mat4<float> view = mth::look_at(vec3<float> { 0, 0, 5 }, vec3<float> { 0, 0, 0 }, vec3<float> { 0, 1, 0 });
+    const mat4<float> vpm = mth::multiply(proj, view);
+    const mat4<float> ivpm = mth::inverse(vpm);
+
+    const mth::viewport<float> vp {
+        mth::vec2<float> { 10.0f, 20.0f },
+        mth::vec2<float> { 800.0f, 600.0f },
+        0.0f,
+        1.0f
+    };
+    const mth::viewport<float> vp_depth {
+        mth::vec2<float> { 0.0f, 0.0f },
+        mth::vec2<float> { 800.0f, 600.0f },
+        0.5f,
+        100.0f
+    };
+
+    const vec3<float> world { 1.0f, 2.0f, 0.0f };
+    const vec3<float> ndc = mth::project_ndc(vpm, world);
+
+    check_vec_near(
+        "project_ndc(世界原点)",
+        mth::project_ndc(vpm, vec3<float> { 0, 0, 0 }),
+        vec3<float> { 0.0f, 0.0f, 80.0f / 99.0f }, 1e-5
+    );
+    check_vec_near("unproject_ndc(project_ndc(w)) == w", mth::unproject_ndc(ivpm, ndc), world, 1e-4);
+    check_bool("w≈0 时 project_ndc 不产生 NaN", mth::all_finite(mth::project_ndc(vpm, vec3<float> { 0, 0, 5 })));
+
+    const vec3<float> window = mth::project(vpm, world, vp);
+    check_vec_near("project -> unproject 往返", mth::unproject(ivpm, window, vp), world, 1e-3);
+    check_vec_near(
+        "视口中心对应世界原点",
+        mth::project(vpm, vec3<float> { 0, 0, 0 }, vp),
+        vec3<float> { 410.0f, 320.0f, 80.0f / 99.0f }, 1e-5
+    );
+
+    check_vec_near(
+        "to_window: ndc (0,0) -> 视口中心",
+        mth::to_window(vec3<float> { 0, 0, 0 }, vp), vec3<float> { 410.0f, 320.0f, 0.0f }, 1e-6
+    );
+    check_vec_near(
+        "to_window: ndc (-1,-1) -> offset",
+        mth::to_window(vec3<float> { -1, -1, 0 }, vp), vec3<float> { 10.0f, 20.0f, 0.0f }, 1e-6
+    );
+    check_vec_near(
+        "to_window: ndc (1,1) -> offset + size",
+        mth::to_window(vec3<float> { 1, 1, 1 }, vp), vec3<float> { 810.0f, 620.0f, 1.0f }, 1e-6
+    );
+
+    const vec3<float> ndc_sample { 0.25f, -0.5f, 0.75f };
+    check_vec_near(
+        "from_window(to_window(ndc)) == ndc",
+        mth::from_window(mth::to_window(ndc_sample, vp), vp), ndc_sample, 1e-6
+    );
+
+    const mth::ray<float> ray = mth::unproject_ray(ivpm, window, vp);
+    check_double("unproject_ray 的 origin 落在近平面上", double{ ray.origin[2] }, 4.0, 1e-4);
+    check_double("unproject_ray 的 direction 长度为 1", double{ mth::norm(ray.direction) }, 1.0, 1e-6);
+    check_double(
+        "direction 指向世界点",
+        double{ mth::dot(ray.direction, mth::normalize(world - ray.origin)) }, 1.0, 1e-5
+    );
+    const float ray_s = mth::dot(world - ray.origin, ray.direction);
+    check_bool("射线参数 s > 0（世界点在射线正方向）", ray_s > 0.0f);
+    check_vec_near("origin + direction * s == world", ray.origin + ray.direction * ray_s, world, 1e-3);
+
+    check_double(
+        "depth_range_zero_to_one: ndc.z = 0 -> near",
+        double{ mth::to_window(vec3<float> { 0, 0, 0 }, vp_depth, mth::depth_range_zero_to_one)[2] }, 0.5, 1e-6
+    );
+    check_double(
+        "depth_range_zero_to_one: ndc.z = 1 -> far",
+        double{ mth::to_window(vec3<float> { 0, 0, 1 }, vp_depth, mth::depth_range_zero_to_one)[2] }, 100.0, 1e-6
+    );
+    check_double(
+        "depth_range_minus_one_to_one: ndc.z = -1 -> near",
+        double{ mth::to_window(vec3<float> { 0, 0, -1 }, vp_depth, mth::depth_range_minus_one_to_one)[2] }, 0.5, 1e-6
+    );
+    check_double(
+        "depth_range_minus_one_to_one: ndc.z = 1 -> far",
+        double{ mth::to_window(vec3<float> { 0, 0, 1 }, vp_depth, mth::depth_range_minus_one_to_one)[2] }, 100.0, 1e-6
+    );
+
+    const vec3<float> z01 = mth::to_window(vec3<float> { 0.3f, -0.7f, 0.4f }, vp_depth, mth::depth_range_zero_to_one);
+    const vec3<float> zm1 = mth::to_window(vec3<float> { 0.3f, -0.7f, -0.2f }, vp_depth, mth::depth_range_minus_one_to_one);
+    check_bool(
+        "depth_range 重载的 z 落在 [near, far]",
+        z01[2] >= vp_depth.near && z01[2] <= vp_depth.far && zm1[2] >= vp_depth.near && zm1[2] <= vp_depth.far
+    );
+    check_vec_near(
+        "from_window(to_window(ndc, range), range) == ndc",
+        mth::from_window(zm1, vp_depth, mth::depth_range_minus_one_to_one),
+        vec3<float> { 0.3f, -0.7f, -0.2f }, 1e-5
+    );
+    // z 的解释方式必须和投影矩阵一致：[-1,1] 的检查配 [-1,1] 的投影矩阵
+    const mat4<float> proj_m11 = mth::perspective(1.5707964f, 1.0f, 1.0f, 100.0f,
+        mth::handedness_right, mth::depth_range_minus_one_to_one);
+    const mat4<float> vpm_m11 = mth::multiply(proj_m11, view);
+    const mat4<float> ivpm_m11 = mth::inverse(vpm_m11);
+
+    check_vec_near(
+        "带 depth_range 的 project -> unproject 往返",
+        mth::unproject(
+            ivpm_m11,
+            mth::project(vpm_m11, world, vp_depth, mth::depth_range_minus_one_to_one),
+            vp_depth, mth::depth_range_minus_one_to_one
+        ),
+        world, 1e-3
+    );
+
+    const vec3<float> window_world = mth::project(vpm_m11, world, vp_depth, mth::depth_range_minus_one_to_one);
+    const mth::ray<float> ray_m11 = mth::unproject_ray(ivpm_m11, window_world, vp_depth, mth::depth_range_minus_one_to_one);
+    check_double("depth_range_minus_one_to_one 的 ray origin 也在近平面上", double{ ray_m11.origin[2] }, 4.0, 1e-3);
+    check_double("depth_range_minus_one_to_one 的 direction 长度为 1", double{ mth::norm(ray_m11.direction) }, 1.0, 1e-6);
+}
+
 // MARK: main
 int main()
 {
@@ -702,6 +826,7 @@ int main()
     test_matrix_functions();
     test_decompose_compose();
     test_graphics_extra();
+    test_viewport();
 
     const bool all_ok = (g_fail == 0);
     printf(

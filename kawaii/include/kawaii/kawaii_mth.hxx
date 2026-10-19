@@ -8,5 +8,6 @@
 #include "kawaii/internal/mth/kawaii_mth_mat.hxx"
 #include "kawaii/internal/mth/kawaii_mth_math.hxx"
 #include "kawaii/internal/mth/kawaii_mth_quat.hxx"
+#include "kawaii/internal/mth/kawaii_mth_dual_quat.hxx"
 #include "kawaii/internal/mth/kawaii_mth_tex.hxx"
 #include "kawaii/internal/mth/kawaii_mth_vec.hxx"

@@ -1312,6 +1312,176 @@ constexpr auto look_at(
     m(3, 3) = T{ 1 };
     return m;
 }
+
+// MARK: viewport
+template <arithmetic T>
+struct viewport_t final
+{
+    vec2_t<T> offset { T{ 0 }, T{ 0 } };
+    vec2_t<T> size { T{ 1 }, T{ 1 } };
+    T near { T{ 0 } };
+    T far { T{ 1 } };
+};
+
+// MARK: project / unproject
+template <arithmetic T, storage_order_t Order>
+constexpr auto project_ndc(
+    const mat_t<T, 4, 4, Order>& view_projection, const vec3_t<T>& world
+) noexcept -> vec3_t<T>
+{
+    using F = math_detail::promote_t<T>;
+    const vec4_t<T> clip = ::kawaii_internal::mth::multiply(view_projection, vec4_t<T>{ world[0], world[1], world[2], T{ 1 } });
+    const F w = static_cast<F>(clip[3]);
+    const F k = (::kawaii_internal::mth::abs(w) > constant::epsilon<F>) ? F{ 1 } / w : F{ 0 };
+    return vec3_t<T>{
+        math_detail::make_num<T>(static_cast<F>(clip[0]) * k),
+        math_detail::make_num<T>(static_cast<F>(clip[1]) * k),
+        math_detail::make_num<T>(static_cast<F>(clip[2]) * k)
+    };
+}
+template <arithmetic T, storage_order_t Order>
+constexpr auto unproject_ndc(
+    const mat_t<T, 4, 4, Order>& inverse_view_projection, const vec3_t<T>& ndc
+) noexcept -> vec3_t<T>
+{
+    using F = math_detail::promote_t<T>;
+    const vec4_t<T> clip = ::kawaii_internal::mth::multiply(inverse_view_projection, vec4_t<T>{ ndc[0], ndc[1], ndc[2], T{ 1 } });
+    const F w = static_cast<F>(clip[3]);
+    const F k = (::kawaii_internal::mth::abs(w) > constant::epsilon<F>) ? F{ 1 } / w : F{ 0 };
+    return vec3_t<T>{
+        math_detail::make_num<T>(static_cast<F>(clip[0]) * k),
+        math_detail::make_num<T>(static_cast<F>(clip[1]) * k),
+        math_detail::make_num<T>(static_cast<F>(clip[2]) * k)
+    };
+}
+template <arithmetic T>
+constexpr auto to_window(
+    const vec3_t<T>& ndc, const viewport_t<T>& vp, depth_range_t range
+) noexcept -> vec3_t<T>
+{
+    using F = math_detail::promote_t<T>;
+    const F x = static_cast<F>(vp.offset[0]) +
+        (static_cast<F>(ndc[0]) * F{ 0.5 } + F{ 0.5 }) * static_cast<F>(vp.size[0]);
+    const F y = static_cast<F>(vp.offset[1]) +
+        (static_cast<F>(ndc[1]) * F{ 0.5 } + F{ 0.5 }) * static_cast<F>(vp.size[1]);
+    const F z01 = (range == depth_range_zero_to_one)
+        ? static_cast<F>(ndc[2])
+        : static_cast<F>(ndc[2]) * F{ 0.5 } + F{ 0.5 };
+    const F z = static_cast<F>(vp.near) + z01 * (static_cast<F>(vp.far) - static_cast<F>(vp.near));
+    return vec3_t<T>{
+        math_detail::make_num<T>(x),
+        math_detail::make_num<T>(y),
+        math_detail::make_num<T>(z)
+    };
+}
+template <arithmetic T>
+constexpr auto to_window(const vec3_t<T>& ndc, const viewport_t<T>& vp) noexcept -> vec3_t<T>
+{
+    return ::kawaii_internal::mth::to_window(ndc, vp, depth_range_zero_to_one);
+}
+template <arithmetic T>
+constexpr auto from_window(const vec3_t<T>& window, const viewport_t<T>& vp, depth_range_t range) noexcept -> vec3_t<T>
+{
+    using F = math_detail::promote_t<T>;
+    const F sw = static_cast<F>(vp.size[0]);
+    const F sh = static_cast<F>(vp.size[1]);
+    const F sd = static_cast<F>(vp.far) - static_cast<F>(vp.near);
+    const F x = (sw != F{ 0 })
+        ? (static_cast<F>(window[0]) - static_cast<F>(vp.offset[0])) / sw * F{ 2 } - F{ 1 }
+        : F{ 0 };
+    const F y = (sh != F{ 0 })
+        ? (static_cast<F>(window[1]) - static_cast<F>(vp.offset[1])) / sh * F{ 2 } - F{ 1 }
+        : F{ 0 };
+    const F z01 = (sd != F{ 0 })
+        ? (static_cast<F>(window[2]) - static_cast<F>(vp.near)) / sd
+        : F{ 0 };
+    const F z = (range == depth_range_zero_to_one) ? z01 : z01 * F{ 2 } - F{ 1 };
+    return vec3_t<T>{
+        math_detail::make_num<T>(x),
+        math_detail::make_num<T>(y),
+        math_detail::make_num<T>(z)
+    };
+}
+template <arithmetic T>
+constexpr auto from_window(const vec3_t<T>& window, const viewport_t<T>& vp) noexcept -> vec3_t<T>
+{
+    return ::kawaii_internal::mth::from_window(window, vp, depth_range_zero_to_one);
+}
+template <arithmetic T, storage_order_t Order>
+constexpr auto project(
+    const mat_t<T, 4, 4, Order>& view_projection, const vec3_t<T>& world,
+    const viewport_t<T>& vp, depth_range_t range
+) noexcept -> vec3_t<T>
+{
+    return ::kawaii_internal::mth::to_window(::kawaii_internal::mth::project_ndc(view_projection, world), vp, range);
+}
+template <arithmetic T, storage_order_t Order>
+constexpr auto project(
+    const mat_t<T, 4, 4, Order>& view_projection, const vec3_t<T>& world,
+    const viewport_t<T>& vp
+) noexcept -> vec3_t<T>
+{
+    return ::kawaii_internal::mth::to_window(::kawaii_internal::mth::project_ndc(view_projection, world), vp);
+}
+template <arithmetic T, storage_order_t Order>
+constexpr auto unproject(
+    const mat_t<T, 4, 4, Order>& inverse_view_projection, const vec3_t<T>& window,
+    const viewport_t<T>& vp, depth_range_t range
+) noexcept -> vec3_t<T>
+{
+    return ::kawaii_internal::mth::unproject_ndc(inverse_view_projection, ::kawaii_internal::mth::from_window(window, vp, range));
+}
+template <arithmetic T, storage_order_t Order>
+constexpr auto unproject(
+    const mat_t<T, 4, 4, Order>& inverse_view_projection, const vec3_t<T>& window,
+    const viewport_t<T>& vp
+) noexcept -> vec3_t<T>
+{
+    return ::kawaii_internal::mth::unproject_ndc(inverse_view_projection, ::kawaii_internal::mth::from_window(window, vp));
+}
+
+// MARK: ray
+template <arithmetic T>
+struct ray_t final
+{
+    vec3_t<T> origin;
+    vec3_t<T> direction;
+};
+template <arithmetic T, storage_order_t Order>
+constexpr auto unproject_ray(
+    const mat_t<T, 4, 4, Order>& inverse_view_projection, const vec3_t<T>& window,
+    const viewport_t<T>& vp, depth_range_t range
+) noexcept -> ray_t<T>
+{
+    using F = math_detail::promote_t<T>;
+    const vec3_t<T> ndc = ::kawaii_internal::mth::from_window(window, vp, range);
+    const T near_ndc = (range == depth_range_zero_to_one) ? T{ 0 } : T{ -1 };
+    const vec3_t<T> near_point = ::kawaii_internal::mth::unproject_ndc(
+        inverse_view_projection, vec3_t<T>{ ndc[0], ndc[1], near_ndc });
+    const vec3_t<T> far_point = ::kawaii_internal::mth::unproject_ndc(
+        inverse_view_projection, vec3_t<T>{ ndc[0], ndc[1], T{ 1 } });
+    const vec3_t<T> delta = far_point - near_point;
+    const F len = static_cast<F>(::kawaii_internal::mth::norm(delta));
+    const F k = (len > F{ 0 }) ? F{ 1 } / len : F{ 0 };
+    return ray_t<T>{
+        near_point,
+        vec3_t<T>{
+            math_detail::make_num<T>(static_cast<F>(delta[0]) * k),
+            math_detail::make_num<T>(static_cast<F>(delta[1]) * k),
+            math_detail::make_num<T>(static_cast<F>(delta[2]) * k)
+        }
+    };
+}
+template <arithmetic T, storage_order_t Order>
+constexpr auto unproject_ray(
+    const mat_t<T, 4, 4, Order>& inverse_view_projection, const vec3_t<T>& window,
+    const viewport_t<T>& vp
+) noexcept -> ray_t<T>
+{
+    return ::kawaii_internal::mth::unproject_ray(
+        inverse_view_projection, window, vp, depth_range_zero_to_one);
+}
+
 // MARK: reflection
 template <arithmetic T, storage_order_t Order = storage_order_col_major>
 constexpr auto reflection(const vec_t<T, 3>& normal, T distance) noexcept
@@ -1423,6 +1593,15 @@ using ::kawaii_internal::mth::orthographic;
 using ::kawaii_internal::mth::frustum;
 using ::kawaii_internal::mth::look_at;
 using ::kawaii_internal::mth::camera_basis;
+template <arithmetic T> using viewport = ::kawaii_internal::mth::viewport_t<T>;
+template <arithmetic T> using ray = ::kawaii_internal::mth::ray_t<T>;
+using ::kawaii_internal::mth::project_ndc;
+using ::kawaii_internal::mth::unproject_ndc;
+using ::kawaii_internal::mth::to_window;
+using ::kawaii_internal::mth::from_window;
+using ::kawaii_internal::mth::project;
+using ::kawaii_internal::mth::unproject;
+using ::kawaii_internal::mth::unproject_ray;
 using ::kawaii_internal::mth::sqrt;
 using ::kawaii_internal::mth::exp;
 using ::kawaii_internal::mth::ln;
