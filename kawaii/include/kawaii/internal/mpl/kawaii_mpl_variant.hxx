@@ -2,11 +2,13 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include "kawaii/internal/fun/kawaii_fun_type_level.hxx"
+#include <cstdint>
+#include <variant>
+#include <type_traits>
 
 namespace kawaii_internal::mpl
 {
-// MARK: index
+// MARK: variant_index
 template <typename T, typename... Ts>
 consteval size_t variant_index_impl()
 {
@@ -19,21 +21,12 @@ template <typename T, typename Variant>
 struct variant_index;
 template <typename T, typename... Ts>
 struct variant_index<T, std::variant<Ts...> > : std::integral_constant<size_t, variant_index_impl<T, Ts...>()> {};
-
-// MARK: dedup
-template<typename... T>
-struct dedup_variant_traits final
-{
-    using list = typename fun::type::list<T...>::dedup;
-    using type = typename list::variant_type;
-};
+template <typename Variant, typename T>
+inline constexpr size_t variant_index_v = variant_index<T, Variant>::value;
 }
 
 namespace kawaii::mpl
 {
-template <typename Variant, typename T>
-inline constexpr size_t variant_index_v = ::kawaii_internal::mpl::variant_index<T, Variant>::value;
-
-template<typename... T>
-using dedup_variant = typename ::kawaii_internal::mpl::dedup_variant_traits<T...>::type;
+using ::kawaii_internal::mpl::variant_index;
+using ::kawaii_internal::mpl::variant_index_v;
 }
