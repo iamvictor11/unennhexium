@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #pragma once
 
+#include "kawaii/kawaii_ecs.hxx"
 #include "kawaii/kawaii_etc.hxx"
 #include "kawaii/kawaii_fun.hxx"
 #include "kawaii/kawaii_mpl.hxx"
