@@ -2,7 +2,6 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include "kawaii/internal/utl/kawaii_utl_container.hxx"
 #include <concepts>
 #include <cstdint>
 #include <type_traits>
