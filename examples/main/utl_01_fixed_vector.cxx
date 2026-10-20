@@ -2,17 +2,15 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// utl_01_fixed_vector —— 检验 kawaii::utl::fixed_vector 的 std 兼容接口、constexpr 支持与平凡类型优化
+// utl_01_fixed_vector —— 检验 kawaii::utl::fixed_vector 的 std 兼容接口与平凡类型优化
 //
-//   1. 类型别名与编译期属性
-//   2. constexpr：平凡类型（整型）
-//   3. constexpr：初始化列表与比较
-//   4. 构造 / 迭代器 / 元素访问
-//   5. assign / resize / insert / erase / emplace
-//   6. 拷贝 / 移动 / 交换 / 比较
-//   7. 容量与 at 越界
-//   8. ranges 接口：assign_range / insert_range / append_range
-//   9. 非平凡类型运行时行为
+//   1. 类型别名与编译期属性（fixed_vector）
+//   2. 构造 / 迭代器 / 元素访问（fixed_vector）
+//   3. assign / resize / insert / erase / emplace（fixed_vector）
+//   4. 拷贝 / 移动 / 交换 / 比较（fixed_vector）
+//   5. 容量与 at 越界（fixed_vector）
+//   6. ranges 接口：assign_range / insert_range / append_range（fixed_vector）
+//   7. 非平凡类型运行时行为（fixed_vector）
 
 #include "kua.hxx"
 #include <array>
@@ -55,54 +53,6 @@ struct non_trivial final
     constexpr ~non_trivial() {}
 };
 
-constexpr auto make_int_vector() noexcept
-{
-    fixed_vector<int, 8> v;
-    v.push_back(1);
-    v.push_back(2);
-    v.push_back(3);
-    return v;
-}
-
-constexpr bool constexpr_int_ops() noexcept
-{
-    auto v = make_int_vector();
-    if (v.size() != 3 || v.capacity() != 8 || v.empty())
-        return false;
-    if (v.front() != 1 || v.back() != 3 || v[1] != 2 || v.at(2) != 3)
-        return false;
-    v.insert(v.begin() + 1, 9);
-    if (v.size() != 4 || v[1] != 9 || v[2] != 2)
-        return false;
-    v.erase(v.begin());
-    if (v.size() != 3 || v[0] != 9 || v[1] != 2)
-        return false;
-    v.resize(5, 7);
-    if (v.size() != 5 || v[3] != 7 || v[4] != 7)
-        return false;
-    v.resize(2);
-    if (v.size() != 2 || v[0] != 9 || v[1] != 2)
-        return false;
-    v.clear();
-    if (!v.empty())
-        return false;
-    return true;
-}
-
-constexpr bool constexpr_ilist_and_compare() noexcept
-{
-    const fixed_vector<int, 4> a{ 1, 2, 3 };
-    const fixed_vector<int, 4> b{ 1, 2, 3 };
-    const fixed_vector<int, 4> c{ 1, 2, 4 };
-    if (!(a == b) || a == c)
-        return false;
-    if (!(a < c) || !(c > a) || !(a <= b) || (a >= c))
-        return false;
-    return true;
-}
-
-static_assert(constexpr_int_ops());
-static_assert(constexpr_ilist_and_compare());
 static_assert(std::is_trivially_copyable_v<fixed_vector<int, 4> > == false);
 static_assert(std::is_same_v<fixed_vector<int, 4>::value_type, int>);
 static_assert(std::is_same_v<fixed_vector<int, 4>::size_type, std::size_t>);
@@ -302,7 +252,7 @@ void test_copy_move_swap()
 
 void test_capacity_and_at()
 {
-    section("6. 容量与 at 越界");
+    section("5. 容量与 at 越界");
     fixed_vector<int, 3> v{ 1, 2, 3 };
     v.reserve(2);
     v.shrink_to_fit();
@@ -315,7 +265,7 @@ void test_capacity_and_at()
 
 void test_ranges()
 {
-    section("7. ranges 接口");
+    section("6. ranges 接口");
     const std::array<int, 3> source{ 3, 4, 5 };
     fixed_vector<int, 8> v;
     v.assign_range(source);
@@ -328,7 +278,7 @@ void test_ranges()
 
 void test_non_trivial_runtime()
 {
-    section("8. 非平凡类型运行时行为");
+    section("7. 非平凡类型运行时行为");
     fixed_vector<non_trivial, 4> v;
     v.emplace_back(1);
     v.emplace_back(2);
@@ -358,10 +308,14 @@ int main()
 {
     useUTF8();
 
-    printf("%s%s utl_01_fixed_vector: fixed_vector 的 std 兼容接口 / constexpr / 平凡类型优化 %s\n",
-        ansi::bold.data(), ansi::fg_cyan.data(), kReset);
-    printf("  sizeof(fixed_vector<int, 4>) = %zu, sizeof(fixed_vector<std::string, 4>) = %zu\n",
-        sizeof(fixed_vector<int, 4>), sizeof(fixed_vector<std::string, 4>));
+    printf(
+        "%s%s utl_01_fixed_vector: fixed_vector 的 std 兼容接口与平凡类型优化 %s\n",
+        ansi::bold.data(), ansi::fg_cyan.data(), kReset
+    );
+    printf(
+        "  sizeof(fixed_vector<int, 4>) = %zu, sizeof(fixed_vector<std::string, 4>) = %zu\n",
+        sizeof(fixed_vector<int, 4>), sizeof(fixed_vector<std::string, 4>)
+    );
 
     test_traits();
     test_constructors();

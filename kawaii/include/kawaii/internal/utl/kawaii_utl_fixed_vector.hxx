@@ -20,19 +20,8 @@ namespace kawaii_internal::utl
 {
 namespace fixed_vector_detail
 {
-template <typename T, size_t N, bool Plain>
-struct fixed_vector_storage;
-
 template <typename T, size_t N>
-struct fixed_vector_storage<T, N, true>
-{
-    T m_arr[N];
-    constexpr auto data() noexcept -> T* { return m_arr; }
-    constexpr auto data() const noexcept -> const T* { return m_arr; }
-};
-
-template <typename T, size_t N>
-struct fixed_vector_storage<T, N, false>
+struct fixed_vector_storage final
 {
     union nodes_t
     {
@@ -46,6 +35,7 @@ struct fixed_vector_storage<T, N, false>
 };
 }
 
+// MARK: fixed_vector_t
 template <typename T, size_t Capacity>
 class fixed_vector_t final
 {
@@ -69,8 +59,7 @@ public:
 private:
     static constexpr bool s_trivial_copy = std::is_trivially_copyable_v<value_type>;
     static constexpr bool s_trivial_dtor = std::is_trivially_destructible_v<value_type>;
-    static constexpr bool s_plain_storage = std::is_trivially_default_constructible_v<value_type> && std::is_trivially_destructible_v<value_type>;
-    using storage_type = fixed_vector_detail::fixed_vector_storage<value_type, Capacity, s_plain_storage>;
+    using storage_type = fixed_vector_detail::fixed_vector_storage<value_type, Capacity>;
 private:
     storage_type m_storage;
     size_type m_size{ 0 };
