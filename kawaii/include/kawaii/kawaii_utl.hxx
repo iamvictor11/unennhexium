@@ -10,4 +10,4 @@
 #include "kawaii/internal/utl/kawaii_utl_fixed_string.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_vector.hxx"
 #include "kawaii/internal/utl/kawaii_utl_constexpr_fixed_vector.hxx"
-#include "kawaii/internal/utl/kawaii_utl_intrusive.hxx"
+#include "kawaii/internal/utl/kawaii_utl_intrusive_ptr.hxx"
