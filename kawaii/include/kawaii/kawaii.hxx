@@ -3,13 +3,37 @@
 // License: MIT (see LICENSE)
 #pragma once
 
-#include "kawaii/kawaii_ecs.hxx"
-#include "kawaii/kawaii_etc.hxx"
-#include "kawaii/kawaii_fun.hxx"
-#include "kawaii/kawaii_mpl.hxx"
-#include "kawaii/kawaii_mth.hxx"
-#include "kawaii/kawaii_oop.hxx"
-#include "kawaii/kawaii_utl.hxx"
+#include "kawaii/internal/ecs/kawaii_ecs_world.hxx"
+
+#include "kawaii/internal/etc/kawaii_etc_ansi.hxx"
+
+#include "kawaii/internal/fun/kawaii_fun_overload.hxx"
+#include "kawaii/internal/fun/kawaii_fun_type_level.hxx"
+#include "kawaii/internal/fun/kawaii_fun_value_level.hxx"
+
+#include "kawaii/internal/mpl/kawaii_mpl_eval.hxx"
+#include "kawaii/internal/mpl/kawaii_mpl_type.hxx"
+#include "kawaii/internal/mpl/kawaii_mpl_variant.hxx"
+
+#include "kawaii/internal/mth/kawaii_mth_colour.hxx"
+#include "kawaii/internal/mth/kawaii_mth_half.hxx"
+#include "kawaii/internal/mth/kawaii_mth_mat.hxx"
+#include "kawaii/internal/mth/kawaii_mth_math.hxx"
+#include "kawaii/internal/mth/kawaii_mth_quat.hxx"
+#include "kawaii/internal/mth/kawaii_mth_dual_quat.hxx"
+#include "kawaii/internal/mth/kawaii_mth_tex.hxx"
+#include "kawaii/internal/mth/kawaii_mth_vec.hxx"
+
+#include "kawaii/internal/oop/kawaii_oop_interface.hxx"
+
+#include "kawaii/internal/utl/kawaii_utl_allocator.hxx"
+#include "kawaii/internal/utl/kawaii_utl_bitset.hxx"
+#include "kawaii/internal/utl/kawaii_utl_container.hxx"
+#include "kawaii/internal/utl/kawaii_utl_fixed_function.hxx"
+#include "kawaii/internal/utl/kawaii_utl_fixed_string.hxx"
+#include "kawaii/internal/utl/kawaii_utl_fixed_vector.hxx"
+#include "kawaii/internal/utl/kawaii_utl_constexpr_fixed_vector.hxx"
+#include "kawaii/internal/utl/kawaii_utl_intrusive_ptr.hxx"
 
 #ifdef KAWAII_IMPLEMENTATION
 #endif
