@@ -4,6 +4,7 @@
 #pragma once
 #include "kawaii/internal/utl/kawaii_utl_container.hxx"
 #include <concepts>
+#include <cstdint>
 #include <type_traits>
 
 namespace kawaii_internal::ecs
@@ -17,6 +18,7 @@ struct entity_t final
     uint32_t id;
     uint32_t generation;
 };
+inline constexpr entity_t invalid { UINT32_MAX, UINT32_MAX };
 
 // MARK: world_t
 class world_t final
@@ -26,10 +28,13 @@ public:
     template <blittable T>
     entity_t component()
     {
+        return invalid;
     };
 };
 }
 namespace kawaii::ecs
 {
+using entity = ::kawaii_internal::ecs::entity_t;
+using ::kawaii_internal::ecs::invalid;
 using world = ::kawaii_internal::ecs::world_t;
 }
