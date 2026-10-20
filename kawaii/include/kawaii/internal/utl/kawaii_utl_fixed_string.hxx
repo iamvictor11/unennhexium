@@ -20,7 +20,7 @@
 
 namespace kawaii_internal::utl
 {
-template <std::size_t Capacity, typename CharT = char, typename Traits = std::char_traits<CharT> >
+template <size_t Capacity, typename CharT = char, typename Traits = std::char_traits<CharT> >
 class fixed_string_t final
 {
     static_assert(Capacity > 0, "fixed_string_t capacity must be greater than 0");
@@ -28,7 +28,7 @@ public:
     using traits_type = Traits;
     using value_type = CharT;
     using allocator_type = std::allocator<CharT>;
-    using size_type = std::size_t;
+    using size_type = size_t;
     using difference_type = std::ptrdiff_t;
     using reference = value_type&;
     using const_reference = const value_type&;
@@ -534,40 +534,40 @@ private:
     }
 };
 
-template <std::size_t C1, std::size_t C2, typename CharT, typename Traits>
+template <size_t C1, size_t C2, typename CharT, typename Traits>
 constexpr bool operator==(const fixed_string_t<C1, CharT, Traits>& lhs, const fixed_string_t<C2, CharT, Traits>& rhs) noexcept
 {
     return lhs.size() == rhs.size() && Traits::compare(lhs.data(), rhs.data(), lhs.size()) == 0;
 }
-template <std::size_t C1, std::size_t C2, typename CharT, typename Traits>
+template <size_t C1, size_t C2, typename CharT, typename Traits>
 constexpr auto operator<=>(const fixed_string_t<C1, CharT, Traits>& lhs, const fixed_string_t<C2, CharT, Traits>& rhs) noexcept
 {
     return std::basic_string_view<CharT, Traits>(lhs.data(), lhs.size())
         <=> std::basic_string_view<CharT, Traits>(rhs.data(), rhs.size());
 }
 
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr bool operator==(const fixed_string_t<C, CharT, Traits>& lhs, const CharT* rhs)
 {
     return lhs.view() == std::basic_string_view<CharT, Traits>(rhs);
 }
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr bool operator==(const CharT* lhs, const fixed_string_t<C, CharT, Traits>& rhs)
 {
     return std::basic_string_view<CharT, Traits>(lhs) == rhs.view();
 }
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr auto operator<=>(const fixed_string_t<C, CharT, Traits>& lhs, const CharT* rhs)
 {
     return lhs.view() <=> std::basic_string_view<CharT, Traits>(rhs);
 }
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr auto operator<=>(const CharT* lhs, const fixed_string_t<C, CharT, Traits>& rhs)
 {
     return std::basic_string_view<CharT, Traits>(lhs) <=> rhs.view();
 }
 
-template <std::size_t C1, std::size_t C2, typename CharT, typename Traits>
+template <size_t C1, size_t C2, typename CharT, typename Traits>
 constexpr auto operator+(const fixed_string_t<C1, CharT, Traits>& lhs, const fixed_string_t<C2, CharT, Traits>& rhs)
 {
     fixed_string_t<C1 + C2, CharT, Traits> result;
@@ -575,28 +575,28 @@ constexpr auto operator+(const fixed_string_t<C1, CharT, Traits>& lhs, const fix
     result.append(rhs.view());
     return result;
 }
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr auto operator+(const fixed_string_t<C, CharT, Traits>& lhs, const CharT* rhs)
 {
     std::basic_string<CharT, Traits> result = lhs.str();
     result += rhs;
     return result;
 }
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr auto operator+(const CharT* lhs, const fixed_string_t<C, CharT, Traits>& rhs)
 {
     std::basic_string<CharT, Traits> result = lhs;
     result += rhs.view();
     return result;
 }
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr auto operator+(const fixed_string_t<C, CharT, Traits>& lhs, CharT rhs)
 {
     fixed_string_t<C + 1, CharT, Traits> result(lhs);
     result.push_back(rhs);
     return result;
 }
-template <std::size_t C, typename CharT, typename Traits>
+template <size_t C, typename CharT, typename Traits>
 constexpr auto operator+(CharT lhs, const fixed_string_t<C, CharT, Traits>& rhs)
 {
     fixed_string_t<C + 1, CharT, Traits> result;
@@ -608,13 +608,13 @@ constexpr auto operator+(CharT lhs, const fixed_string_t<C, CharT, Traits>& rhs)
 
 namespace kawaii::utl
 {
-template <std::size_t Capacity, typename CharT = char, typename Traits = std::char_traits<CharT> >
+template <size_t Capacity, typename CharT = char, typename Traits = std::char_traits<CharT> >
 using fixed_string = ::kawaii_internal::utl::fixed_string_t<Capacity, CharT, Traits>;
 }
 
 namespace std
 {
-template <std::size_t Capacity, typename CharT, typename Traits>
+template <size_t Capacity, typename CharT, typename Traits>
 struct formatter<::kawaii_internal::utl::fixed_string_t<Capacity, CharT, Traits>, CharT> :
     formatter<basic_string_view<CharT, Traits>, CharT>
 {
@@ -626,10 +626,10 @@ struct formatter<::kawaii_internal::utl::fixed_string_t<Capacity, CharT, Traits>
     }
 };
 
-template <std::size_t Capacity, typename CharT, typename Traits>
+template <size_t Capacity, typename CharT, typename Traits>
 struct hash<::kawaii_internal::utl::fixed_string_t<Capacity, CharT, Traits> >
 {
-    std::size_t operator()(const ::kawaii_internal::utl::fixed_string_t<Capacity, CharT, Traits>& s) const noexcept
+    size_t operator()(const ::kawaii_internal::utl::fixed_string_t<Capacity, CharT, Traits>& s) const noexcept
     {
         return std::hash<basic_string_view<CharT, Traits> >{}(s.view());
     }

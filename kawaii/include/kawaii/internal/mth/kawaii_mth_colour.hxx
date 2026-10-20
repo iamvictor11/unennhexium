@@ -192,7 +192,7 @@ public:
     constexpr auto rgb() -> typename vec3_t<T>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
     constexpr auto rgb() const -> typename vec3_t<T>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
 private:
-    static constexpr auto from_packed(std::uint32_t rgb) -> color_t
+    static constexpr auto from_packed(uint32_t rgb) -> color_t
     {
         using F = math_detail::promote_t<T>;
         constexpr F scale = F{255};

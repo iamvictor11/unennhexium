@@ -17,14 +17,14 @@ class intrusive_ptr_t;
 class ref_counter_t
 {
 private:
-    mutable std::size_t m_count { 0 };
+    mutable size_t m_count { 0 };
 public:
     ref_counter_t() noexcept = default;
     ref_counter_t(const ref_counter_t&) noexcept : m_count{ 0 } {}
     ref_counter_t& operator=(const ref_counter_t&) noexcept { return *this; }
     virtual ~ref_counter_t() = default;
 public:
-    std::size_t use_count() const noexcept { return m_count; }
+    size_t use_count() const noexcept { return m_count; }
 public:
     friend void intrusive_ptr_add_ref(const ref_counter_t* p) noexcept
     {
@@ -39,7 +39,7 @@ public:
 class atomic_ref_counter_t
 {
 private:
-    mutable std::atomic<std::size_t> m_count { 0 };
+    mutable std::atomic<size_t> m_count { 0 };
 public:
     atomic_ref_counter_t() noexcept = default;
     atomic_ref_counter_t(const atomic_ref_counter_t&) noexcept : m_count{ 0 } {}
@@ -47,7 +47,7 @@ public:
     operator=(const atomic_ref_counter_t&) noexcept { return *this; }
     virtual ~atomic_ref_counter_t() = default;
 public:
-    std::size_t use_count() const noexcept
+    size_t use_count() const noexcept
     {
         return m_count.load(std::memory_order_relaxed);
     }
@@ -218,7 +218,7 @@ namespace std
 template <typename T>
 struct hash<kawaii_internal::utl::intrusive_ptr_t<T> >
 {
-    std::size_t operator()(const kawaii_internal::utl::intrusive_ptr_t<T>& p) const noexcept
+    size_t operator()(const kawaii_internal::utl::intrusive_ptr_t<T>& p) const noexcept
     {
         return std::hash<T*>{}(p.get());
     }

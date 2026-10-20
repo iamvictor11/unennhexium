@@ -4,6 +4,7 @@
 #pragma once
 #include <algorithm>
 #include <compare>
+#include <cstring>
 #include <concepts>
 #include <cstddef>
 #include <initializer_list>
@@ -21,6 +22,8 @@ class fixed_vector_t final
 {
     static_assert(Capacity > 0, "fixed_vector_t capacity must be greater than 0");
     static_assert(std::destructible<T>, "fixed_vector_t requires a destructible element type");
+    static_assert(!std::is_const_v<T>, "fixed_vector_t requires a non-const element type");
+    static_assert(!std::is_reference_v<T>, "fixed_vector_t requires an object type");
 public:
     using value_type = T;
     using size_type = size_t;
@@ -35,7 +38,16 @@ public:
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
     using allocator_type = std::allocator<value_type>;
 private:
-    std::aligned_storage_t<sizeof(value_type), alignof(value_type)> m_storage[Capacity];
+    static constexpr bool s_is_trivial = std::is_trivially_copyable_v<value_type>;
+    static constexpr bool s_is_trivial_dtor = std::is_trivially_destructible_v<value_type>;
+    union storage_union
+    {
+        constexpr storage_union() noexcept {}
+        constexpr ~storage_union() {}
+        T m_arr[Capacity];
+    };
+private:
+    storage_union m_storage;
     size_type m_size{ 0 };
 public:
     constexpr fixed_vector_t() noexcept = default;
@@ -43,7 +55,6 @@ public:
     {
         if (count > Capacity)
             throw std::length_error("fixed_vector_t: count exceeds capacity");
-
         try
         {
             for (; m_size < count; ++m_size)
@@ -74,7 +85,7 @@ public:
     requires (std::input_iterator<InputIt>)
     constexpr fixed_vector_t(InputIt first, InputIt last)
     {
-        try
+                try
         {
             for (; first != last; ++first)
             {
@@ -90,9 +101,7 @@ public:
             throw;
         }
     }
-    constexpr fixed_vector_t(std::initializer_list<value_type> values) : fixed_vector_t(values.begin(), values.end())
-    {
-    }
+    constexpr fixed_vector_t(std::initializer_list<value_type> values) : fixed_vector_t(values.begin(), values.end()) {}
     constexpr fixed_vector_t(const fixed_vector_t& other)
     {
         try
@@ -106,9 +115,7 @@ public:
             throw;
         }
     }
-
-    constexpr fixed_vector_t(fixed_vector_t&& other)
-        noexcept(std::is_nothrow_move_constructible_v<value_type>)
+    constexpr fixed_vector_t(fixed_vector_t&& other) noexcept(std::is_nothrow_move_constructible_v<value_type>)
     {
         try
         {
@@ -131,7 +138,7 @@ public:
     {
         if (this != &other)
         {
-            fixed_vector_t temp(other);
+            fixed_vector_t temp{ other };
             swap(temp);
         }
         return *this;
@@ -165,20 +172,14 @@ public:
     {
         if (count > Capacity)
             throw std::length_error("fixed_vector_t::assign: count exceeds capacity");
-        fixed_vector_t temp(count, value);
+                fixed_vector_t temp{ count, value };
         swap(temp);
     }
     template <typename InputIt>
     requires (std::input_iterator<InputIt>)
     constexpr void assign(InputIt first, InputIt last)
     {
-        fixed_vector_t temp;
-        for (; first != last; ++first)
-        {
-            if (temp.m_size == Capacity)
-                throw std::length_error("fixed_vector_t::assign: range exceeds capacity");
-            temp.push_back(*first);
-        }
+        fixed_vector_t temp{ first, last };
         swap(temp);
     }
     constexpr void assign(std::initializer_list<value_type> values)
@@ -202,29 +203,17 @@ public:
     {
         return (*this)[checked_(index)];
     }
-    constexpr reference front() noexcept
-    {
-        return (*this)[0];
-    }
-    constexpr const_reference front() const noexcept
-    {
-        return (*this)[0];
-    }
-    constexpr reference back() noexcept
-    {
-        return (*this)[m_size - 1];
-    }
-    constexpr const_reference back() const noexcept
-    {
-        return (*this)[m_size - 1];
-    }
+    constexpr reference front() noexcept { return (*this)[0]; }
+    constexpr const_reference front() const noexcept { return (*this)[0]; }
+    constexpr reference back() noexcept { return (*this)[m_size - 1]; }
+    constexpr const_reference back() const noexcept { return (*this)[m_size - 1]; }
     constexpr pointer data() noexcept
     {
-        return reinterpret_cast<pointer>(&m_storage[0]);
+        return reinterpret_cast<pointer>(std::addressof(m_storage.m_arr[0]));
     }
     constexpr const_pointer data() const noexcept
     {
-        return reinterpret_cast<const_pointer>(&m_storage[0]);
+        return reinterpret_cast<const_pointer>(std::addressof(m_storage.m_arr[0]));
     }
 public:
     constexpr iterator begin() noexcept { return data(); }
@@ -251,14 +240,21 @@ public:
             throw std::length_error("fixed_vector_t::reserve: capacity exceeded");
     }
     constexpr void shrink_to_fit() noexcept {}
-    constexpr allocator_type get_allocator() const noexcept { return allocator_type {}; }
+    constexpr allocator_type get_allocator() const noexcept { return allocator_type{}; }
 public:
     constexpr void clear() noexcept
     {
-        while (m_size > 0)
+        if constexpr (!s_is_trivial_dtor)
         {
-            --m_size;
-            std::destroy_at(ptr_at_(m_size));
+            while (m_size > 0)
+            {
+                --m_size;
+                std::destroy_at(ptr_at_(m_size));
+            }
+        }
+        else
+        {
+            m_size = 0;
         }
     }
     constexpr iterator insert(const_iterator position, const_reference value)
@@ -279,14 +275,14 @@ public:
         if (count == 0)
             return ptr_at_(index);
 
-        fixed_vector_t temp;
+        
+        fixed_vector_t temp{};
         for (size_type i = 0; i < index; ++i)
             temp.push_back((*this)[i]);
         for (size_type i = 0; i < count; ++i)
             temp.push_back(value);
         for (size_type i = index; i < m_size; ++i)
             temp.push_back((*this)[i]);
-
         swap(temp);
         return ptr_at_(index);
     }
@@ -298,21 +294,19 @@ public:
         if (index > m_size)
             throw std::out_of_range("fixed_vector_t::insert: position out of range");
 
-        fixed_vector_t temp;
+        fixed_vector_t inserted{ first, last };
+        if (inserted.m_size > Capacity - m_size)
+            throw std::length_error("fixed_vector_t::insert: capacity exceeded");
+        if (inserted.empty())
+            return ptr_at_(index);
+
+        fixed_vector_t temp{};
         for (size_type i = 0; i < index; ++i)
             temp.push_back((*this)[i]);
-
-        const size_type tail_size = m_size - index;
-        for (; first != last; ++first)
-        {
-            if (temp.m_size + tail_size >= Capacity)
-                throw std::length_error("fixed_vector_t::insert: capacity exceeded");
-            temp.push_back(*first);
-        }
-
+        for (size_type i = 0; i < inserted.m_size; ++i)
+            temp.push_back(inserted[i]);
         for (size_type i = index; i < m_size; ++i)
             temp.push_back((*this)[i]);
-
         swap(temp);
         return ptr_at_(index);
     }
@@ -336,29 +330,28 @@ public:
             return ptr_at_(index);
         }
 
-        value_type temp(std::forward<Args>(args)...);
-        const size_type old_size = m_size;
+        value_type temp{ std::forward<Args>(args)... };
 
+        
+        const size_type old_size = m_size;
         std::construct_at(ptr_at_(old_size), std::move((*this)[old_size - 1]));
         ++m_size;
-
         for (size_type i = old_size - 1; i > index; --i)
             (*this)[i] = std::move((*this)[i - 1]);
-
         (*this)[index] = std::move(temp);
         return ptr_at_(index);
     }
     constexpr iterator erase(const_iterator position)
     {
-        if (position == cend())
-            throw std::out_of_range("fixed_vector_t::erase: end iterator");
+        const size_type index = position_index_(position);
+        if (index >= m_size)
+            throw std::out_of_range("fixed_vector_t::erase: invalid position");
         return erase(position, position + 1);
     }
     constexpr iterator erase(const_iterator first, const_iterator last)
     {
         const size_type index = position_index_(first);
         const size_type last_index = position_index_(last);
-
         if (index > m_size || last_index > m_size || index > last_index)
             throw std::out_of_range("fixed_vector_t::erase: invalid range");
 
@@ -366,15 +359,15 @@ public:
         if (count == 0)
             return ptr_at_(index);
 
+        
         for (size_type i = index; i + count < m_size; ++i)
             (*this)[i] = std::move((*this)[i + count]);
-
         for (size_type i = 0; i < count; ++i)
         {
             --m_size;
-            std::destroy_at(ptr_at_(m_size));
+            if constexpr (!s_is_trivial_dtor)
+                std::destroy_at(ptr_at_(m_size));
         }
-
         return ptr_at_(index);
     }
     constexpr void push_back(const_reference value)
@@ -400,7 +393,8 @@ public:
         if (m_size == 0)
             throw std::out_of_range("fixed_vector_t::pop_back: empty container");
         --m_size;
-        std::destroy_at(ptr_at_(m_size));
+        if constexpr (!s_is_trivial_dtor)
+            std::destroy_at(ptr_at_(m_size));
     }
     constexpr void resize(const size_type count)
     {
@@ -409,10 +403,17 @@ public:
 
         if (count < m_size)
         {
-            while (m_size > count)
+            if constexpr (!s_is_trivial_dtor)
             {
-                --m_size;
-                std::destroy_at(ptr_at_(m_size));
+                while (m_size > count)
+                {
+                    --m_size;
+                    std::destroy_at(ptr_at_(m_size));
+                }
+            }
+            else
+            {
+                m_size = count;
             }
         }
         else
@@ -428,10 +429,17 @@ public:
 
         if (count < m_size)
         {
-            while (m_size > count)
+            if constexpr (!s_is_trivial_dtor)
             {
-                --m_size;
-                std::destroy_at(ptr_at_(m_size));
+                while (m_size > count)
+                {
+                    --m_size;
+                    std::destroy_at(ptr_at_(m_size));
+                }
+            }
+            else
+            {
+                m_size = count;
             }
         }
         else
@@ -446,27 +454,33 @@ public:
             return;
 
         const size_type common = m_size < other.m_size ? m_size : other.m_size;
+
         for (size_type i = 0; i < common; ++i)
             std::swap((*this)[i], other[i]);
-
         if (m_size > other.m_size)
         {
-            for (size_type i = common; i < m_size; ++i)
+            const size_type old_size = m_size;
+            for (size_type i = common; i < old_size; ++i)
+            {
                 std::construct_at(other.ptr_at_(i), std::move((*this)[i]));
-
-            for (size_type i = common; i < m_size; ++i)
+                ++other.m_size;
+            }
+            for (size_type i = common; i < old_size; ++i)
                 std::destroy_at(ptr_at_(i));
+            m_size = common;
         }
         else if (other.m_size > m_size)
         {
-            for (size_type i = common; i < other.m_size; ++i)
+            const size_type old_size = other.m_size;
+            for (size_type i = common; i < old_size; ++i)
+            {
                 std::construct_at(ptr_at_(i), std::move(other[i]));
-
-            for (size_type i = common; i < other.m_size; ++i)
+                ++m_size;
+            }
+            for (size_type i = common; i < old_size; ++i)
                 std::destroy_at(other.ptr_at_(i));
+            other.m_size = common;
         }
-
-        std::swap(m_size, other.m_size);
     }
 public:
     constexpr bool full() const noexcept { return m_size == Capacity; }
@@ -498,14 +512,14 @@ public:
     }
     constexpr void push_back_evict_front(const_reference value)
     {
-        value_type temp(value);
+        value_type temp{ value };
         if (full())
             pop_front();
         push_back(std::move(temp));
     }
     constexpr void push_back_evict_front(value_type&& value)
     {
-        value_type temp(std::move(value));
+        value_type temp{ std::move(value) };
         if (full())
             pop_front();
         push_back(std::move(temp));
@@ -542,7 +556,6 @@ constexpr bool operator==(const fixed_vector_t<T, Capacity>& lhs, const fixed_ve
 {
     if (lhs.size() != rhs.size())
         return false;
-
     for (size_t i = 0; i < lhs.size(); ++i)
     {
         if (!(lhs[i] == rhs[i]))
@@ -550,13 +563,14 @@ constexpr bool operator==(const fixed_vector_t<T, Capacity>& lhs, const fixed_ve
     }
     return true;
 }
+
 template <typename T, size_t Capacity>
 requires (requires(const T& a, const T& b) { a <=> b; })
 constexpr auto operator<=>(const fixed_vector_t<T, Capacity>& lhs, const fixed_vector_t<T, Capacity>& rhs)
 {
-    return std::lexicographical_compare_three_way(
-        lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
+    return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
 }
+
 template <typename T, size_t Capacity>
 constexpr void swap(fixed_vector_t<T, Capacity>& lhs, fixed_vector_t<T, Capacity>& rhs) noexcept(noexcept(lhs.swap(rhs)))
 {
