@@ -44,7 +44,7 @@ public:
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
     using allocator_type = std::allocator<value_type>;
 private:
-    static constexpr bool s_trivial_copy = std::is_trivially_copyable_v<value_type>;
+    static constexpr bool s_trivialCopy = std::is_trivially_copyable_v<value_type>;
 private:
     value_type m_arr[Capacity]{};
     size_type m_size{ 0 };
@@ -96,7 +96,7 @@ public:
     {
         if (this != &other)
         {
-            if constexpr (s_trivial_copy)
+            if constexpr (s_trivialCopy)
             {
                 if (!std::is_constant_evaluated())
                 {
@@ -117,7 +117,7 @@ public:
     {
         if (this != &other)
         {
-            if constexpr (s_trivial_copy)
+            if constexpr (s_trivialCopy)
             {
                 if (!std::is_constant_evaluated())
                 {
@@ -155,7 +155,7 @@ public:
     requires (std::input_iterator<InputIt>)
     constexpr void assign(InputIt first, InputIt last)
     {
-        if constexpr (s_trivial_copy && std::contiguous_iterator<InputIt>
+        if constexpr (s_trivialCopy && std::contiguous_iterator<InputIt>
                       && std::same_as<std::iter_value_t<InputIt>, value_type>)
         {
             if (!std::is_constant_evaluated())
@@ -309,7 +309,7 @@ public:
         assert(inserted.m_size <= Capacity - m_size && "constexpr_fixed_vector_t::insert: capacity exceeded");
         if (inserted.m_size == 0)
             return ptr_at_(index);
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -355,7 +355,7 @@ public:
         const size_type count = last_index - index;
         if (count == 0)
             return ptr_at_(index);
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -440,7 +440,7 @@ private:
     }
     constexpr void copy_from_(const constexpr_fixed_vector_t& other)
     {
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -455,7 +455,7 @@ private:
     }
     constexpr void move_from_(constexpr_fixed_vector_t& other)
     {
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {

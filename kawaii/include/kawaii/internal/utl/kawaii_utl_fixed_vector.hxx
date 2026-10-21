@@ -57,8 +57,8 @@ public:
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
     using allocator_type = std::allocator<value_type>;
 private:
-    static constexpr bool s_trivial_copy = std::is_trivially_copyable_v<value_type>;
-    static constexpr bool s_trivial_dtor = std::is_trivially_destructible_v<value_type>;
+    static constexpr bool s_trivialCopy = std::is_trivially_copyable_v<value_type>;
+    static constexpr bool s_trivialDtor = std::is_trivially_destructible_v<value_type>;
     using storage_type = fixed_vector_detail::fixed_vector_storage<value_type, Capacity>;
 private:
     storage_type m_storage;
@@ -124,7 +124,7 @@ public:
     requires (std::copy_constructible<value_type>)
     {
         assert(count <= Capacity && "fixed_vector_t::assign: count exceeds capacity");
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -141,7 +141,7 @@ public:
     requires (std::input_iterator<InputIt>)
     constexpr void assign(InputIt first, InputIt last)
     {
-        if constexpr (s_trivial_copy && std::contiguous_iterator<InputIt>
+        if constexpr (s_trivialCopy && std::contiguous_iterator<InputIt>
                       && std::same_as<std::iter_value_t<InputIt>, value_type>)
         {
             if (!std::is_constant_evaluated())
@@ -258,7 +258,7 @@ public:
             return ptr_at_(index);
         }
         value_type temp{ std::forward<Args>(args)... };
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -290,7 +290,7 @@ public:
         assert(count <= Capacity - m_size && "fixed_vector_t::insert: capacity exceeded");
         if (count == 0)
             return ptr_at_(index);
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -320,7 +320,7 @@ public:
         assert(inserted.m_size <= Capacity - m_size && "fixed_vector_t::insert: capacity exceeded");
         if (inserted.empty())
             return ptr_at_(index);
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -366,7 +366,7 @@ public:
         const size_type count = last_index - index;
         if (count == 0)
             return ptr_at_(index);
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -417,7 +417,7 @@ public:
     {
         if (this == &other)
             return;
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -457,7 +457,7 @@ private:
     }
     constexpr void destroy_to_(const size_type count) noexcept
     {
-        if constexpr (!s_trivial_dtor)
+        if constexpr (!s_trivialDtor)
         {
             for (size_type i = m_size; i > count; --i)
                 std::destroy_at(ptr_at_(i - 1));
@@ -485,7 +485,7 @@ private:
     {
         if (count <= m_size)
             return;
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -509,7 +509,7 @@ private:
     {
         if (count <= m_size)
             return;
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -532,7 +532,7 @@ private:
     }
     constexpr void copy_from_(const fixed_vector_t& other)
     {
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -555,7 +555,7 @@ private:
     }
     constexpr void move_from_(fixed_vector_t& other)
     {
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -580,7 +580,7 @@ private:
     }
     constexpr void assign_from_(const fixed_vector_t& other)
     {
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -602,7 +602,7 @@ private:
     }
     constexpr void move_assign_from_(fixed_vector_t& other)
     {
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
@@ -627,7 +627,7 @@ private:
     template <typename InputIt>
     constexpr void push_range_(InputIt first, InputIt last)
     {
-        if constexpr (s_trivial_copy && std::contiguous_iterator<InputIt>
+        if constexpr (s_trivialCopy && std::contiguous_iterator<InputIt>
                       && std::same_as<std::iter_value_t<InputIt>, value_type>)
         {
             if (!std::is_constant_evaluated())
@@ -661,7 +661,7 @@ private:
     {
         if (first >= last)
             return;
-        if constexpr (s_trivial_copy)
+        if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
             {
