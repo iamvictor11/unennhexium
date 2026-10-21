@@ -26,7 +26,9 @@
 
 #include "kawaii/internal/oop/kawaii_oop_interface.hxx"
 
+#include "kawaii/internal/utl/kawaii_utl_fixed_forward_list.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_function.hxx"
+#include "kawaii/internal/utl/kawaii_utl_fixed_list.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_string_format.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_string.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_vector.hxx"
