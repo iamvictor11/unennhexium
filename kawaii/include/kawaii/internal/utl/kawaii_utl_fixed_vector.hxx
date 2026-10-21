@@ -26,17 +26,17 @@ struct fixed_vector_storage;
 template <typename T, size_t N>
 struct fixed_vector_storage<T, N, true> final
 {
-    T m_arr[N];
-    constexpr auto data() noexcept -> T* { return m_arr; }
-    constexpr auto data() const noexcept -> const T* { return m_arr; }
+    T arr[N];
+    constexpr auto data() noexcept -> T* { return arr; }
+    constexpr auto data() const noexcept -> const T* { return arr; }
 };
 
 template <typename T, size_t N>
 struct fixed_vector_storage<T, N, false> final
 {
-    alignas(T) std::byte m_bytes[sizeof(T) * N];
-    constexpr auto data() noexcept -> T* { return reinterpret_cast<T*>(m_bytes); }
-    constexpr auto data() const noexcept -> const T* { return reinterpret_cast<const T*>(m_bytes); }
+    alignas(T) std::byte bytes[sizeof(T) * N];
+    constexpr auto data() noexcept -> T* { return reinterpret_cast<T*>(bytes); }
+    constexpr auto data() const noexcept -> const T* { return reinterpret_cast<const T*>(bytes); }
 };
 }
 
