@@ -453,7 +453,8 @@ void test_constexpr_cases()
     check_bool("constexpr_ilist_and_compare() 返回 true", constexpr_ilist_and_compare());
     check_bool(
         "sizeof 不超过「数组 + size」",
-        sizeof(fixed_vector<int, 8>) <= sizeof(std::array<int, 8>) + sizeof(std::size_t));
+        sizeof(fixed_vector<int, 8>) <= sizeof(std::array<int, 8>) + sizeof(std::size_t)
+    );
 }
 }
 
