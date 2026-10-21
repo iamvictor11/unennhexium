@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// utl_03_fixed_string —— 检验 kawaii::utl::fixed_string 系列（basic_fixed_string_t）
+// utl_02_fixed_string —— 检验 kawaii::utl::fixed_string 系列（basic_fixed_string_t）
 //
 //   1. 编译期不变量与 constexpr 断言
 //   2. 与 std::string_view 互操作
@@ -465,7 +465,7 @@ int main()
     useUTF8();
 
     printf(
-        "%s%s utl_03_fixed_string: fixed_string 系列的 constexpr 支持与 std::basic_string 风格接口 %s\n",
+        "%s%s utl_02_fixed_string: fixed_string 系列的 constexpr 支持与 std::basic_string 风格接口 %s\n",
         ansi::bold.data(), ansi::fg_cyan.data(), kReset
     );
     printf(

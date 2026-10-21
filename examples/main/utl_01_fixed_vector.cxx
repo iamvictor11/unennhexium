@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// utl_01_fixed_vector —— 检验 kawaii::utl::fixed_vector 的 std 兼容接口与平凡类型优化
+// utl_01_fixed_vector —— 检验 kawaii::utl::fixed_vector 的 std 兼容接口、平凡类型优化与 constexpr 支持
 //
 //   1. 类型别名与编译期属性（fixed_vector）
 //   2. 构造 / 迭代器 / 元素访问（fixed_vector）
@@ -11,6 +11,8 @@
 //   5. 容量与 at 越界（fixed_vector）
 //   6. ranges 接口：assign_range / insert_range / append_range（fixed_vector）
 //   7. 非平凡类型运行时行为（fixed_vector）
+//   8. 两档存储（平凡 / 非平凡析构）的操作一致性（fixed_vector）
+//   9. constexpr 用例：构造 / 修改 / 比较（平凡类型）
 
 #include "kua.hxx"
 #include <array>
@@ -53,6 +55,61 @@ struct non_trivial final
     constexpr ~non_trivial() {}
 };
 
+// 平凡拷贝、非平凡析构：走字节缓冲档，且无法用 memcpy/memmove 快路径
+struct not_trivial_dtor final
+{
+    int value{ 0 };
+    constexpr not_trivial_dtor() noexcept = default;
+    constexpr explicit not_trivial_dtor(int v) noexcept : value{ v } {}
+    constexpr ~not_trivial_dtor() {}
+};
+
+constexpr auto make_int_vector() noexcept
+{
+    fixed_vector<int, 8> v;
+    v.push_back(1);
+    v.push_back(2);
+    v.push_back(3);
+    return v;
+}
+
+constexpr bool constexpr_int_ops() noexcept
+{
+    auto v = make_int_vector();
+    if (v.size() != 3 || v.capacity() != 8 || v.empty())
+        return false;
+    if (v.front() != 1 || v.back() != 3 || v[1] != 2 || v.at(2) != 3)
+        return false;
+    v.insert(v.begin() + 1, 9);
+    if (v.size() != 4 || v[1] != 9 || v[2] != 2)
+        return false;
+    v.erase(v.begin());
+    if (v.size() != 3 || v[0] != 9 || v[1] != 2)
+        return false;
+    v.resize(5, 7);
+    if (v.size() != 5 || v[3] != 7 || v[4] != 7)
+        return false;
+    v.resize(2);
+    if (v.size() != 2 || v[0] != 9 || v[1] != 2)
+        return false;
+    v.clear();
+    if (!v.empty())
+        return false;
+    return true;
+}
+
+constexpr bool constexpr_ilist_and_compare() noexcept
+{
+    const fixed_vector<int, 4> a{ 1, 2, 3 };
+    const fixed_vector<int, 4> b{ 1, 2, 3 };
+    const fixed_vector<int, 4> c{ 1, 2, 4 };
+    if (!(a == b) || a == c)
+        return false;
+    if (!(a < c) || !(c > a) || !(a <= b) || (a >= c))
+        return false;
+    return true;
+}
+
 static_assert(std::is_trivially_copyable_v<fixed_vector<int, 4> > == false);
 static_assert(std::is_same_v<fixed_vector<int, 4>::value_type, int>);
 static_assert(std::is_same_v<fixed_vector<int, 4>::size_type, std::size_t>);
@@ -60,7 +117,10 @@ static_assert(std::is_same_v<fixed_vector<int, 4>::difference_type, std::ptrdiff
 static_assert(std::is_same_v<fixed_vector<int, 4>::iterator, int*>);
 static_assert(std::is_same_v<fixed_vector<int, 4>::const_iterator, const int*>);
 static_assert(std::is_same_v<fixed_vector<int, 4>::reverse_iterator, std::reverse_iterator<int*> >);
+static_assert(std::is_same_v<fixed_vector<int, 4>::allocator_type, std::allocator<int> >);
 static_assert(requires(fixed_vector<int, 4> v) { v.push_back(1); v.pop_back(); v.emplace_back(1); });
+static_assert(constexpr_int_ops());
+static_assert(constexpr_ilist_and_compare());
 
 int g_pass = 0;
 int g_fail = 0;
@@ -145,6 +205,44 @@ void check_throws(const char* label, F&& fn)
     catch (const std::out_of_range&) { threw = true; }
     record(threw, label);
     printf("got %s\n", threw ? "threw" : "no throw");
+}
+
+struct tier_result final
+{
+    std::size_t size{ 0 };
+    std::size_t other_size{ 0 };
+    std::vector<int> values;
+    std::vector<int> other_values;
+};
+
+// 对任意元素类型跑同一套 push_back / resize / insert / erase / emplace / swap
+// 期望：v 由 [6,1,7,3,4] 换出后只剩 [8]，other 拿到 [6,1,7,3,4]
+template <typename T, typename Make, typename Project>
+tier_result run_tier(Make make, Project project)
+{
+    fixed_vector<T, 8> v;
+    v.push_back(make(1));
+    v.push_back(make(2));
+    v.push_back(make(3));
+    v.resize(5, make(9));
+    v.insert(v.begin() + 1, make(7));
+    v.erase(v.begin() + 2);
+    v.resize(3);
+    v.push_back(make(4));
+    v.emplace(v.begin(), make(6));
+
+    fixed_vector<T, 8> other;
+    other.push_back(make(8));
+    v.swap(other);
+
+    tier_result result;
+    result.size = v.size();
+    result.other_size = other.size();
+    for (std::size_t i = 0; i < v.size(); ++i)
+        result.values.push_back(project(v[i]));
+    for (std::size_t i = 0; i < other.size(); ++i)
+        result.other_values.push_back(project(other[i]));
+    return result;
 }
 
 void test_traits()
@@ -301,6 +399,48 @@ void test_non_trivial_runtime()
     check_bool("string insert", names[0] == "first" && names.size() == 3);
     names.erase(names.begin());
     check_bool("string erase", names[0] == "kawaii" && names.size() == 2);
+
+    fixed_vector<std::string, 2> words;
+    words.push_back(std::string{ "kawaii" });
+    words.emplace_back("utl");
+    check_bool(
+        "string push_back / emplace_back / front / back",
+        words.size() == 2 && words.front() == "kawaii" && words.back() == "utl");
+    words.pop_back();
+    check_bool("string pop_back 后内容", words.size() == 1 && words[0] == "kawaii");
+}
+
+void test_storage_tiers()
+{
+    section("8. 两档存储（平凡 / 非平凡析构）一致性");
+    const tier_result plain = run_tier<int>([](int n) { return n; }, [](int n) { return n; });
+    const tier_result names = run_tier<std::string>(
+        [](int n) { return std::to_string(n); }, [](const std::string& s) { return std::stoi(s); });
+    const tier_result custom = run_tier<not_trivial_dtor>(
+        [](int n) { return not_trivial_dtor{ n }; }, [](const not_trivial_dtor& d) { return d.value; });
+
+    check_bool("int 档 size / swap 结果", plain.size == 1 && plain.other_size == 5);
+    check_vector("swap 后内容", plain.other_values, { 6, 1, 7, 3, 4 });
+    check_bool(
+        "int 与 std::string 档 size / 内容一致",
+        plain.size == names.size && plain.other_size == names.other_size &&
+            plain.values == names.values && plain.other_values == names.other_values);
+    check_bool(
+        "int 与自定义析构类型档 size / 内容一致",
+        plain.size == custom.size && plain.other_size == custom.other_size &&
+            plain.values == custom.values && plain.other_values == custom.other_values);
+}
+
+void test_constexpr_cases()
+{
+    section("9. constexpr 用例：构造 / 修改 / 比较（平凡类型）");
+    check_size("constexpr 结果 size()", make_int_vector().size(), 3);
+    check_vector("constexpr 结果内容", make_int_vector(), { 1, 2, 3 });
+    check_bool("constexpr_int_ops() 返回 true", constexpr_int_ops());
+    check_bool("constexpr_ilist_and_compare() 返回 true", constexpr_ilist_and_compare());
+    check_bool(
+        "sizeof 不超过「数组 + size」",
+        sizeof(fixed_vector<int, 8>) <= sizeof(std::array<int, 8>) + sizeof(std::size_t));
 }
 }
 
@@ -309,7 +449,7 @@ int main()
     useUTF8();
 
     printf(
-        "%s%s utl_01_fixed_vector: fixed_vector 的 std 兼容接口与平凡类型优化 %s\n",
+        "%s%s utl_01_fixed_vector: fixed_vector 的 std 兼容接口、平凡类型优化与 constexpr 支持 %s\n",
         ansi::bold.data(), ansi::fg_cyan.data(), kReset
     );
     printf(
@@ -324,6 +464,8 @@ int main()
     test_capacity_and_at();
     test_ranges();
     test_non_trivial_runtime();
+    test_storage_tiers();
+    test_constexpr_cases();
 
     const bool all_ok = (g_fail == 0);
     printf(

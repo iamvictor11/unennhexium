@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// utl_04_fixed_function —— 检验 kawaii::utl::fixed_function（栈上 std::function）
+// utl_03_fixed_function —— 检验 kawaii::utl::fixed_function（栈上 std::function）
 //
 //   1. 编译期不变量、requires 拒绝与 constexpr 状态
 //   2. 运行时：lambda / 函数指针 / 成员函数指针 / 有状态仿函数
@@ -410,7 +410,7 @@ int main()
     useUTF8();
 
     printf(
-        "%s%s utl_04_fixed_function: 栈上 std::function（SBO，无堆分配）%s\n",
+        "%s%s utl_03_fixed_function: 栈上 std::function（SBO，无堆分配）%s\n",
         ansi::bold.data(), ansi::fg_cyan.data(), kReset
     );
     printf(
