@@ -358,7 +358,8 @@ void test_copy_move_swap()
     check_bool(
         "swap 跨块路径（首/中/尾）",
         block_a[0] == 1000 && block_a[64] == 1064 && block_a[69] == 1069 &&
-            block_b[0] == 0 && block_b[64] == 64 && block_b[69] == 69);
+        block_b[0] == 0 && block_b[64] == 64 && block_b[69] == 69
+    );
 }
 
 void test_capacity_and_at()
@@ -418,7 +419,8 @@ void test_non_trivial_runtime()
     words.emplace_back("utl");
     check_bool(
         "string push_back / emplace_back / front / back",
-        words.size() == 2 && words.front() == "kawaii" && words.back() == "utl");
+        words.size() == 2 && words.front() == "kawaii" && words.back() == "utl"
+    );
     words.pop_back();
     check_bool("string pop_back 后内容", words.size() == 1 && words[0] == "kawaii");
 }
@@ -437,11 +439,13 @@ void test_storage_tiers()
     check_bool(
         "int 与 std::string 档 size / 内容一致",
         plain.size == names.size && plain.other_size == names.other_size &&
-            plain.values == names.values && plain.other_values == names.other_values);
+        plain.values == names.values && plain.other_values == names.other_values
+    );
     check_bool(
         "int 与自定义析构类型档 size / 内容一致",
         plain.size == custom.size && plain.other_size == custom.other_size &&
-            plain.values == custom.values && plain.other_values == custom.other_values);
+        plain.values == custom.values && plain.other_values == custom.other_values
+    );
 }
 
 void test_constexpr_cases()
