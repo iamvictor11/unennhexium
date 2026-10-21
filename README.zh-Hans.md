@@ -20,7 +20,7 @@
 - `fixed_string`：`pos`、长度与容量必须满足前置条件，不得对空串做越界操作；传入的 `const CharT*` 必须非空且以 `CharT{}` 结尾，违反即 UB。
 - `fixed_function`：目标可调用对象必须满足 `sizeof <= Capacity`、`alignof <= Alignment`、可拷贝且移动/析构 `noexcept`，违反即 UB。
 - `fixed_vector`：`at()` 之外的下标、position、容量越界，或迭代器不来自本容器，均为 UB；只有平凡类型（平凡析构**且**平凡默认构造）才有常量求值能力，且要求元素类型本身可常量求值。
-- `intrusive_ptr`：非 atomic 计数器版本不可跨线程共享；`intrusive_from_this` 只可对由 `new` 创建且由 `intrusive_ptr` 管理的对象调用，违反即 UB。
-- `iallocator`：注入的分配器对象必须比使用它的容器活得久，违反即 UB。
+- `intrusive_ptr`：`T` 必须派生自 `enable_intrusive_from_this`，计数因此位于对象内（违反为编译期错误）。计数器 `intrusive_ref_counter` / `atomic_intrusive_ref_counter` 作为 `enable_intrusive_from_this_t` 的公有基类被继承（即 `T` 经 `enable_intrusive_from_this` 触达计数器），不再是 `final`，且自带虚析构函数，因此用户类型无需手写虚析构；`dynamic_pointer_cast` 与经基类指针删除均安全。计数器方法名为 `intrusive_use_count()` / `intrusive_add_ref()` / `intrusive_release()`（公开的 `intrusive_ptr::use_count()` 仍沿用 `shared_ptr` 风格的名字）。非 atomic 计数器版本不可跨线程共享；`intrusive_from_this` 只可对由 `new` 创建且已被 `intrusive_ptr` 持有的对象调用；对空指针使用 `operator*`/`operator->` 为 UB（`get()` 与 `operator bool` 安全）；任何 cast 都必须让结果类型仍能触达同一计数器子对象，否则 `use_count()` 与 `intrusive_release()` 为 UB；`unique_ptr` 接管要求计数为 0，`(T*, false)` / `reset(p, false)` 接管的是调用方已持有的那份引用、不再自增。违反即 UB。
+- `intrusive_ptr` 范围：不提供 `weak_ptr` 等价物、自定义 deleter/allocator、`make_shared` 的控制块合并分配（计数本就位于对象内）、`std::atomic<std::shared_ptr>` 特化，以及 aliasing constructor（别名需要额外保存一个计数指针）。
 ## 许可证
 `kawaii`使用[MIT License](LICENSE)。
