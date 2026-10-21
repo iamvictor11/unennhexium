@@ -65,9 +65,10 @@ private:
     static constexpr bool s_trivialCopy = std::is_trivially_copyable_v<value_type>;
     static constexpr bool s_plainStorage = std::is_trivially_destructible_v<value_type>
         && std::is_trivially_default_constructible_v<value_type>;
-    static constexpr bool s_trivialDtor = s_plainStorage;
-    static constexpr bool s_zeroFill =
-        s_plainStorage && s_trivialCopy && std::is_trivially_default_constructible_v<value_type>;
+    static constexpr bool s_trivialDtor = std::is_trivially_destructible_v<value_type>;
+    static constexpr bool s_zeroFill = s_plainStorage && s_trivialCopy;
+    static constexpr size_type s_swapBufferBytes = sizeof(value_type) > 256 ? sizeof(value_type) : 256;
+    static constexpr size_type s_swapStep = s_swapBufferBytes / sizeof(value_type);
     using storage_type = fixed_vector_detail::fixed_vector_storage<value_type, Capacity, s_plainStorage>;
 private:
     storage_type m_storage;
@@ -104,7 +105,8 @@ public:
     }
     constexpr ~fixed_vector_t()
     {
-        destroy_all_();
+        if constexpr (!s_trivialDtor)
+            destroy_all_();
     }
 public:
     constexpr fixed_vector_t& operator=(const fixed_vector_t& other)
@@ -136,7 +138,6 @@ public:
         {
             if (!std::is_constant_evaluated())
             {
-                clear();
                 fill_trivial_(0, count, value);
                 m_size = count;
                 return;
@@ -158,9 +159,8 @@ public:
                 assert(distance >= 0 && "fixed_vector_t::assign: invalid range");
                 const size_type count = static_cast<size_type>(distance);
                 assert(count <= Capacity && "fixed_vector_t::assign: range exceeds capacity");
-                clear();
                 if (count > 0)
-                    std::memcpy(data(), std::to_address(first), count * sizeof(value_type));
+                    std::memmove(data(), std::to_address(first), count * sizeof(value_type));
                 m_size = count;
                 return;
             }
@@ -432,12 +432,28 @@ public:
                 const size_type common = m_size < other.m_size ? m_size : other.m_size;
                 const size_type old_this = m_size;
                 const size_type old_other = other.m_size;
-                alignas(value_type) unsigned char buffer[sizeof(value_type)];
-                for (size_type i = 0; i < common; ++i)
+                if constexpr (Capacity * sizeof(value_type) <= 64)
                 {
-                    std::memcpy(buffer, ptr_at_(i), sizeof(value_type));
-                    std::memcpy(ptr_at_(i), other.ptr_at_(i), sizeof(value_type));
-                    std::memcpy(other.ptr_at_(i), buffer, sizeof(value_type));
+                    alignas(value_type) unsigned char buffer[sizeof(value_type)];
+                    for (size_type i = 0; i < common; ++i)
+                    {
+                        std::memcpy(buffer, ptr_at_(i), sizeof(value_type));
+                        std::memcpy(ptr_at_(i), other.ptr_at_(i), sizeof(value_type));
+                        std::memcpy(other.ptr_at_(i), buffer, sizeof(value_type));
+                    }
+                }
+                else
+                {
+                    alignas(value_type) unsigned char buffer[s_swapBufferBytes];
+                    for (size_type i = 0; i < common;)
+                    {
+                        const size_type remaining = common - i;
+                        const size_type step = remaining < s_swapStep ? remaining : s_swapStep;
+                        std::memcpy(buffer, ptr_at_(i), step * sizeof(value_type));
+                        std::memcpy(ptr_at_(i), other.ptr_at_(i), step * sizeof(value_type));
+                        std::memcpy(other.ptr_at_(i), buffer, step * sizeof(value_type));
+                        i += step;
+                    }
                 }
                 if (old_this > old_other)
                     std::memcpy(other.ptr_at_(common), ptr_at_(common), (old_this - common) * sizeof(value_type));
@@ -474,21 +490,15 @@ private:
     }
     template <typename... Args>
     constexpr pointer place_at_(const size_type index, Args&&... args)
+    noexcept (std::is_nothrow_constructible_v<value_type, Args...>)
     {
         pointer slot = ptr_at_(index);
-        if constexpr (s_plainStorage)
-        {
-            std::construct_at(slot, std::forward<Args>(args)...);
-        }
-        else
-        {
-            std::construct_at(slot, std::forward<Args>(args)...);
-        }
+        std::construct_at(slot, std::forward<Args>(args)...);
         return slot;
     }
     constexpr void drop_at_(const size_type index) noexcept
     {
-        if constexpr (s_plainStorage)
+        if constexpr (s_trivialDtor)
         {
             (void)index;
         }
@@ -505,7 +515,7 @@ private:
     {
         if (count == 0)
             return;
-        std::memcpy(ptr_at_(index), std::addressof(value), sizeof(value_type));
+        std::memmove(ptr_at_(index), std::addressof(value), sizeof(value_type));
         size_type filled = 1;
         while (filled < count)
         {
@@ -527,15 +537,23 @@ private:
                 return;
             }
         }
-        try
+        if constexpr (std::is_nothrow_default_constructible_v<value_type>)
         {
             for (; m_size < count; ++m_size)
                 place_at_(m_size);
         }
-        catch (...)
+        else
         {
-            destroy_all_();
-            throw;
+            try
+            {
+                for (; m_size < count; ++m_size)
+                    place_at_(m_size);
+            }
+            catch (...)
+            {
+                destroy_all_();
+                throw;
+            }
         }
     }
     constexpr void grow_fill_(const size_type count, const_reference value)
@@ -552,15 +570,23 @@ private:
             }
         }
         const value_type value_copy{ value };
-        try
+        if constexpr (std::is_nothrow_copy_constructible_v<value_type>)
         {
             for (; m_size < count; ++m_size)
                 place_at_(m_size, value_copy);
         }
-        catch (...)
+        else
         {
-            destroy_all_();
-            throw;
+            try
+            {
+                for (; m_size < count; ++m_size)
+                    place_at_(m_size, value_copy);
+            }
+            catch (...)
+            {
+                destroy_all_();
+                throw;
+            }
         }
     }
     constexpr void copy_from_(const fixed_vector_t& other)
@@ -575,15 +601,23 @@ private:
                 return;
             }
         }
-        try
+        if constexpr (std::is_nothrow_copy_constructible_v<value_type>)
         {
             for (; m_size < other.m_size; ++m_size)
                 place_at_(m_size, other[m_size]);
         }
-        catch (...)
+        else
         {
-            destroy_all_();
-            throw;
+            try
+            {
+                for (; m_size < other.m_size; ++m_size)
+                    place_at_(m_size, other[m_size]);
+            }
+            catch (...)
+            {
+                destroy_all_();
+                throw;
+            }
         }
     }
     constexpr void move_from_(fixed_vector_t& other)
@@ -599,15 +633,23 @@ private:
                 return;
             }
         }
-        try
+        if constexpr (std::is_nothrow_move_constructible_v<value_type>)
         {
             for (; m_size < other.m_size; ++m_size)
                 place_at_(m_size, std::move(other[m_size]));
         }
-        catch (...)
+        else
         {
-            destroy_all_();
-            throw;
+            try
+            {
+                for (; m_size < other.m_size; ++m_size)
+                    place_at_(m_size, std::move(other[m_size]));
+            }
+            catch (...)
+            {
+                destroy_all_();
+                throw;
+            }
         }
         other.destroy_all_();
     }
@@ -675,7 +717,8 @@ private:
                 return;
             }
         }
-        try
+        if constexpr (std::is_pointer_v<InputIt>
+                      && std::is_nothrow_constructible_v<value_type, std::iter_reference_t<InputIt>>)
         {
             for (; first != last; ++first)
             {
@@ -684,10 +727,22 @@ private:
                 ++m_size;
             }
         }
-        catch (...)
+        else
         {
-            destroy_all_();
-            throw;
+            try
+            {
+                for (; first != last; ++first)
+                {
+                    assert(m_size < Capacity && "fixed_vector_t: range exceeds capacity");
+                    place_at_(m_size, *first);
+                    ++m_size;
+                }
+            }
+            catch (...)
+            {
+                destroy_all_();
+                throw;
+            }
         }
     }
     constexpr void append_copy_(const fixed_vector_t& source, const size_type first, const size_type last)
@@ -703,7 +758,7 @@ private:
                 return;
             }
         }
-        try
+        if constexpr (std::is_nothrow_copy_constructible_v<value_type>)
         {
             for (size_type i = first; i < last; ++i)
             {
@@ -711,10 +766,21 @@ private:
                 ++m_size;
             }
         }
-        catch (...)
+        else
         {
-            destroy_all_();
-            throw;
+            try
+            {
+                for (size_type i = first; i < last; ++i)
+                {
+                    place_at_(m_size, source[i]);
+                    ++m_size;
+                }
+            }
+            catch (...)
+            {
+                destroy_all_();
+                throw;
+            }
         }
     }
     constexpr void swap_slow_(fixed_vector_t& other)
@@ -771,7 +837,6 @@ noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
 }
-
 }
 
 namespace kawaii::utl

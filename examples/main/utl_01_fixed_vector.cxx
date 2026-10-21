@@ -346,6 +346,19 @@ void test_copy_move_swap()
     using std::swap;
     swap(e, f);
     check_vector("ADL swap 还原", e, { 1, 2, 3 });
+
+    fixed_vector<int, 70> block_a;
+    fixed_vector<int, 70> block_b;
+    for (std::size_t i = 0; i < 70; ++i)
+    {
+        block_a.push_back(int(i));
+        block_b.push_back(int(i + 1000));
+    }
+    block_a.swap(block_b);
+    check_bool(
+        "swap 跨块路径（首/中/尾）",
+        block_a[0] == 1000 && block_a[64] == 1064 && block_a[69] == 1069 &&
+            block_b[0] == 0 && block_b[64] == 64 && block_b[69] == 69);
 }
 
 void test_capacity_and_at()
