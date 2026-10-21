@@ -16,7 +16,7 @@
 
 namespace kawaii_internal::utl
 {
-// MARK: fixed_forward_list_detail
+// MARK: detail
 namespace fixed_forward_list_detail
 {
 template <typename T>
@@ -767,7 +767,6 @@ private:
     }
 };
 
-// MARK: fixed_forward_list compare
 template <typename T, size_t Capacity>
 constexpr bool operator==(
     const fixed_forward_list_t<T, Capacity>& lhs,
