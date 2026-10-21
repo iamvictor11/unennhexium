@@ -381,10 +381,7 @@ void test_function_pointer()
     check_bool("函数指针状态 target_type 非空", function_pointer.target_type() != type_id{});
 
     const int_fn const_function_pointer{ &square };
-    check_bool(
-        "const 函数指针状态 target<int(*)(int)>() 非空",
-        const_function_pointer.target<int (*)(int)>() != nullptr
-    );
+    check_bool("const 函数指针状态 target<int(*)(int)>() 非空", const_function_pointer.target<int (*)(int)>() != nullptr);
 
     auto lambda = [](const int value) { return value * 2; };
     int_fn lambda_function{ lambda };
