@@ -92,7 +92,7 @@ constexpr bool operator==(
 }
 
 // MARK: fixed_unordered_set_t
-template <typename T, size_t Capacity, typename Hash = std::hash<T>, typename KeyEqual = std::equal_to<T>>
+template <typename T, size_t Capacity, typename Hash = std::hash<T>, typename KeyEqual = std::equal_to<T> >
 class fixed_unordered_set_t final
 {
     static_assert(Capacity > 0, "fixed_unordered_set_t capacity must be greater than 0");
@@ -498,6 +498,6 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-template <typename T, size_t Capacity, typename Hash = std::hash<T>, typename KeyEqual = std::equal_to<T>>
+template <typename T, size_t Capacity, typename Hash = std::hash<T>, typename KeyEqual = std::equal_to<T> >
 using fixed_unordered_set = ::kawaii_internal::utl::fixed_unordered_set_t<T, Capacity, Hash, KeyEqual>;
 }

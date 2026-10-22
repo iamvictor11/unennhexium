@@ -32,7 +32,7 @@ constexpr std::strong_ordering ordering_from_compare(const int result) noexcept
 }
 
 // MARK: basic_fixed_string_t
-template <typename CharT, std::size_t N, typename Traits = std::char_traits<CharT>>
+template <typename CharT, std::size_t N, typename Traits = std::char_traits<CharT> >
 class basic_fixed_string_t final
 {
     static_assert(std::is_same_v<typename Traits::char_type, CharT>, "basic_fixed_string_t requires Traits::char_type to be CharT");
@@ -901,11 +901,11 @@ template <std::size_t N> using fixed_u32string = ::kawaii_internal::utl::basic_f
 namespace std
 {
 template <typename CharT, std::size_t N, typename Traits>
-struct hash<::kawaii_internal::utl::basic_fixed_string_t<CharT, N, Traits>>
+struct hash<::kawaii_internal::utl::basic_fixed_string_t<CharT, N, Traits> >
 {
     size_t operator()(const ::kawaii_internal::utl::basic_fixed_string_t<CharT, N, Traits>& value) const noexcept
     {
-        return std::hash<basic_string_view<CharT, Traits>>{}(value.view());
+        return std::hash<basic_string_view<CharT, Traits> >{}(value.view());
     }
 };
 }

@@ -191,7 +191,7 @@ public:
     )
     constexpr fixed_function_t(F&& function)
     {
-        emplace_<std::decay_t<F>>(std::forward<F>(function));
+        emplace_<std::decay_t<F> >(std::forward<F>(function));
     }
     template <typename T, typename... CArgs>
     requires (

@@ -63,8 +63,8 @@ public:
     using allocator_type = std::allocator<value_type>;
 private:
     static constexpr bool s_trivialCopy = std::is_trivially_copyable_v<value_type>;
-    static constexpr bool s_plainStorage = std::is_trivially_destructible_v<value_type>
-        && std::is_trivially_default_constructible_v<value_type>;
+    static constexpr bool s_plainStorage = std::is_trivially_destructible_v<value_type> &&
+        std::is_trivially_default_constructible_v<value_type>;
     static constexpr bool s_trivialDtor = std::is_trivially_destructible_v<value_type>;
     static constexpr bool s_zeroFill = s_plainStorage && s_trivialCopy;
     static constexpr size_type s_swapBufferBytes = sizeof(value_type) > 256 ? sizeof(value_type) : 256;
@@ -717,8 +717,7 @@ private:
                 return;
             }
         }
-        if constexpr (std::is_pointer_v<InputIt>
-                      && std::is_nothrow_constructible_v<value_type, std::iter_reference_t<InputIt>>)
+        if constexpr (std::is_pointer_v<InputIt> && std::is_nothrow_constructible_v<value_type, std::iter_reference_t<InputIt> >)
         {
             for (; first != last; ++first)
             {
