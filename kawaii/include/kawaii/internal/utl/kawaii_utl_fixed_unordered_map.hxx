@@ -51,12 +51,12 @@ private:
     size_t m_index{ 0 };
 public:
     constexpr iterator_t() noexcept = default;
-    explicit constexpr iterator_t(node_pointer node, bucket_pointer buckets, const size_t index) noexcept
-        : m_node{ node }, m_buckets{ buckets }, m_index{ index } {}
+    explicit constexpr iterator_t(node_pointer node, bucket_pointer buckets, const size_t index) noexcept :
+        m_node{ node }, m_buckets{ buckets }, m_index{ index } {}
     template <bool OtherConst>
     requires (Const && !OtherConst)
-    constexpr iterator_t(const iterator_t<T, Capacity, OtherConst>& other) noexcept
-        : m_node{ other.node() }, m_buckets{ other.buckets() }, m_index{ other.index() } {}
+    constexpr iterator_t(const iterator_t<T, Capacity, OtherConst>& other) noexcept :
+        m_node{ other.node() }, m_buckets{ other.buckets() }, m_index{ other.index() } {}
 public:
     constexpr reference operator*() const noexcept { return m_node->slot.value; }
     constexpr pointer operator->() const noexcept { return std::addressof(m_node->slot.value); }
