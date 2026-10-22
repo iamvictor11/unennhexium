@@ -33,6 +33,7 @@
 #include "kawaii/internal/utl/kawaii_utl_fixed_list.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_string_format.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_string.hxx"
+#include "kawaii/internal/utl/kawaii_utl_fixed_tree.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_unordered_map.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_unordered_set.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_vector.hxx"
