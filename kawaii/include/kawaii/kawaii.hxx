@@ -6,6 +6,7 @@
 #include "kawaii/internal/ecs/kawaii_ecs_world.hxx"
 
 #include "kawaii/internal/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/internal/etc/kawaii_etc_hash.hxx"
 
 #include "kawaii/internal/fun/kawaii_fun_overload.hxx"
 #include "kawaii/internal/fun/kawaii_fun_type_level.hxx"
