@@ -56,6 +56,7 @@
 #include "kawaii/internal/utl/kawaii_utl_intrusive_unordered_multimap.hxx"
 #include "kawaii/internal/utl/kawaii_utl_intrusive_unordered_multiset.hxx"
 #include "kawaii/internal/utl/kawaii_utl_intrusive_unordered_set.hxx"
+#include "kawaii/internal/utl/kawaii_utl_safe_ptr.hxx"
 #include "kawaii/internal/utl/kawaii_utl_tree_kernel.hxx"
 #include "kawaii/internal/utl/kawaii_utl_trie.hxx"
 #include "kawaii/internal/utl/kawaii_utl_unordered_base.hxx"
