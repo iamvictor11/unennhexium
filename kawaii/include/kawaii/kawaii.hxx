@@ -37,6 +37,7 @@
 #include "kawaii/internal/utl/kawaii_utl_fixed_unordered_set.hxx"
 #include "kawaii/internal/utl/kawaii_utl_fixed_vector.hxx"
 #include "kawaii/internal/utl/kawaii_utl_intrusive_ptr.hxx"
+#include "kawaii/internal/utl/kawaii_utl_trie.hxx"
 
 #ifdef KAWAII_IMPLEMENTATION
 #endif
