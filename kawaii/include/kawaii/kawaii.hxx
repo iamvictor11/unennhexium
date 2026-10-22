@@ -39,7 +39,10 @@
 #include "kawaii/internal/utl/kawaii_utl_fixed_vector.hxx"
 #include "kawaii/internal/utl/kawaii_utl_intrusive_forward_list.hxx"
 #include "kawaii/internal/utl/kawaii_utl_intrusive_list.hxx"
+#include "kawaii/internal/utl/kawaii_utl_intrusive_map.hxx"
 #include "kawaii/internal/utl/kawaii_utl_intrusive_ptr.hxx"
+#include "kawaii/internal/utl/kawaii_utl_intrusive_set.hxx"
+#include "kawaii/internal/utl/kawaii_utl_tree_kernel.hxx"
 #include "kawaii/internal/utl/kawaii_utl_trie.hxx"
 
 #ifdef KAWAII_IMPLEMENTATION
