@@ -209,6 +209,56 @@ constexpr void link_node(
     rebalance_up(policy, root, parent);
 }
 
+template <typename Node>
+struct insert_location_t
+{
+    Node* parent{ nullptr };
+    Node* duplicate{ nullptr };
+    bool go_left{ false };
+};
+
+template <bool Unique, typename Policy, typename Key, typename Compare, typename KeyOf>
+constexpr insert_location_t<typename Policy::node_type> locate(
+    Policy policy,
+    typename Policy::node_type* root,
+    const Key& key,
+    const Compare& comp,
+    KeyOf key_of
+)
+{
+    using node_type = typename Policy::node_type;
+    insert_location_t<node_type> result{};
+    node_type* position = root;
+    while (position != nullptr)
+    {
+        result.parent = position;
+        if (comp(key, key_of(position)))
+        {
+            result.go_left = true;
+            position = policy.left(position);
+        }
+        else if constexpr (Unique)
+        {
+            if (comp(key_of(position), key))
+            {
+                result.go_left = false;
+                position = policy.right(position);
+            }
+            else
+            {
+                result.duplicate = position;
+                return result;
+            }
+        }
+        else
+        {
+            result.go_left = false;
+            position = policy.right(position);
+        }
+    }
+    return result;
+}
+
 template <typename Policy, typename Compare, typename KeyOf>
 constexpr std::pair<typename Policy::node_type*, bool> insert_unique(
     Policy policy,
