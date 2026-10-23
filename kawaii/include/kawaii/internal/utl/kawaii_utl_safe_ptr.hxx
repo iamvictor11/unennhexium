@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #pragma once
 #include <cstddef>
+#include <functional>
 #include <type_traits>
 
 namespace kawaii_internal::utl
@@ -83,6 +84,11 @@ public:
     constexpr explicit operator bool() const noexcept { return m_object != nullptr; }
     constexpr T& operator*() const noexcept { return *get(); }
     constexpr T* operator->() const noexcept { return get(); }
+public:
+    friend constexpr bool operator<(const safe_ptr_t& a, const safe_ptr_t& b) noexcept { return std::less<T*>{}(a.get(), b.get()); }
+    friend constexpr bool operator<=(const safe_ptr_t& a, const safe_ptr_t& b) noexcept { return !(b < a); }
+    friend constexpr bool operator>(const safe_ptr_t& a, const safe_ptr_t& b) noexcept { return b < a; }
+    friend constexpr bool operator>=(const safe_ptr_t& a, const safe_ptr_t& b) noexcept { return !(a < b); }
 public:
     constexpr bool empty() const noexcept { return m_object == nullptr; }
     constexpr bool unique() const noexcept
