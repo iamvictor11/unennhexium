@@ -8,6 +8,19 @@ namespace kawaii_internal::utl
 template <typename T>
 class readonly_trie_t final
 {
+    template <typename U> friend class trie_t;
+private:
+public:
+    T& operator[](std::string_view key) { return get(key); }
+    const T& operator[](std::string_view key) const { return get(key); }
+public:
+    bool search(std::string_view key) const;
+    bool contains(std::string_view key) const { return search(key); };
+    bool with(std::string_view prefix) const;
+public:
+    T& get(std::string_view key);
+    const T& get(std::string_view key) const;
+    void set(std::string_view key, const T& value);
 };
 template <typename T>
 class trie_t final
