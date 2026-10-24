@@ -11,7 +11,7 @@
 //   5. 触发 rebuild（跨越初始容量后所有键与值仍正确）
 //   6. clear
 //   7. 键里含 '\0'
-//   8. 前缀遍历 foreach_with_prefix 与 keys / keys_with_prefix
+//   8. 前缀遍历 for_each_with_prefix 与 keys / keys_with_prefix
 //   9. 最长前缀匹配 longest_prefix_of
 //  10. erase_with_prefix
 //  11. 拷贝 / 移动 / swap / == / != / <=>
@@ -90,7 +90,7 @@ constexpr bool constexpr_trie_views()
                 return false;
         }
         int sum = 0;
-        trie.foreach_with_prefix("a", [&](std::string_view, const int& value) { sum += value; });
+        trie.for_each_with_prefix("a", [&](std::string_view, const int& value) { sum += value; });
         if (sum != 3)
             return false;
         if (trie.longest_prefix_of("abc") != "ab")
@@ -332,7 +332,7 @@ void test_embedded_null()
 
 void test_prefix_iteration()
 {
-    section("8. 前缀遍历 foreach_with_prefix 与 keys / keys_with_prefix");
+    section("8. 前缀遍历 for_each_with_prefix 与 keys / keys_with_prefix");
     utl::trie<int> trie;
     trie.set("car", 1);
     trie.set("cart", 2);
@@ -353,21 +353,21 @@ void test_prefix_iteration()
     int count = 0;
     int sum = 0;
     std::string first_key;
-    trie.foreach_with_prefix("car", [&](std::string_view key, const int& value) {
+    trie.for_each_with_prefix("car", [&](std::string_view key, const int& value) {
         if (first_key.empty())
             first_key = std::string{ key };
         ++count;
         sum += value;
     });
-    check_int("foreach_with_prefix 访问键数", count, 3);
-    check_int("foreach_with_prefix 值和", sum, 6);
+    check_int("for_each_with_prefix 访问键数", count, 3);
+    check_int("for_each_with_prefix 值和", sum, 6);
     check_bool("回调收到完整键（含前缀）", first_key == "car");
 
     int visited = 0;
-    trie.foreach_with_prefix("", [&](std::string_view, const int&) { ++visited; });
+    trie.for_each_with_prefix("", [&](std::string_view, const int&) { ++visited; });
     check_int("空前缀遍历全部键", visited, 4);
     int missing = 0;
-    trie.foreach_with_prefix("cat", [&](std::string_view, const int&) { ++missing; });
+    trie.for_each_with_prefix("cat", [&](std::string_view, const int&) { ++missing; });
     check_int("不存在的子前缀不访问", missing, 0);
 
     utl::trie<void> keys;
@@ -384,8 +384,8 @@ void test_prefix_iteration()
         "trie<void> keys_with_prefix", void_prefixed.size() == 1 && void_prefixed[0] == "apple"
     );
     int void_count = 0;
-    keys.foreach_with_prefix("ap", [&](std::string_view) { ++void_count; });
-    check_int("trie<void> foreach_with_prefix", void_count, 2);
+    keys.for_each_with_prefix("ap", [&](std::string_view) { ++void_count; });
+    check_int("trie<void> for_each_with_prefix", void_count, 2);
 }
 
 void test_longest_prefix()

@@ -159,7 +159,7 @@ protected:
         return false;
     }
     template <typename Fn>
-    constexpr void foreach_terminal_below_(
+    constexpr void for_each_terminal_below_(
         const int32_t node, std::string& buffer, Fn&& fn
     ) const
     {
@@ -178,7 +178,7 @@ protected:
             if (child < m_capacity && m_check[child] == node)
             {
                 buffer.push_back(static_cast<char>(static_cast<unsigned char>(c)));
-                foreach_terminal_below_(child, buffer, fn);
+                for_each_terminal_below_(child, buffer, fn);
                 buffer.pop_back();
             }
         }
@@ -784,24 +784,24 @@ public:
     }
 public:
     template <typename Fn>
-    constexpr void foreach_with_prefix(const std::string_view prefix, Fn&& fn)
+    constexpr void for_each_with_prefix(const std::string_view prefix, Fn&& fn)
     {
         const int32_t node = this->find_node_(prefix);
         if (node == trie_detail::trie_base_t::s_noNode)
             return;
         std::string buffer{ prefix };
-        this->foreach_terminal_below_(node, buffer, [&](const int32_t current, const std::string_view key) {
+        this->for_each_terminal_below_(node, buffer, [&](const int32_t current, const std::string_view key) {
             fn(key, m_values[current]);
         });
     }
     template <typename Fn>
-    constexpr void foreach_with_prefix(const std::string_view prefix, Fn&& fn) const
+    constexpr void for_each_with_prefix(const std::string_view prefix, Fn&& fn) const
     {
         const int32_t node = this->find_node_(prefix);
         if (node == trie_detail::trie_base_t::s_noNode)
             return;
         std::string buffer{ prefix };
-        this->foreach_terminal_below_(node, buffer, [&](const int32_t current, const std::string_view key) {
+        this->for_each_terminal_below_(node, buffer, [&](const int32_t current, const std::string_view key) {
             fn(key, static_cast<const T&>(m_values[current]));
         });
     }
@@ -825,7 +825,7 @@ public:
     constexpr std::vector<std::string> keys() const
     {
         std::vector<std::string> result;
-        foreach_with_prefix("", [&](const std::string_view key, const T&) {
+        for_each_with_prefix("", [&](const std::string_view key, const T&) {
             result.emplace_back(key);
         });
         return result;
@@ -833,7 +833,7 @@ public:
     constexpr std::vector<std::string> keys_with_prefix(const std::string_view prefix) const
     {
         std::vector<std::string> result;
-        foreach_with_prefix(prefix, [&](const std::string_view key, const T&) {
+        for_each_with_prefix(prefix, [&](const std::string_view key, const T&) {
             result.emplace_back(key);
         });
         return result;
@@ -867,7 +867,7 @@ private:
         if (this->m_keyCount != other.m_keyCount)
             return false;
         bool same = true;
-        foreach_with_prefix("", [&](const std::string_view key, const T& value) {
+        for_each_with_prefix("", [&](const std::string_view key, const T& value) {
             if (!same)
                 return;
             const int32_t node = other.find_node_(key);
@@ -972,13 +972,13 @@ public:
     constexpr void clear() { trie_detail::trie_base_t::clear(); }
 public:
     template <typename Fn>
-    constexpr void foreach_with_prefix(const std::string_view prefix, Fn&& fn) const
+    constexpr void for_each_with_prefix(const std::string_view prefix, Fn&& fn) const
     {
         const int32_t node = this->find_node_(prefix);
         if (node == trie_detail::trie_base_t::s_noNode)
             return;
         std::string buffer{ prefix };
-        this->foreach_terminal_below_(node, buffer, [&](const int32_t, const std::string_view key) {
+        this->for_each_terminal_below_(node, buffer, [&](const int32_t, const std::string_view key) {
             fn(key);
         });
     }
@@ -1000,7 +1000,7 @@ public:
     constexpr std::vector<std::string> keys() const
     {
         std::vector<std::string> result;
-        foreach_with_prefix("", [&](const std::string_view key) {
+        for_each_with_prefix("", [&](const std::string_view key) {
             result.emplace_back(key);
         });
         return result;
@@ -1008,7 +1008,7 @@ public:
     constexpr std::vector<std::string> keys_with_prefix(const std::string_view prefix) const
     {
         std::vector<std::string> result;
-        foreach_with_prefix(prefix, [&](const std::string_view key) {
+        for_each_with_prefix(prefix, [&](const std::string_view key) {
             result.emplace_back(key);
         });
         return result;
@@ -1026,7 +1026,7 @@ private:
         if (this->m_keyCount != other.m_keyCount)
             return false;
         bool same = true;
-        foreach_with_prefix("", [&](const std::string_view key) {
+        for_each_with_prefix("", [&](const std::string_view key) {
             if (!same)
                 return;
             if (!other.search(key))
