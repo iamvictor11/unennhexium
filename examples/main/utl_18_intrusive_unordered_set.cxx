@@ -7,7 +7,7 @@
 //   1. insert 去重 / multiset 允许重复 / size（栈上元素，free 状态可观察）
 //   2. find / contains / count / equal_range
 //   3. rehash 触发后元素地址不变、迭代仍能遍历全部
-//   4. erase(iterator) / erase(key) / clear 后元素复用
+//   4. erase(iterator) / erase(key) / clear 后元素复用（含桶尾节点与跨容器复用）
 //   5. bucket_count / load_factor / max_load_factor
 //   6. 无拷贝/移动（static_assert）与契约
 //   7. 双 hook 多重归属：同一元素同时进 unordered_set 与 intrusive_list
@@ -442,7 +442,7 @@ void test_rehash()
 
 void test_erase_and_reuse()
 {
-    section("4. erase(iterator) / erase(key) / clear 后元素复用");
+    section("4. erase(iterator) / erase(key) / clear 后元素复用（含桶尾节点与跨容器）");
     item a{ 1 };
     item b{ 2 };
     item c{ 3 };
@@ -510,6 +510,41 @@ void test_erase_and_reuse()
         "clear 后三个元素都可复用",
         q1_reused.second && q2_reused.second && q3_reused.second &&
         cleared.size() == 3 && cleared.contains(1) && cleared.contains(2) && cleared.contains(3)
+    );
+
+    item tail{ 1 };
+    item head{ 17 };
+    item_set bucketed;
+    bucketed.insert(tail);
+    bucketed.insert(head);
+    check_bool(
+        "两键同桶且后插者为桶头（另一节点为桶尾）",
+        bucketed.bucket(1) == bucketed.bucket(17) &&
+        std::addressof(*bucketed.begin()) == &head
+    );
+    const bool tail_erased = bucketed.erase(1) == 1;
+    const auto tail_again = bucketed.insert(tail);
+    check_bool(
+        "桶尾节点摘链后可重新 insert，size / contains 正确",
+        tail_erased && tail_again.second && bucketed.size() == 2 &&
+        bucketed.contains(1) && bucketed.contains(17)
+    );
+
+    item traveler{ 5 };
+    item_set owner;
+    item_set adopter;
+    owner.insert(traveler);
+    owner.erase(owner.find(5));
+    const auto adopted = adopter.insert(traveler);
+    check_bool(
+        "同一节点 erase 后可插入另一个容器",
+        adopted.second && adopter.size() == 1 && adopter.contains(5) && owner.empty()
+    );
+    adopter.clear();
+    const auto returned = owner.insert(traveler);
+    check_bool(
+        "clear 后同一节点可再插回原容器",
+        returned.second && owner.size() == 1 && owner.contains(5)
     );
 
     item mm1{ 1 };
@@ -659,6 +694,10 @@ int main()
     printf(
         "  sizeof(intrusive_unordered_set<item>) = %zu, sizeof(item) = %zu\n",
         sizeof(item_set), sizeof(item)
+    );
+    printf(
+        "  sizeof(intrusive_unordered_set_node_t) = %zu, sizeof(void*) = %zu（linked 标志多 1 字节，按对齐填充）\n",
+        sizeof(utl::intrusive_unordered_set_node_t), sizeof(void*)
     );
 
     test_insert();

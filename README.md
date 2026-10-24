@@ -55,7 +55,7 @@ The undefined behavior below is triggered only when the caller violates a precon
 - **`merge`** requires both lists sorted → UB.
 - **Positional arguments** (`pos`, `first` / `last`, the `it` of `splice` / `splice_after`) must belong to the stated container → UB.
 - **`intrusive_map`'s `KeyOfValue` policy**: `key_type` is supplied by the policy or deduced from its call operator.
-- **`intrusive_unordered_*`**: the bucket array is dynamic; inserting past `bucket_count() * max_load_factor()` doubles it and rehashes.
+- **`intrusive_unordered_*`**: the bucket array is dynamic; inserting past `bucket_count() * max_load_factor()` doubles it and rehashes. The hook also records whether the node is linked: `insert` requires a not-linked node (duplicate insertion is contract UB, caught by a debug assert).
 - **Rehash relinks only**: element addresses stay stable, iterators are invalidated (`rehash` / `reserve` too); allocation failure throws `bad_alloc`.
 - **`rehash` asserts** a sufficient bucket count and, for unique forms, no duplicate key.
 - `intrusive_unordered_*` are views: they hold only the bucket array, counts, hash, equality and load factor.

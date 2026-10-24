@@ -55,7 +55,7 @@
 - **`merge`** 要求两侧已排序 → UB。
 - **位置参数**（`pos`、`first` / `last`、`splice` / `splice_after` 的 `it`）必须属于所声明的容器 → UB。
 - **`intrusive_map` 的 `KeyOfValue` 策略**：`key_type` 由策略提供或从其调用运算符推导。
-- **`intrusive_unordered_*`**：桶数组动态；插入超过 `bucket_count() * max_load_factor()` 即倍增并 rehash。
+- **`intrusive_unordered_*`**：桶数组动态；插入超过 `bucket_count() * max_load_factor()` 即倍增并 rehash。hook 额外记录「是否已挂链」：`insert` 要求节点未挂链（重复插入是契约性 UB，debug 下断言可捕获）。
 - **rehash 只重接**：元素地址不变、迭代器失效（`rehash` / `reserve` 同样）；分配失败抛 `bad_alloc`。
 - **`rehash` 断言**桶数足够，unique 形态还断言不引入重复键。
 - `intrusive_unordered_*` 是视图：只保存桶数组、计数、哈希、相等谓词与负载因子。

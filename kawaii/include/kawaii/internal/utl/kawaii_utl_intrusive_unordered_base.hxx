@@ -26,6 +26,7 @@ public:
     constexpr intrusive_unordered_set_node_t() noexcept = default;
 private:
     intrusive_unordered_set_node_t* m_intrusiveUnorderedSetNext{ nullptr };
+    bool m_intrusiveUnorderedSetLinked{ false };
     template <typename> friend struct intrusive_unordered_set_node_policy;
 };
 
@@ -38,6 +39,7 @@ public:
     constexpr intrusive_unordered_map_node_t() noexcept = default;
 private:
     intrusive_unordered_map_node_t* m_intrusiveUnorderedMapNext{ nullptr };
+    bool m_intrusiveUnorderedMapLinked{ false };
     template <typename> friend struct intrusive_unordered_map_node_policy;
 };
 
@@ -56,6 +58,14 @@ struct intrusive_unordered_set_node_policy
     {
         node->m_intrusiveUnorderedSetNext = value;
     }
+    static constexpr bool linked(const node_type* node) noexcept
+    {
+        return node->m_intrusiveUnorderedSetLinked;
+    }
+    static constexpr void set_linked(node_type* node, const bool value) noexcept
+    {
+        node->m_intrusiveUnorderedSetLinked = value;
+    }
 };
 
 // MARK: intrusive_unordered_map_node_policy
@@ -70,6 +80,14 @@ struct intrusive_unordered_map_node_policy
     static constexpr void set_next(node_type* node, node_type* value) noexcept
     {
         node->m_intrusiveUnorderedMapNext = value;
+    }
+    static constexpr bool linked(const node_type* node) noexcept
+    {
+        return node->m_intrusiveUnorderedMapLinked;
+    }
+    static constexpr void set_linked(node_type* node, const bool value) noexcept
+    {
+        node->m_intrusiveUnorderedMapLinked = value;
     }
 };
 
@@ -274,6 +292,7 @@ public:
             {
                 node_type* next = policy_type::next(node);
                 policy_type::set_next(node, nullptr);
+                policy_type::set_linked(node, false);
                 node = next;
             }
         }
@@ -298,6 +317,7 @@ public:
         else
             policy_type::set_next(previous, next);
         policy_type::set_next(node, nullptr);
+        policy_type::set_linked(node, false);
         --m_size;
         if (next != nullptr)
             return iterator{ next, this, index };
@@ -516,6 +536,7 @@ protected:
             && "intrusive_unordered_t::insert: element is already linked"
         );
         policy_type::set_next(node, m_buckets[target]);
+        policy_type::set_linked(node, true);
         m_buckets[target] = node;
         ++m_size;
         return { iterator{ node, this, target }, true };
@@ -554,6 +575,7 @@ protected:
             policy_type::set_next(previous, node);
         else
             m_buckets[target] = node;
+        policy_type::set_linked(node, true);
         ++m_size;
         return iterator{ node, this, target };
     }
@@ -596,7 +618,9 @@ protected:
     }
     static constexpr bool is_free_(node_type* node) noexcept
     {
-        return node != nullptr && policy_type::next(node) == nullptr;
+        return node != nullptr &&
+            policy_type::next(node) == nullptr &&
+            !policy_type::linked(node);
     }
     static constexpr node_type* node_of_(reference value) noexcept
     {

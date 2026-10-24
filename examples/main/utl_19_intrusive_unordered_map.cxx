@@ -8,7 +8,7 @@
 //   2. find / contains / count / equal_range（遍历全部值）
 //   3. 迭代与元素成员访问
 //   4. rehash 触发后元素地址不变、迭代仍能遍历全部
-//   5. erase(iterator) / erase(key) / clear 后元素复用
+//   5. erase(iterator) / erase(key) / clear 后元素复用（含桶尾节点与跨容器复用）
 //   6. 桶信息
 //   7. 比较、swap 与无拷贝/移动契约
 //   8. 双 hook 多重归属：同一元素同时进 unordered_map 与 intrusive_list
@@ -520,7 +520,7 @@ void test_rehash()
 
 void test_erase_and_reuse()
 {
-    section("5. erase(iterator) / erase(key) / clear 后元素复用");
+    section("5. erase(iterator) / erase(key) / clear 后元素复用（含桶尾节点与跨容器）");
     entry a{ 1, 10 };
     entry b{ 2, 20 };
     entry c{ 3, 30 };
@@ -586,6 +586,42 @@ void test_erase_and_reuse()
         "clear 后三个元素都可复用",
         q1_reused.second && q2_reused.second && q3_reused.second &&
         cleared.size() == 3 && cleared.contains(1) && cleared.contains(2) && cleared.contains(3)
+    );
+
+    entry tail{ 1, 10 };
+    entry head{ 17, 170 };
+    entry_map bucketed;
+    bucketed.insert(tail);
+    bucketed.insert(head);
+    check_bool(
+        "两键同桶且后插者为桶头（另一节点为桶尾）",
+        bucketed.bucket(1) == bucketed.bucket(17) &&
+        std::addressof(*bucketed.begin()) == &head
+    );
+    const bool tail_erased = bucketed.erase(1) == 1;
+    const auto tail_again = bucketed.insert(tail);
+    check_bool(
+        "桶尾节点摘链后可重新 insert，size / contains 正确",
+        tail_erased && tail_again.second && bucketed.size() == 2 &&
+        bucketed.contains(1) && bucketed.contains(17) &&
+        bucketed.find(1)->value == 10
+    );
+
+    entry traveler{ 5, 50 };
+    entry_map owner;
+    entry_map adopter;
+    owner.insert(traveler);
+    owner.erase(owner.find(5));
+    const auto adopted = adopter.insert(traveler);
+    check_bool(
+        "同一节点 erase 后可插入另一个容器",
+        adopted.second && adopter.size() == 1 && adopter.contains(5) && owner.empty()
+    );
+    adopter.clear();
+    const auto returned = owner.insert(traveler);
+    check_bool(
+        "clear 后同一节点可再插回原容器",
+        returned.second && owner.size() == 1 && owner.contains(5)
     );
 
     entry mm1{ 1, 10 };
@@ -755,6 +791,10 @@ int main()
     printf(
         "  sizeof(intrusive_unordered_map<entry, key_of_entry>) = %zu, sizeof(entry) = %zu\n",
         sizeof(entry_map), sizeof(entry)
+    );
+    printf(
+        "  sizeof(intrusive_unordered_map_node_t) = %zu, sizeof(void*) = %zu（linked 标志多 1 字节，按对齐填充）\n",
+        sizeof(utl::intrusive_unordered_map_node_t), sizeof(void*)
     );
 
     test_insert();
