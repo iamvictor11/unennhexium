@@ -105,8 +105,17 @@
 #ifndef kawaii_utl_fixed_vector
 #define kawaii_utl_fixed_vector "kawaii/internal/utl/kawaii_utl_fixed_vector.hxx"
 #endif
+#ifndef kawaii_utl_hierarchy
+#define kawaii_utl_hierarchy "kawaii/internal/utl/kawaii_utl_hierarchy.hxx"
+#endif
+#ifndef kawaii__internal_utl_hierarchy_base
+#define kawaii__internal_utl_hierarchy_base "kawaii/internal/utl/kawaii__internal_utl_hierarchy_base.hxx"
+#endif
 #ifndef kawaii_utl_intrusive_forward_list
 #define kawaii_utl_intrusive_forward_list "kawaii/internal/utl/kawaii_utl_intrusive_forward_list.hxx"
+#endif
+#ifndef kawaii_utl_intrusive_hierarchy
+#define kawaii_utl_intrusive_hierarchy "kawaii/internal/utl/kawaii_utl_intrusive_hierarchy.hxx"
 #endif
 #ifndef kawaii_utl_intrusive_list
 #define kawaii_utl_intrusive_list "kawaii/internal/utl/kawaii_utl_intrusive_list.hxx"
@@ -192,7 +201,10 @@
 #include kawaii_utl_fixed_unordered_multiset
 #include kawaii_utl_fixed_unordered_set
 #include kawaii_utl_fixed_vector
+#include kawaii_utl_hierarchy
+#include kawaii__internal_utl_hierarchy_base
 #include kawaii_utl_intrusive_forward_list
+#include kawaii_utl_intrusive_hierarchy
 #include kawaii_utl_intrusive_list
 #include kawaii_utl_intrusive_map
 #include kawaii_utl_intrusive_multimap
