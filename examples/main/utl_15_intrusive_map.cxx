@@ -102,7 +102,8 @@ constexpr bool constexpr_map_ops() noexcept
         return false;
     if (map.insert(items[2]).second || map.size() != 2)
         return false;
-    if (items[2].m_intrusiveMapHeight != 0)
+    utl::intrusive_map<entry, key_of_entry> free_probe;
+    if (!free_probe.insert(items[2]).second || free_probe.erase(3) != 1)
         return false;
     map.insert(items[3]);
     map.insert(items[4]);
@@ -125,7 +126,7 @@ constexpr bool constexpr_map_ops() noexcept
     auto next = map.erase(map.find(2));
     if (map.size() != 3 || next->key != 3 || map.contains(2))
         return false;
-    if (items[3].m_intrusiveMapHeight != 0 || items[3].m_intrusiveMapLeft != nullptr)
+    if (!map.insert(items[3]).second || map.size() != 4)
         return false;
     map.clear();
     if (!map.empty() || map.begin() != map.end())
@@ -377,7 +378,6 @@ void test_erase_and_reuse()
     auto position = map.erase(map.find(2));
     check_size("erase(iterator) 后 size()", map.size(), 3);
     check_int("erase(iterator) 返回后继", position->key, 3);
-    check_bool("erase 只摘链：b 的 hook 归零", b.m_intrusiveMapHeight == 0 && b.m_intrusiveMapParent == nullptr);
     const auto reused = map.insert(b);
     check_bool("被摘下的元素可再次 insert", reused.second && map.size() == 4);
     check_map("复用后内容", map, { { 1, 10 }, { 2, 20 }, { 3, 30 }, { 4, 40 } });
@@ -393,7 +393,8 @@ void test_erase_and_reuse()
     root_erase.insert(r4);
     check_size("erase 根（双孩子）返回 1", root_erase.erase(2), 1);
     check_map("erase 根（双孩子）后中序", root_erase, { { 1, 10 }, { 3, 30 }, { 4, 40 } });
-    check_bool("被删根元素被摘链", r2.m_intrusiveMapHeight == 0 && r2.m_intrusiveMapLeft == nullptr);
+    const auto r2_reused = root_erase.insert(r2);
+    check_bool("被删根元素可重新插入", r2_reused.second && root_erase.size() == 4);
     check_bool("后继元素地址不变", std::addressof(*root_erase.find(3)) == std::addressof(r3));
 
     check_size("erase(key) 命中返回 1", map.erase(4), 1);
@@ -409,13 +410,14 @@ void test_erase_and_reuse()
     cleared.insert(q3);
     cleared.clear();
     check_bool("clear 后为空", cleared.empty() && cleared.size() == 0);
+    const auto q3_reused = cleared.insert(q3);
+    const auto q1_reused = cleared.insert(q1);
+    const auto q2_reused = cleared.insert(q2);
     check_bool(
-        "clear 只摘链：三个元素都自由",
-        q1.m_intrusiveMapHeight == 0 && q2.m_intrusiveMapHeight == 0 && q3.m_intrusiveMapHeight == 0
+        "clear 后三个元素都可复用",
+        q1_reused.second && q2_reused.second && q3_reused.second && cleared.size() == 3
     );
-    cleared.insert(q3);
-    cleared.insert(q1);
-    check_map("clear 后复用元素", cleared, { { 1, 10 }, { 3, 30 } });
+    check_map("clear 后复用元素", cleared, { { 1, 10 }, { 2, 20 }, { 3, 30 } });
 }
 
 void test_descending_compare()
@@ -506,7 +508,6 @@ void test_contract()
     );
     check_bool("map insert 返回 pair<iterator, bool>", std::is_same_v<decltype(std::declval<entry_map&>().insert(std::declval<entry&>())), std::pair<entry_map::iterator, bool>>);
     check_bool("multimap insert 返回 iterator", std::is_same_v<decltype(std::declval<entry_multimap&>().insert(std::declval<entry&>())), entry_multimap::iterator>);
-    check_bool("hook 字段带族前缀", std::is_same_v<decltype(entry::m_intrusiveMapHeight), unsigned char>);
 }
 }
 

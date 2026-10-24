@@ -253,7 +253,12 @@ void test_insert_erase_after()
     check_list("insert_after(pos, initializer_list)", list, { 6, 7, 2, 4, 5, 3, 1 });
     auto erased = list.erase_after(list.before_begin());
     check_int("erase_after(before_begin) 返回下一元素", erased->value, 7);
-    check_bool("erase_after 只摘链：f 归零", f.m_intrusiveForwardListNext == nullptr);
+    list.insert_after(list.before_begin(), f);
+    check_bool(
+        "erase_after 后 f 可重新插入",
+        list.size() == 7 && std::addressof(list.front()) == std::addressof(f)
+    );
+    list.erase_after(list.before_begin());
     check_list("erase_after(before_begin)", list, { 7, 2, 4, 5, 3, 1 });
     auto first = list.begin();
     auto last = first;
@@ -282,11 +287,20 @@ void test_front_ops()
     check_size("size()", list.size(), 3);
     list.pop_front();
     check_list("pop_front", list, { 2, 1 });
-    check_bool("pop_front 后 c 的 hook 归零", c.m_intrusiveForwardListNext == nullptr);
+    list.push_front(c);
+    check_bool(
+        "pop_front 后 c 可重新插入",
+        list.size() == 3 && std::addressof(list.front()) == std::addressof(c)
+    );
+    list.pop_front();
     check_bool("容器只存视图（front 地址即外部对象）", std::addressof(list.front()) == std::addressof(b));
     list.clear();
     check_bool("clear 后为空", list.empty() && list.size() == 0);
-    check_bool("clear 不销毁元素：b 可复用", b.m_intrusiveForwardListNext == nullptr);
+    list.push_front(b);
+    check_bool(
+        "clear 后 b 可复用",
+        list.size() == 1 && std::addressof(list.front()) == std::addressof(b)
+    );
 }
 
 void test_algorithms()
@@ -308,7 +322,12 @@ void test_algorithms()
     check_list("reverse 两次还原", list, { 1, 2, 3, 4 });
     list.remove(b);
     check_list("remove(b) 按地址摘除", list, { 1, 3, 4 });
-    check_bool("remove 后 b 自由", b.m_intrusiveForwardListNext == nullptr);
+    list.push_front(b);
+    check_bool(
+        "remove 后 b 可重新插入",
+        list.size() == 4 && std::addressof(list.front()) == std::addressof(b)
+    );
+    list.remove(b);
     list.remove_if([](const widget& value) { return value.value % 2 != 0; });
     check_list("remove_if(odd)", list, { 4 });
 
@@ -411,7 +430,10 @@ void test_splice_merge()
     check_list("merge(other) 跨容器", odds, { 1, 2, 3, 5, 7, 9 });
     check_bool("merge 后 other 为空", evens.empty() && evens.size() == 0);
     check_size("merge 后 size()", odds.size(), 6);
-    check_bool("merge 复用原节点（9 仍在链上）", m3.m_intrusiveForwardListNext == nullptr);
+    const widget* merged_last = nullptr;
+    for (const widget& value : odds)
+        merged_last = std::addressof(value);
+    check_bool("merge 复用原节点（9 仍在链上）", merged_last == std::addressof(m3));
 
     widget g1{ 9 };
     widget g2{ 4 };
@@ -471,7 +493,10 @@ void test_swap()
     check_list("swap 后 lhs", lhs, { 3, 4 });
     check_list("swap 后 rhs", rhs, { 1, 2 });
     check_size("swap 后 size", rhs.size(), 2);
-    check_bool("swap 后元素 hook 仍相连", a.m_intrusiveForwardListNext != nullptr);
+    check_bool(
+        "swap 后元素仍归各自容器",
+        std::addressof(rhs.front()) == std::addressof(a) && std::addressof(lhs.front()) == std::addressof(c)
+    );
     using std::swap;
     swap(lhs, rhs);
     check_list("ADL swap 还原 lhs", lhs, { 1, 2 });
@@ -514,7 +539,11 @@ void test_custom_hook()
         "清一个容器不影响另一个",
         by_tag.size() == 1 && std::addressof(by_tag.front()) == std::addressof(two)
     );
-    check_bool("clear 后 value hook 归零", static_cast<value_hook&>(one).m_intrusiveForwardListNext == nullptr);
+    by_value.push_front(one);
+    check_bool(
+        "clear 后 value hook 可复用",
+        by_value.size() == 1 && std::addressof(by_value.front()) == std::addressof(one)
+    );
 }
 
 void test_constexpr_cases()

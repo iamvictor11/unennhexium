@@ -15,6 +15,11 @@
 
 namespace kawaii_internal::utl
 {
+class intrusive_forward_list_node_t;
+
+template <typename T, typename Node = intrusive_forward_list_node_t>
+class intrusive_forward_list_t;
+
 // MARK: detail
 namespace intrusive_forward_list_detail
 {
@@ -70,11 +75,15 @@ constexpr bool operator==(
 class intrusive_forward_list_node_t
 {
 public:
+    constexpr intrusive_forward_list_node_t() noexcept = default;
+private:
     intrusive_forward_list_node_t* m_intrusiveForwardListNext{ nullptr };
+    template <typename, typename, bool> friend class intrusive_forward_list_detail::iterator_t;
+    template <typename, typename> friend class intrusive_forward_list_t;
 };
 
 // MARK: intrusive_forward_list_t
-template <typename T, typename Node = intrusive_forward_list_node_t>
+template <typename T, typename Node>
 class intrusive_forward_list_t final
 {
     static_assert(std::derived_from<T, Node>, "intrusive_forward_list_t: T must publicly derive from Node");

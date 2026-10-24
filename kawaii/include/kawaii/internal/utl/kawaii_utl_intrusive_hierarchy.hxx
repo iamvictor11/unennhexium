@@ -12,15 +12,30 @@
 
 namespace kawaii_internal::utl
 {
+class intrusive_hierarchy_node_t;
+
+namespace intrusive_hierarchy_detail
+{
+template <typename T, typename Node>
+struct node_policy_t;
+}
+
+template <typename T, typename Node = intrusive_hierarchy_node_t>
+class intrusive_hierarchy_t;
+
 // MARK: intrusive_hierarchy_node_t
 class intrusive_hierarchy_node_t
 {
 public:
+    constexpr intrusive_hierarchy_node_t() noexcept = default;
+private:
     intrusive_hierarchy_node_t* m_intrusiveHierarchyParent{ nullptr };
     intrusive_hierarchy_node_t* m_intrusiveHierarchyFirstChild{ nullptr };
     intrusive_hierarchy_node_t* m_intrusiveHierarchyLastChild{ nullptr };
     intrusive_hierarchy_node_t* m_intrusiveHierarchyPrevSibling{ nullptr };
     intrusive_hierarchy_node_t* m_intrusiveHierarchyNextSibling{ nullptr };
+    template <typename, typename> friend struct intrusive_hierarchy_detail::node_policy_t;
+    template <typename, typename> friend class intrusive_hierarchy_t;
 };
 
 // MARK: intrusive_hierarchy_detail
@@ -77,7 +92,7 @@ struct node_policy_t
 }
 
 // MARK: intrusive_hierarchy_t
-template <typename T, typename Node = intrusive_hierarchy_node_t>
+template <typename T, typename Node>
 class intrusive_hierarchy_t final : public hierarchy_detail::hierarchy_base_t<
     Node,
     intrusive_hierarchy_detail::node_policy_t<T, Node>

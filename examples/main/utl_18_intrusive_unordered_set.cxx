@@ -107,7 +107,8 @@ constexpr bool constexpr_set_ops() noexcept
         return false;
     if (set.insert(items[3]).second || set.size() != 3)
         return false;
-    if (items[3].m_intrusiveUnorderedSetNext != nullptr)
+    utl::intrusive_unordered_set<item, constexpr_hash> free_probe;
+    if (!free_probe.insert(items[3]).second)
         return false;
     if (set.count(10) != 1 || set.count(99) != 0)
         return false;
@@ -128,8 +129,6 @@ constexpr bool constexpr_set_ops() noexcept
     if (set.size() != 2 || set.contains(20))
         return false;
     (void)next;
-    if (items[2].m_intrusiveUnorderedSetNext != nullptr)
-        return false;
     set.clear();
     if (!set.empty() || set.begin() != set.end())
         return false;
@@ -337,7 +336,8 @@ void test_insert()
     check_values("set 内容", set, { 1, 2, 3 });
     const auto rejected = set.insert(duplicate);
     check_bool("set 重复键返回 (existing, false)", !rejected.second && rejected.first->value == 3);
-    check_bool("被拒绝的元素仍是 free", duplicate.m_intrusiveUnorderedSetNext == nullptr);
+    item_set free_probe;
+    check_bool("被拒绝的元素仍是 free", free_probe.insert(duplicate).second);
     check_size("set 重复 insert 不增长", set.size(), 3);
 
     item d{ 2 };
@@ -457,7 +457,6 @@ void test_erase_and_reuse()
     auto position = set.erase(set.find(3));
     check_size("erase(iterator) 后 size()", set.size(), 4);
     check_bool("erase(iterator) 返回后继", position == set.end() || set.contains(position->value));
-    check_bool("erase 只摘链：c 的 hook 归零", c.m_intrusiveUnorderedSetNext == nullptr);
     const auto reused = set.insert(c);
     check_bool("被摘下的元素可再次 insert", reused.second && set.size() == 5);
     check_bool("复用后地址不变", std::addressof(*set.find(3)) == &c);
@@ -488,10 +487,11 @@ void test_erase_and_reuse()
         "区间 erase 后不再包含被删键",
         !ranged.contains(erased[0]) && !ranged.contains(erased[1])
     );
+    const auto r0 = ranged.insert(*lookup[erased[0]]);
+    const auto r1 = ranged.insert(*lookup[erased[1]]);
     check_bool(
-        "区间 erase 后 hook 归零",
-        lookup[erased[0]]->m_intrusiveUnorderedSetNext == nullptr &&
-        lookup[erased[1]]->m_intrusiveUnorderedSetNext == nullptr
+        "区间 erase 后被删元素可重新插入",
+        r0.second && r1.second && ranged.size() == 4
     );
 
     item q1{ 1 };
@@ -503,15 +503,14 @@ void test_erase_and_reuse()
     cleared.insert(q3);
     cleared.clear();
     check_bool("clear 后为空", cleared.empty() && cleared.size() == 0);
+    const auto q3_reused = cleared.insert(q3);
+    const auto q1_reused = cleared.insert(q1);
+    const auto q2_reused = cleared.insert(q2);
     check_bool(
-        "clear 只摘链：三个元素都自由",
-        q1.m_intrusiveUnorderedSetNext == nullptr &&
-        q2.m_intrusiveUnorderedSetNext == nullptr &&
-        q3.m_intrusiveUnorderedSetNext == nullptr
+        "clear 后三个元素都可复用",
+        q1_reused.second && q2_reused.second && q3_reused.second &&
+        cleared.size() == 3 && cleared.contains(1) && cleared.contains(2) && cleared.contains(3)
     );
-    cleared.insert(q3);
-    cleared.insert(q1);
-    check_bool("clear 后可复用元素", cleared.size() == 2 && cleared.contains(1) && cleared.contains(3));
 
     item mm1{ 1 };
     item mm2{ 2 };
@@ -621,20 +620,22 @@ void test_dual_hook()
     check_bool(
         "y 同时挂在 set 与 list",
         by_value.contains(dual_item{ 2 }) &&
-        std::addressof(by_tag.front()) == &y &&
-        static_cast<list_hook&>(y).m_intrusiveListNext != nullptr
+        std::addressof(by_tag.front()) == &y
     );
     by_value.clear();
     check_bool("清一个容器不影响另一个", by_tag.size() == 1 && std::addressof(by_tag.front()) == std::addressof(y));
-    check_bool("清 set 后 y 的 unordered hook 归零", y.m_intrusiveUnorderedSetNext == nullptr);
+    check_bool("清 set 后 y 可重新插入", by_value.insert(y).second);
     check_bool(
         "y 的 list hook 仍成链",
-        static_cast<list_hook&>(y).m_intrusiveListPrev != nullptr &&
-        static_cast<list_hook&>(y).m_intrusiveListNext != nullptr
+        std::distance(by_tag.begin(), by_tag.end()) == 1
     );
     check_bool("清 set 后 list 仍可遍历", by_tag.begin()->value == 2);
     by_tag.clear();
-    check_bool("清 list 后 y 的 list hook 归零", static_cast<list_hook&>(y).m_intrusiveListNext == nullptr);
+    by_tag.push_back(y);
+    check_bool(
+        "清 list 后 y 的 list hook 可复用",
+        by_tag.size() == 1 && std::addressof(by_tag.front()) == &y
+    );
 }
 
 void test_constexpr_cases()

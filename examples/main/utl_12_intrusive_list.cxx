@@ -235,10 +235,12 @@ void test_push_pop()
     check_size("size()", list.size(), 3);
     list.pop_front();
     check_list("pop_front", list, { 1, 3 });
+    list.push_back(b);
     check_bool(
-        "pop_front 后 b 的 hook 指针归零",
-        b.m_intrusiveListPrev == nullptr && b.m_intrusiveListNext == nullptr
+        "pop_front 后 b 可重新插入",
+        list.size() == 3 && std::addressof(list.back()) == std::addressof(b)
     );
+    list.pop_back();
     list.pop_back();
     check_list("pop_back", list, { 1 });
     check_size("pop_back 后 size()", list.size(), 1);
@@ -270,10 +272,12 @@ void test_insert_erase_clear()
     check_list("insert(pos, value)", list, { 1, 2, 4 });
     auto next = list.erase(inserted);
     check_int("erase(pos) 返回下一元素", next->value, 4);
+    list.push_back(b);
     check_bool(
-        "erase 只摘链：b 的 hook 指针归零",
-        b.m_intrusiveListPrev == nullptr && b.m_intrusiveListNext == nullptr
+        "erase 后 b 可重新插入",
+        list.size() == 3 && std::addressof(list.back()) == std::addressof(b)
     );
+    list.pop_back();
     list.push_back(c);
     list.push_back(e);
     check_list("push_back c / e", list, { 1, 4, 3, 5 });
@@ -285,19 +289,16 @@ void test_insert_erase_clear()
     auto after = list.erase(first, last);
     check_int("erase(first, last) 返回 last", after->value, 5);
     check_list("erase(first, last)", list, { 1, 5 });
-    check_bool(
-        "区间 erase 只摘链：c / d 归零",
-        c.m_intrusiveListNext == nullptr && d.m_intrusiveListNext == nullptr
-    );
+    list.push_back(c);
+    list.push_back(d);
+    check_list("区间 erase 后 c / d 可重新插入", list, { 1, 5, 3, 4 });
+    list.pop_back();
+    list.pop_back();
     list.clear();
     check_bool("clear 后为空", list.empty() && list.size() == 0);
-    check_bool(
-        "clear 不销毁元素：a / e 仍可复用",
-        a.m_intrusiveListNext == nullptr && e.m_intrusiveListNext == nullptr
-    );
-    list.push_back(b);
-    list.push_back(c);
-    check_list("clear 后复用被摘下的元素", list, { 2, 3 });
+    list.push_back(a);
+    list.push_back(e);
+    check_list("clear 后复用被摘下的元素", list, { 1, 5 });
 }
 
 void test_algorithms()
@@ -318,7 +319,12 @@ void test_algorithms()
     check_list("reverse 两次还原", list, { 1, 2, 3, 4 });
     list.remove(c);
     check_list("remove(c) 按地址摘除", list, { 1, 2, 4 });
-    check_bool("remove 后 c 自由", c.m_intrusiveListPrev == nullptr && c.m_intrusiveListNext == nullptr);
+    list.push_back(c);
+    check_bool(
+        "remove 后 c 可重新插入",
+        list.size() == 4 && std::addressof(list.back()) == std::addressof(c)
+    );
+    list.remove(c);
     list.remove_if([](const widget& value) { return value.value % 2 != 0; });
     check_list("remove_if(odd)", list, { 2, 4 });
 
@@ -493,8 +499,8 @@ void test_swap()
     check_list("swap 后 rhs", rhs, { 1, 2 });
     check_size("swap 后 size", lhs.size(), 2);
     check_bool(
-        "swap 后元素 hook 仍成环",
-        a.m_intrusiveListPrev != nullptr && a.m_intrusiveListNext != nullptr
+        "swap 后元素仍归各自容器",
+        std::addressof(lhs.front()) == std::addressof(c) && std::addressof(rhs.front()) == std::addressof(a)
     );
     using std::swap;
     swap(lhs, rhs);
@@ -527,18 +533,26 @@ void test_custom_hook()
     by_value.push_back(two);
     by_tag.push_back(two);
     check_size("两个容器各自持有元素", by_value.size() + by_tag.size(), 3);
-    check_bool("one 只进 value 容器", static_cast<value_hook&>(one).m_intrusiveListNext != nullptr);
+    check_bool(
+        "one 只进 value 容器",
+        by_value.size() == 2 && std::addressof(by_value.front()) == std::addressof(one) &&
+        std::addressof(by_value.back()) == std::addressof(two)
+    );
     check_bool(
         "two 同时挂在两个容器",
-        static_cast<value_hook&>(two).m_intrusiveListNext != nullptr &&
-        static_cast<tag_hook&>(two).m_intrusiveListNext != nullptr
+        std::addressof(by_value.back()) == std::addressof(two) &&
+        std::addressof(by_tag.front()) == std::addressof(two)
     );
     by_value.clear();
     check_bool(
         "清一个容器不影响另一个",
         by_tag.size() == 1 && std::addressof(by_tag.front()) == std::addressof(two)
     );
-    check_bool("clear 后 value hook 归零", static_cast<value_hook&>(two).m_intrusiveListNext == nullptr);
+    by_value.push_back(two);
+    check_bool(
+        "clear 后 value hook 可复用",
+        by_value.size() == 1 && std::addressof(by_value.front()) == std::addressof(two)
+    );
 }
 
 void test_constexpr_cases()

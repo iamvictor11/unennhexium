@@ -51,8 +51,10 @@ template <typename Tree>
 std::vector<int> root_values(const Tree& forest)
 {
     std::vector<int> result;
-    for (const auto* root = forest.first_root(); root != nullptr; root = root->m_intrusiveHierarchyNextSibling)
-        result.push_back(as_widget(*root).value);
+    forest.for_each_preorder([&](const auto& node) {
+        if (forest.is_root(std::addressof(node)))
+            result.push_back(as_widget(node).value);
+    });
     return result;
 }
 
@@ -121,7 +123,9 @@ constexpr bool constexpr_intrusive_ops()
         return false;
     if (forest.erase(lifted) != 1 || forest.size() != 4)
         return false;
-    if (lifted.m_intrusiveHierarchyParent != nullptr || lifted.m_intrusiveHierarchyNextSibling != nullptr)
+    utl::intrusive_hierarchy<widget> free_probe;
+    free_probe.push_back(lifted);
+    if (!free_probe.is_root(&lifted) || !free_probe.contains(&lifted))
         return false;
     int sum = 0;
     forest.for_each_breadth_first([&](auto& node) { sum += static_cast<widget&>(node).value; });
@@ -210,7 +214,10 @@ void test_forest_and_insertion_order()
     forest.push_back(&w2, w21);
     check_size("size() 节点总数", forest.size(), 5);
     check_bool("empty() 为 false", !forest.empty());
-    check_bool("无唯一根：两个根", forest.first_root() == &w1 && w1.m_intrusiveHierarchyNextSibling == &w2);
+    check_bool(
+        "无唯一根：两个根",
+        forest.first_root() == &w1 && root_values(forest) == std::vector<int>{ 1, 2 }
+    );
     check_order("根链顺序 = 插入顺序", root_values(forest), { 1, 2 });
     check_order("w1 子节点顺序 = 插入顺序", child_values(forest, &w1), { 11, 12 });
     check_order("w2 子节点顺序", child_values(forest, &w2), { 21 });
@@ -263,9 +270,6 @@ void test_push_insert_extract_erase()
 
     check_size("erase 返回摘链的节点数", forest.erase(c12), 2);
     check_size("erase 后 size() 减少", forest.size(), 7);
-    check_bool("erase 只摘链：c12 的 hook 归零", c12.m_intrusiveHierarchyParent == nullptr &&
-        c12.m_intrusiveHierarchyFirstChild == nullptr &&
-        c12.m_intrusiveHierarchyNextSibling == nullptr);
     check_bool("erase 不销毁元素：g121 的值仍可读", g121.value == 121);
     check_bool("erase 后整棵子树不再属于森林", !forest.contains(&g121));
 
@@ -388,8 +392,10 @@ void test_swap_compare()
     check_size("swap 后 rhs.size()", rhs.size(), 1);
     check_order("swap 后 lhs 根链", root_values(lhs), { 2, 3 });
     check_order("swap 后 rhs 根链", root_values(rhs), { 1 });
-    check_bool("swap 后元素 hook 仍成链", w1.m_intrusiveHierarchyNextSibling == nullptr &&
-        w2.m_intrusiveHierarchyNextSibling == &w3);
+    check_bool(
+        "swap 后元素仍归各自容器",
+        lhs.first_root() == &w2 && rhs.first_root() == &w1
+    );
     using std::swap;
     swap(lhs, rhs);
     check_order("ADL swap 还原", root_values(lhs), { 1 });
@@ -467,8 +473,7 @@ void test_promote_children()
     auto* parent = forest.erase_promote(&mid);
     check_bool(
         "erase_promote 中间节点：左兄弟 + 子序列 + 右兄弟",
-        parent == &root1 && mid.value == 20 &&
-        mid.m_intrusiveHierarchyParent == nullptr && mid.m_intrusiveHierarchyNextSibling == nullptr &&
+        parent == &root1 && mid.value == 20 && !forest.contains(&mid) &&
         forest.parent(&leaf2) == &root1 &&
         child_values(forest, &root1) == std::vector<int>{ 10, 201, 202, 203, 30 }
     );

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// utl_21_trie —— 检验 kawaii::utl::trie / trie<void> 的双数组字典树、前缀查询、值槽、自动 rebuild 与拷贝/移动
+// utl_21_trie —— 检验 kawaii::utl::trie / trie<void> 的双数组字典树、前缀查询、值槽、自动 rebuild、剪枝、compress 与拷贝/移动
 //
 //   1. insert / search / contains / empty / operator[] / size
 //   2. 前缀 with（有 / 无 / 前缀本身是键 / 前缀长于所有键）
@@ -17,10 +17,14 @@
 //  11. 拷贝 / 移动 / swap / == / != / <=>
 //  12. constexpr 用例（函数内构造 - 插入 - 查询 - 销毁）
 //  13. 契约：get 不存在的键为 assert + UB（仅说明，不执行）
+//  14. 剪枝（erase 回收空链）与 capacity / used / compress / shrink_to_fit
+//  15. 一次插入 1200 个键的耗时（std::chrono 粗校验）
 
 #include "kua.hxx"
 #include kawaii_etc_ansi
 #include kawaii_utl_trie
+#include <chrono>
+#include <cstddef>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -50,8 +54,13 @@ constexpr bool constexpr_trie_ops()
             return false;
         if (!trie.with("t") || trie.with("z") || !trie.with("thr") || !trie.with(""))
             return false;
+        const std::size_t usedBeforeErase = trie.used();
+        if (trie.capacity() < trie.used())
+            return false;
         trie.erase("two");
         if (trie.search("two") || trie.with("tw"))
+            return false;
+        if (trie.used() >= usedBeforeErase)
             return false;
     }
     {
@@ -616,7 +625,169 @@ void test_contracts()
         noexcept(std::declval<const utl::trie<void>&>().with("x")) &&
         noexcept(std::declval<const utl::trie<void>&>().size())
     );
-    printf("  说明：get / const operator[] 在键不存在时为 assert + UB；erase 只清终止位而不回收节点。\n");
+    printf("  说明：get / const operator[] 在键不存在时为 assert + UB；erase 清终止位后会回收空链，used() 随之下降。\n");
+}
+
+void test_prune_and_compress()
+{
+    section("14. 剪枝（erase 回收空链）与 capacity / used / compress / shrink_to_fit");
+    {
+        utl::trie<int> trie;
+        check_int("新容器 used() 只含根槽", trie.used(), 1);
+        check_bool("新容器 capacity() 不小于 used()", trie.capacity() >= trie.used());
+        const std::string keys[6]{
+            "alpha_branch_0", "alpha_branch_1", "alpha_branch_2",
+            "beta_branch_0", "beta_branch_1", "beta_branch_2"
+        };
+        for (int i = 0; i < 6; ++i)
+            trie.insert(keys[i], i + 1);
+        const std::size_t usedAfterInsert = trie.used();
+        check_bool("长键插入后 used() 大于根槽", usedAfterInsert > 1);
+        bool grew = false;
+        std::size_t previous = usedAfterInsert;
+        for (int i = 0; i < 6; ++i)
+        {
+            trie.erase(keys[i]);
+            if (trie.used() > previous)
+                grew = true;
+            previous = trie.used();
+        }
+        check_bool("逐个 erase 时 used() 不再增长", !grew);
+        check_int("删光后 used() 回落到根槽", trie.used(), 1);
+        check_bool("删光后 empty() 且 with(\"\") 为 false", trie.empty() && !trie.with(""));
+        for (int i = 0; i < 6; ++i)
+            trie.insert(keys[i], i + 1);
+        check_int("重新插入同一批键 used() 与首次一致", trie.used(), usedAfterInsert);
+        check_bool("重新插入后键值正确", trie.get(keys[5]) == 6 && trie.search(keys[0]));
+    }
+    {
+        utl::trie<int> churn;
+        const std::string prefix = "long_key_with_shared_prefix_";
+        bool stable = true;
+        for (int round = 0; round < 16; ++round)
+        {
+            const std::string key = prefix + std::to_string(round);
+            churn.insert(key, round);
+            if (churn.used() <= 1)
+                stable = false;
+            churn.erase(key);
+            if (churn.used() != 1)
+                stable = false;
+        }
+        check_bool("反复插删长键 used() 始终回落到根槽（不单调增长）", stable);
+        check_int("反复插删后 size() 为 0", churn.size(), 0);
+    }
+    {
+        utl::trie<int> sample;
+        for (int i = 0; i < 40; ++i)
+            sample.insert("sample_" + std::to_string(i), i);
+        const std::size_t sampleUsed = sample.used();
+        utl::trie<int> copy{ sample };
+        check_bool(
+            "拷贝后 used() 相同、capacity() 不小于源且内容相等",
+            copy.used() == sampleUsed && copy.capacity() >= sample.capacity() && copy == sample
+        );
+        utl::trie<int> moved{ std::move(copy) };
+        check_bool(
+            "移动后目标 used() 合理、源 capacity()/used() 归零",
+            moved.used() == sampleUsed && moved.get("sample_39") == 39 && copy.capacity() == 0 && copy.used() == 0 &&
+                copy.empty()
+        );
+        copy.insert("reuse_after_move", 7);
+        check_bool("移动后的源重新可用", copy.used() >= 1 && copy.get("reuse_after_move") == 7 && !copy.empty());
+    }
+    {
+        utl::trie<int> wide;
+        for (int i = 0; i < 200; ++i)
+            wide.insert(std::to_string(i), i);
+        for (int i = 10; i < 200; ++i)
+            wide.erase(std::to_string(i));
+        check_int("删到只剩 10 个键后 used()", wide.used(), 11);
+        const std::size_t beforeCompress = wide.capacity();
+        check_bool("compress() 返回 true", wide.compress());
+        check_bool("compress() 后 capacity() 变小", wide.capacity() < beforeCompress);
+        check_bool("compress() 后 capacity() 不小于 used()", wide.capacity() >= wide.used());
+        bool keysOk = true;
+        for (int i = 0; i < 10; ++i)
+        {
+            if (!wide.search(std::to_string(i)) || wide.get(std::to_string(i)) != i)
+                keysOk = false;
+        }
+        for (int i = 10; i < 200; ++i)
+        {
+            if (wide.search(std::to_string(i)))
+                keysOk = false;
+        }
+        check_bool("compress() 后剩余键值仍正确", keysOk);
+        check_int("compress() 后 used() 不变", wide.used(), 11);
+        check_bool("已压缩时 shrink_to_fit() 返回 true", wide.shrink_to_fit() && wide.capacity() >= wide.used());
+    }
+    {
+        utl::trie<void> keys;
+        for (int i = 0; i < 30; ++i)
+            keys.insert("void_branch_" + std::to_string(i));
+        const std::size_t usedBefore = keys.used();
+        for (int i = 0; i < 30; ++i)
+            keys.erase("void_branch_" + std::to_string(i));
+        check_int("trie<void> 删光后 used() 回落到根槽", keys.used(), 1);
+        check_bool("trie<void> 剪枝后 empty() 且 used() 下降", keys.empty() && usedBefore > keys.used());
+        keys.insert("void_branch_0");
+        check_bool("trie<void> 剪枝后仍可插入", keys.search("void_branch_0") && keys.used() > 1);
+    }
+    {
+        utl::trie<void> prefixed;
+        prefixed.insert("car");
+        prefixed.insert("cart");
+        prefixed.insert("care");
+        prefixed.insert("dog");
+        const std::size_t usedBeforePrefix = prefixed.used();
+        check_int("erase_with_prefix 返回删除数", prefixed.erase_with_prefix("car"), 3);
+        check_bool(
+            "erase_with_prefix 后前缀空链被回收",
+            prefixed.used() < usedBeforePrefix && !prefixed.with("car") && prefixed.search("dog")
+        );
+        check_int("erase_with_prefix 后 size()", prefixed.size(), 1);
+        check_int("erase_with_prefix 后再删 dog 后 used()", prefixed.erase_with_prefix("dog"), 1);
+        check_int("全部回收后 used()", prefixed.used(), 1);
+    }
+    {
+        utl::trie<int> high;
+        const std::string highKey(1, static_cast<char>(0xFF));
+        high.insert(highKey, 9);
+        const std::size_t highCapacity = high.capacity();
+        check_bool("高位字符键触发扩容", highCapacity > 64);
+        check_bool("compress() 放不下时返回 false", !high.compress());
+        check_int("compress() 失败后 capacity() 不变", high.capacity(), highCapacity);
+        check_bool(
+            "compress() 失败后键值仍正确且 used() 不变",
+            high.search(highKey) && high.get(highKey) == 9 && high.used() == 2
+        );
+    }
+}
+
+void test_bulk_insert_timing()
+{
+    section("15. 一次插入 1200 个键的耗时（std::chrono 粗校验，非硬阈值）");
+    constexpr int count = 1200;
+    utl::trie<int> trie;
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    for (int i = 0; i < count; ++i)
+        trie.insert("bench_mixed_key_" + std::to_string(i), i);
+    const std::chrono::steady_clock::time_point stop = std::chrono::steady_clock::now();
+    const long long micros = std::chrono::duration_cast<std::chrono::microseconds>(stop - start).count();
+    const double perKey = static_cast<double>(micros) / count;
+    printf(
+        "  %d 个键插入耗时 %lld us（平均 %.3f us/键），capacity() = %zu, used() = %zu\n",
+        count, micros, perKey, trie.capacity(), trie.used()
+    );
+    check_int("1200 个键 size()", trie.size(), count);
+    check_bool(
+        "1200 个键抽查值正确",
+        trie.get("bench_mixed_key_0") == 0 && trie.get("bench_mixed_key_600") == 600 &&
+            trie.get("bench_mixed_key_1199") == 1199
+    );
+    check_bool("1200 个键 capacity() 不小于 used()", trie.capacity() >= trie.used());
+    check_bool("插入总耗时未出现数量级退化（粗校验：< 2000000 us）", micros >= 0 && micros < 2000000);
 }
 }
 
@@ -625,7 +796,7 @@ int main()
     useUTF8();
 
     printf(
-        "%s%s utl_21_trie: 双数组字典树、前缀查询、值槽、自动 rebuild 与拷贝/移动 %s\n",
+        "%s%s utl_21_trie: 双数组字典树、前缀查询、值槽、自动 rebuild、剪枝、compress 与拷贝/移动 %s\n",
         ansi::bold.data(), ansi::fg_cyan.data(), kReset
     );
     printf(
@@ -646,6 +817,8 @@ int main()
     test_copy_move();
     test_constexpr_cases();
     test_contracts();
+    test_prune_and_compress();
+    test_bulk_insert_timing();
 
     const bool all_ok = (g_fail == 0);
     printf(

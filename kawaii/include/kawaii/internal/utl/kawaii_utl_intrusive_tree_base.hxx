@@ -14,14 +14,40 @@
 
 namespace kawaii_internal::utl
 {
+class intrusive_set_node_t;
+
+class intrusive_map_node_t;
+
+namespace intrusive_set_detail
+{
+template <typename T, typename Compare, typename Node>
+class set_base_t;
+}
+
+namespace intrusive_map_detail
+{
+template <typename T, typename KeyOfValue, typename Compare, typename Node>
+class map_base_t;
+}
+
+template <typename Node>
+struct intrusive_set_node_policy;
+
+template <typename Node>
+struct intrusive_map_node_policy;
+
 // MARK: intrusive_set_node_t
 class intrusive_set_node_t
 {
 public:
+    constexpr intrusive_set_node_t() noexcept = default;
+private:
     intrusive_set_node_t* m_intrusiveSetLeft{ nullptr };
     intrusive_set_node_t* m_intrusiveSetRight{ nullptr };
     intrusive_set_node_t* m_intrusiveSetParent{ nullptr };
     unsigned char m_intrusiveSetHeight{ 0 };
+    template <typename> friend struct intrusive_set_node_policy;
+    template <typename, typename, typename> friend class intrusive_set_detail::set_base_t;
 };
 
 using intrusive_multiset_node_t = intrusive_set_node_t;
@@ -378,10 +404,14 @@ private:
 class intrusive_map_node_t
 {
 public:
+    constexpr intrusive_map_node_t() noexcept = default;
+private:
     intrusive_map_node_t* m_intrusiveMapLeft{ nullptr };
     intrusive_map_node_t* m_intrusiveMapRight{ nullptr };
     intrusive_map_node_t* m_intrusiveMapParent{ nullptr };
     unsigned char m_intrusiveMapHeight{ 0 };
+    template <typename> friend struct intrusive_map_node_policy;
+    template <typename, typename, typename, typename> friend class intrusive_map_detail::map_base_t;
 };
 
 using intrusive_multimap_node_t = intrusive_map_node_t;

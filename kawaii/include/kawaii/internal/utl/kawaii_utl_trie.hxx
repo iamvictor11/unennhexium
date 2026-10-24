@@ -2,6 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include <bit>
 #include <cassert>
 #include <compare>
 #include <concepts>
@@ -25,19 +26,31 @@ class trie_base_t
 protected:
     static constexpr int32_t s_initialCapacity{ 64 };
     static constexpr int32_t s_noNode{ -1 };
+    static constexpr int32_t s_noSlot{ -1 };
     static constexpr size_t s_noPending{ std::string_view::npos };
     static constexpr int32_t s_maxCapacity{ std::numeric_limits<int32_t>::max() / 2 };
     static constexpr int32_t s_maxAttempts{ 24 };
+    static constexpr int32_t s_wordBits{ 64 };
+    static constexpr int32_t s_compressFloor{ 64 };
+    static constexpr std::uint64_t s_allFreeBits{ std::numeric_limits<std::uint64_t>::max() };
+    static constexpr std::uint64_t s_oneBit{ 1 };
     using int_allocator = std::allocator<int32_t>;
-    using bool_allocator = std::allocator<bool>;
+    using terminal_allocator = std::allocator<std::uint8_t>;
+    using word_allocator = std::allocator<std::uint64_t>;
 protected:
     int32_t* m_base{ nullptr };
     int32_t* m_check{ nullptr };
-    bool* m_terminal{ nullptr };
+    std::uint8_t* m_terminal{ nullptr };
+    std::uint64_t* m_freeBits{ nullptr };
+    int32_t m_firstFree{ s_noSlot };
     int32_t m_capacity{ 0 };
     int32_t m_used{ 0 };
     int32_t m_keyCount{ 0 };
 private:
+    static constexpr int32_t words_for_(const int32_t capacity) noexcept
+    {
+        return (capacity + s_wordBits - 1) / s_wordBits;
+    }
     static constexpr int32_t* allocate_ints_(const int32_t count)
     {
         int_allocator allocator{};
@@ -50,33 +63,112 @@ private:
         int_allocator allocator{};
         std::allocator_traits<int_allocator>::deallocate(allocator, values, static_cast<size_t>(count));
     }
-    static constexpr bool* allocate_bools_(const int32_t count)
+    static constexpr std::uint8_t* allocate_terminals_(const int32_t count)
     {
-        bool_allocator allocator{};
-        return std::allocator_traits<bool_allocator>::allocate(allocator, static_cast<size_t>(count));
+        terminal_allocator allocator{};
+        return std::allocator_traits<terminal_allocator>::allocate(allocator, static_cast<size_t>(count));
     }
-    static constexpr void deallocate_bools_(bool* values, const int32_t count) noexcept
+    static constexpr void deallocate_terminals_(std::uint8_t* values, const int32_t count) noexcept
     {
         if (values == nullptr)
             return;
-        bool_allocator allocator{};
-        std::allocator_traits<bool_allocator>::deallocate(allocator, values, static_cast<size_t>(count));
+        terminal_allocator allocator{};
+        std::allocator_traits<terminal_allocator>::deallocate(allocator, values, static_cast<size_t>(count));
+    }
+    static constexpr std::uint64_t* allocate_words_(const int32_t count)
+    {
+        word_allocator allocator{};
+        return std::allocator_traits<word_allocator>::allocate(allocator, static_cast<size_t>(count));
+    }
+    static constexpr void deallocate_words_(std::uint64_t* values, const int32_t count) noexcept
+    {
+        if (values == nullptr)
+            return;
+        word_allocator allocator{};
+        std::allocator_traits<word_allocator>::deallocate(allocator, values, static_cast<size_t>(count));
+    }
+    static constexpr void reset_storage_(
+        int32_t* base, int32_t* check, std::uint8_t* terminal, std::uint64_t* freeBits, const int32_t capacity
+    ) noexcept
+    {
+        for (int32_t i = 0; i < capacity; ++i)
+        {
+            base[i] = 0;
+            check[i] = -1;
+            terminal[i] = 0;
+        }
+        const int32_t words = words_for_(capacity);
+        for (int32_t i = 0; i < words; ++i)
+            freeBits[i] = s_allFreeBits;
+        const int32_t tail = capacity % s_wordBits;
+        if (tail != 0)
+            freeBits[words - 1] = (s_oneBit << tail) - 1;
+        freeBits[0] &= ~s_oneBit;
+    }
+    constexpr bool is_free_(const int32_t slot) const noexcept
+    {
+        return ((m_freeBits[slot / s_wordBits] >> (slot % s_wordBits)) & s_oneBit) != 0;
+    }
+    constexpr void set_free_(const int32_t slot) noexcept
+    {
+        m_freeBits[slot / s_wordBits] |= (s_oneBit << (slot % s_wordBits));
+    }
+    constexpr void clear_free_(const int32_t slot) noexcept
+    {
+        m_freeBits[slot / s_wordBits] &= ~(s_oneBit << (slot % s_wordBits));
+    }
+    constexpr int32_t next_free_from_(const int32_t start) const noexcept
+    {
+        if (start >= m_capacity)
+            return s_noSlot;
+        const int32_t begin = start < 0 ? 0 : start;
+        int32_t word = begin / s_wordBits;
+        std::uint64_t bits = m_freeBits[word] & (s_allFreeBits << (begin % s_wordBits));
+        const int32_t words = words_for_(m_capacity);
+        while (bits == 0)
+        {
+            ++word;
+            if (word >= words)
+                return s_noSlot;
+            bits = m_freeBits[word];
+        }
+        const int32_t slot = word * s_wordBits + static_cast<int32_t>(std::countr_zero(bits));
+        return slot < m_capacity ? slot : s_noSlot;
+    }
+    constexpr void occupy_slot_(const int32_t slot) noexcept
+    {
+        assert(slot > 0 && slot < m_capacity && "trie: slot out of range");
+        assert(is_free_(slot) && "trie: slot already occupied");
+        clear_free_(slot);
+        if (slot == m_firstFree)
+            m_firstFree = next_free_from_(slot + 1);
+    }
+    constexpr void release_slot_(const int32_t slot) noexcept
+    {
+        assert(slot > 0 && slot < m_capacity && "trie: slot out of range");
+        assert(!is_free_(slot) && "trie: slot already free");
+        set_free_(slot);
+        if (m_firstFree < 0 || slot < m_firstFree)
+            m_firstFree = slot;
     }
 private:
     struct array_owner
     {
         int32_t* base{ nullptr };
         int32_t* check{ nullptr };
-        bool* terminal{ nullptr };
+        std::uint8_t* terminal{ nullptr };
+        std::uint64_t* freeBits{ nullptr };
         int32_t capacity{ 0 };
         constexpr void reset() noexcept
         {
-            deallocate_bools_(terminal, capacity);
+            deallocate_terminals_(terminal, capacity);
+            deallocate_words_(freeBits, words_for_(capacity));
             deallocate_ints_(check, capacity);
             deallocate_ints_(base, capacity);
             base = nullptr;
             check = nullptr;
             terminal = nullptr;
+            freeBits = nullptr;
             capacity = 0;
         }
         constexpr ~array_owner() { reset(); }
@@ -108,21 +200,20 @@ public:
     }
     constexpr bool empty() const noexcept { return m_keyCount == 0; }
     constexpr size_t size() const noexcept { return static_cast<size_t>(m_keyCount); }
+    constexpr size_t capacity() const noexcept { return static_cast<size_t>(m_capacity); }
+    constexpr size_t used() const noexcept { return static_cast<size_t>(m_used); }
     constexpr void clear()
     {
         if (m_capacity == 0)
         {
             m_used = 0;
             m_keyCount = 0;
+            m_firstFree = s_noSlot;
             return;
         }
-        for (int32_t i = 0; i < m_capacity; ++i)
-        {
-            m_base[i] = 0;
-            m_check[i] = -1;
-            m_terminal[i] = false;
-        }
+        reset_storage_(m_base, m_check, m_terminal, m_freeBits, m_capacity);
         m_used = 1;
+        m_firstFree = m_capacity > 1 ? 1 : s_noSlot;
         m_keyCount = 0;
     }
 protected:
@@ -133,9 +224,10 @@ protected:
         int32_t node = 0;
         for (const char raw : key)
         {
-            if (m_base[node] == 0)
+            const int32_t nodeBase = m_base[node];
+            if (nodeBase == 0)
                 return s_noNode;
-            const int32_t next = m_base[node] + static_cast<int32_t>(static_cast<unsigned char>(raw));
+            const int32_t next = nodeBase + static_cast<int32_t>(static_cast<unsigned char>(raw));
             if (next >= m_capacity || m_check[next] != node)
                 return s_noNode;
             node = next;
@@ -221,19 +313,25 @@ protected:
     {
         int32_t* base = m_base;
         int32_t* check = m_check;
-        bool* terminal = m_terminal;
+        std::uint8_t* terminal = m_terminal;
+        std::uint64_t* freeBits = m_freeBits;
+        int32_t firstFree = m_firstFree;
         int32_t capacity = m_capacity;
         int32_t used = m_used;
         int32_t keyCount = m_keyCount;
         m_base = other.m_base;
         m_check = other.m_check;
         m_terminal = other.m_terminal;
+        m_freeBits = other.m_freeBits;
+        m_firstFree = other.m_firstFree;
         m_capacity = other.m_capacity;
         m_used = other.m_used;
         m_keyCount = other.m_keyCount;
         other.m_base = base;
         other.m_check = check;
         other.m_terminal = terminal;
+        other.m_freeBits = freeBits;
+        other.m_firstFree = firstFree;
         other.m_capacity = capacity;
         other.m_used = used;
         other.m_keyCount = keyCount;
@@ -243,12 +341,16 @@ protected:
         m_base = other.m_base;
         m_check = other.m_check;
         m_terminal = other.m_terminal;
+        m_freeBits = other.m_freeBits;
+        m_firstFree = other.m_firstFree;
         m_capacity = other.m_capacity;
         m_used = other.m_used;
         m_keyCount = other.m_keyCount;
         other.m_base = nullptr;
         other.m_check = nullptr;
         other.m_terminal = nullptr;
+        other.m_freeBits = nullptr;
+        other.m_firstFree = s_noSlot;
         other.m_capacity = 0;
         other.m_used = 0;
         other.m_keyCount = 0;
@@ -264,7 +366,7 @@ protected:
         ensure_arrays_();
         for (int32_t attempt = 0; attempt < s_maxAttempts; ++attempt)
         {
-            const int32_t node = try_acquire_node_(key);
+            const int32_t node = try_acquire_node_(key, policy);
             if (node != s_noNode)
                 return node;
             policy.rebind();
@@ -274,32 +376,65 @@ protected:
         assert(false && "trie: unable to place the key");
         return s_noNode;
     }
-    static constexpr int32_t next_capacity_(const int32_t capacity) noexcept
+    static constexpr int32_t next_capacity_(
+        const int32_t capacity, const int32_t used, const int32_t pending
+    ) noexcept
     {
-        if (capacity >= s_maxCapacity)
-            return s_maxCapacity;
-        return capacity > s_maxCapacity / 2 ? s_maxCapacity : capacity * 2;
+        const int32_t doubled = capacity > s_maxCapacity / 2 ? s_maxCapacity : capacity * 2;
+        const int64_t needed = static_cast<int64_t>(used) + static_cast<int64_t>(pending) + 8;
+        const int32_t wanted = needed >= static_cast<int64_t>(s_maxCapacity)
+            ? s_maxCapacity
+            : static_cast<int32_t>(needed);
+        const int32_t grown = wanted > doubled ? wanted : doubled;
+        return grown > s_maxCapacity ? s_maxCapacity : grown;
+    }
+    constexpr int32_t compress_target_() const noexcept
+    {
+        int64_t needed = static_cast<int64_t>(m_used) + 8;
+        if (needed < static_cast<int64_t>(s_compressFloor))
+            needed = s_compressFloor;
+        int32_t target = s_compressFloor;
+        while (static_cast<int64_t>(target) < needed)
+        {
+            if (target > s_maxCapacity / 2)
+                return s_maxCapacity;
+            target *= 2;
+        }
+        return target;
+    }
+    template <typename Policy>
+    constexpr bool compress_with_(Policy& policy)
+    {
+        if (m_capacity == 0)
+            return true;
+        const int32_t target = compress_target_();
+        if (target >= m_capacity)
+            return true;
+        return rebuild_(policy, std::string_view{}, target);
     }
     constexpr void set_terminal_(const int32_t node)
     {
         assert(!m_terminal[node] && "trie: terminal already set");
-        m_terminal[node] = true;
+        m_terminal[node] = 1;
         ++m_keyCount;
     }
     constexpr void reset_terminal_(const int32_t node)
     {
         assert(m_terminal[node] && "trie: terminal not set");
-        m_terminal[node] = false;
+        m_terminal[node] = 0;
         --m_keyCount;
     }
     constexpr void release_arrays_() noexcept
     {
-        deallocate_bools_(m_terminal, m_capacity);
+        deallocate_terminals_(m_terminal, m_capacity);
+        deallocate_words_(m_freeBits, words_for_(m_capacity));
         deallocate_ints_(m_check, m_capacity);
         deallocate_ints_(m_base, m_capacity);
         m_base = nullptr;
         m_check = nullptr;
         m_terminal = nullptr;
+        m_freeBits = nullptr;
+        m_firstFree = s_noSlot;
         m_capacity = 0;
         m_used = 0;
         m_keyCount = 0;
@@ -321,102 +456,275 @@ protected:
         }
         m_used = other.m_used;
         m_keyCount = other.m_keyCount;
+        for (int32_t i = 1; i < sourceCapacity; ++i)
+        {
+            if (other.m_check[i] == -1)
+                set_free_(i);
+            else
+                clear_free_(i);
+        }
+        m_firstFree = next_free_from_(1);
     }
 private:
-    constexpr int32_t try_acquire_node_(const std::string_view key)
+    constexpr void attach_child_(const int32_t parent, const int32_t child) noexcept
+    {
+        assert(parent >= 0 && parent < m_capacity && "trie: parent out of range");
+        assert(child > 0 && child < m_capacity && "trie: child out of range");
+        m_check[child] = parent;
+        m_base[child] = 0;
+        m_terminal[child] = 0;
+        occupy_slot_(child);
+        ++m_used;
+    }
+    template <typename Policy>
+    constexpr int32_t try_acquire_node_(const std::string_view key, Policy& policy)
     {
         int32_t node = 0;
         for (const char raw : key)
         {
             const int32_t c = static_cast<int32_t>(static_cast<unsigned char>(raw));
-            if (m_base[node] != 0)
+            const int32_t nodeBase = m_base[node];
+            if (nodeBase == 0)
             {
-                const int32_t next = m_base[node] + c;
-                if (next < m_capacity)
-                {
-                    if (m_check[next] == node)
-                    {
-                        node = next;
-                        continue;
-                    }
-                    if (m_check[next] == -1)
-                    {
-                        m_check[next] = node;
-                        m_terminal[next] = false;
-                        ++m_used;
-                        node = next;
-                        continue;
-                    }
-                }
-                return s_noNode;
+                const int32_t base = find_base_(&c, 1);
+                if (base == s_noSlot)
+                    return s_noNode;
+                m_base[node] = base;
+                const int32_t child = base + c;
+                attach_child_(node, child);
+                node = child;
+                continue;
             }
-            const int32_t base = find_base_(&c, 1);
-            if (base == s_noNode)
+            const int32_t next = nodeBase + c;
+            if (next < m_capacity)
+            {
+                if (m_check[next] == node)
+                {
+                    node = next;
+                    continue;
+                }
+                if (is_free_(next))
+                {
+                    attach_child_(node, next);
+                    node = next;
+                    continue;
+                }
+            }
+            if (!relocate_node_(node, c, policy))
                 return s_noNode;
-            const int32_t child = base + c;
-            m_base[node] = base;
-            m_check[child] = node;
-            m_terminal[child] = false;
-            ++m_used;
-            node = child;
+            const int32_t relocated = m_base[node] + c;
+            if (relocated >= m_capacity || !is_free_(relocated))
+                return s_noNode;
+            attach_child_(node, relocated);
+            node = relocated;
         }
         return node;
     }
+    template <typename Policy>
+    constexpr bool relocate_node_(const int32_t node, const int32_t pendingChar, Policy& policy)
+    {
+        const int32_t oldBase = m_base[node];
+        if (oldBase == 0)
+            return false;
+        int32_t chars[256]{};
+        int32_t existing = 0;
+        for (int32_t c = 0; c < 256; ++c)
+        {
+            const int32_t child = oldBase + c;
+            if (child < m_capacity && m_check[child] == node)
+                chars[existing++] = c;
+        }
+        int32_t search = existing;
+        if (pendingChar >= 0)
+        {
+            bool present = false;
+            for (int32_t i = 0; i < existing; ++i)
+            {
+                if (chars[i] == pendingChar)
+                {
+                    present = true;
+                    break;
+                }
+            }
+            if (!present)
+                chars[search++] = pendingChar;
+        }
+        if (search == 0)
+            return false;
+        const int32_t newBase = find_base_(chars, search);
+        if (newBase == s_noSlot || newBase == oldBase)
+            return false;
+        for (int32_t i = 0; i < existing; ++i)
+        {
+            const int32_t oldChild = oldBase + chars[i];
+            const int32_t newChild = newBase + chars[i];
+            move_child_(node, oldChild, newChild, policy);
+        }
+        m_base[node] = newBase;
+        return true;
+    }
+    template <typename Policy>
+    constexpr void move_child_(
+        const int32_t parent, const int32_t oldChild, const int32_t newChild, Policy& policy
+    )
+    {
+        assert(oldChild != newChild && "trie: relocation target must differ");
+        assert(oldChild > 0 && oldChild < m_capacity && "trie: source slot out of range");
+        assert(newChild > 0 && newChild < m_capacity && "trie: target slot out of range");
+        assert(!is_free_(oldChild) && "trie: source slot must be occupied");
+        assert(is_free_(newChild) && "trie: target slot must be free");
+        const int32_t childBase = m_base[oldChild];
+        const bool terminal = m_terminal[oldChild] != 0;
+        m_check[newChild] = parent;
+        m_base[newChild] = childBase;
+        m_terminal[newChild] = terminal ? 1 : 0;
+        m_check[oldChild] = -1;
+        m_base[oldChild] = 0;
+        m_terminal[oldChild] = 0;
+        occupy_slot_(newChild);
+        release_slot_(oldChild);
+        if (terminal)
+            policy.move_value(oldChild, newChild);
+        if (childBase == 0)
+            return;
+        for (int32_t d = 0; d < 256; ++d)
+        {
+            const int32_t grandChild = childBase + d;
+            if (grandChild < m_capacity && m_check[grandChild] == oldChild)
+                m_check[grandChild] = newChild;
+        }
+    }
     constexpr int32_t find_base_(const int32_t* chars, const int32_t count) const noexcept
     {
-        for (int32_t candidate = 1; candidate < m_capacity; ++candidate)
+        if (count <= 0 || m_firstFree < 0)
+            return s_noSlot;
+        int32_t anchor = chars[0];
+        int32_t maxChar = chars[0];
+        for (int32_t i = 1; i < count; ++i)
         {
+            if (chars[i] < anchor)
+                anchor = chars[i];
+            if (chars[i] > maxChar)
+                maxChar = chars[i];
+        }
+        if (maxChar >= m_capacity)
+            return s_noSlot;
+        const int32_t limit = m_capacity - 1 - maxChar;
+        int32_t anchorSlot = anchor + 1;
+        if (anchorSlot < m_firstFree)
+            anchorSlot = m_firstFree;
+        while (true)
+        {
+            const int32_t slot = next_free_from_(anchorSlot);
+            if (slot == s_noSlot)
+                return s_noSlot;
+            const int32_t base = slot - anchor;
+            if (base > limit)
+                return s_noSlot;
+            if (base < 1)
+            {
+                anchorSlot = slot + 1;
+                continue;
+            }
             bool fits = true;
             for (int32_t i = 0; i < count; ++i)
             {
-                const int32_t slot = candidate + chars[i];
-                if (slot >= m_capacity || m_check[slot] != -1)
+                if (chars[i] == anchor)
+                    continue;
+                if (!is_free_(base + chars[i]))
                 {
                     fits = false;
                     break;
                 }
             }
             if (fits)
-                return candidate;
+                return base;
+            anchorSlot = slot + 1;
         }
-        return s_noNode;
     }
+protected:
+    constexpr void prune_from_(int32_t node)
+    {
+        while (node > 0)
+        {
+            if (m_terminal[node] != 0 || m_base[node] != 0)
+                return;
+            const int32_t parent = m_check[node];
+            if (parent < 0)
+                return;
+            const int32_t parentBase = m_base[parent];
+            if (parentBase == 0)
+            {
+                m_base[node] = 0;
+                m_terminal[node] = 0;
+                m_check[node] = -1;
+                release_slot_(node);
+                --m_used;
+                return;
+            }
+            bool sibling = false;
+            for (int32_t d = 0; d < 256; ++d)
+            {
+                const int32_t slot = parentBase + d;
+                if (slot != node && slot < m_capacity && m_check[slot] == parent)
+                {
+                    sibling = true;
+                    break;
+                }
+            }
+            m_base[node] = 0;
+            m_terminal[node] = 0;
+            m_check[node] = -1;
+            release_slot_(node);
+            --m_used;
+            if (sibling)
+                return;
+            m_base[parent] = 0;
+            node = parent;
+        }
+    }
+private:
     template <typename Policy>
-    constexpr bool rebuild_(Policy& policy, const std::string_view pending)
+    constexpr bool rebuild_(Policy& policy, const std::string_view pending, const int32_t requested = 0)
     {
         const int32_t oldCapacity = m_capacity;
         const int32_t oldUsed = m_used;
+        const int32_t oldFirstFree = m_firstFree;
         int32_t* const oldBase = m_base;
         int32_t* const oldCheck = m_check;
-        bool* const oldTerminal = m_terminal;
+        std::uint8_t* const oldTerminal = m_terminal;
+        std::uint64_t* const oldFreeBits = m_freeBits;
+        const int32_t pendingNodes = pending.size() > static_cast<size_t>(s_maxCapacity)
+            ? s_maxCapacity
+            : static_cast<int32_t>(pending.size());
         int_array_owner mapping{};
         mapping.data = allocate_ints_(oldCapacity);
         mapping.count = oldCapacity;
         array_owner owner{};
-        int32_t target = oldCapacity;
+        int32_t target = requested > 0 ? requested : oldCapacity;
+        if (target < 1)
+            target = s_initialCapacity;
         for (int32_t attempt = 0; attempt < s_maxAttempts; ++attempt)
         {
             owner.capacity = target;
             owner.base = allocate_ints_(target);
             owner.check = allocate_ints_(target);
-            owner.terminal = allocate_bools_(target);
-            for (int32_t i = 0; i < target; ++i)
-            {
-                owner.base[i] = 0;
-                owner.check[i] = -1;
-                owner.terminal[i] = false;
-            }
+            owner.terminal = allocate_terminals_(target);
+            owner.freeBits = allocate_words_(words_for_(target));
+            reset_storage_(owner.base, owner.check, owner.terminal, owner.freeBits, target);
             policy.prepare(target);
             for (int32_t i = 0; i < oldCapacity; ++i)
                 mapping.data[i] = -1;
             m_base = owner.base;
             m_check = owner.check;
             m_terminal = owner.terminal;
+            m_freeBits = owner.freeBits;
             m_capacity = target;
             m_used = 1;
-            if (oldTerminal[0])
+            m_firstFree = target > 1 ? 1 : s_noSlot;
+            if (oldTerminal[0] != 0)
             {
-                m_terminal[0] = true;
+                m_terminal[0] = 1;
                 mapping.data[0] = 0;
             }
             const size_t pendingPos = pending.empty() ? s_noPending : 0;
@@ -433,22 +741,26 @@ private:
                 policy.finish();
                 deallocate_ints_(oldBase, oldCapacity);
                 deallocate_ints_(oldCheck, oldCapacity);
-                deallocate_bools_(oldTerminal, oldCapacity);
+                deallocate_terminals_(oldTerminal, oldCapacity);
+                deallocate_words_(oldFreeBits, words_for_(oldCapacity));
                 owner.base = nullptr;
                 owner.check = nullptr;
                 owner.terminal = nullptr;
+                owner.freeBits = nullptr;
                 return true;
             }
             m_base = oldBase;
             m_check = oldCheck;
             m_terminal = oldTerminal;
+            m_freeBits = oldFreeBits;
             m_capacity = oldCapacity;
             m_used = oldUsed;
+            m_firstFree = oldFirstFree;
             policy.cancel();
             owner.reset();
-            if (target >= s_maxCapacity)
+            if (requested > 0 || target >= s_maxCapacity)
                 break;
-            target = next_capacity_(target);
+            target = next_capacity_(target, oldUsed, pendingNodes);
         }
         return false;
     }
@@ -457,7 +769,7 @@ private:
         const int32_t newNode,
         const int32_t* oldBase,
         const int32_t* oldCheck,
-        const bool* oldTerminal,
+        const std::uint8_t* oldTerminal,
         const int32_t oldCapacity,
         const std::string_view pending,
         const size_t pendingPos,
@@ -493,22 +805,21 @@ private:
         if (count == 0)
             return true;
         const int32_t base = find_base_(chars, count);
-        if (base == s_noNode)
+        if (base == s_noSlot)
             return false;
         m_base[newNode] = base;
-        m_used += count;
         for (int32_t i = 0; i < count; ++i)
         {
             const int32_t c = chars[i];
             const int32_t newChild = base + c;
-            m_check[newChild] = newNode;
+            attach_child_(newNode, newChild);
             const int32_t candidate = oldBase[oldNode] + c;
             const int32_t oldChild = candidate >= 0 && candidate < oldCapacity && oldCheck[candidate] == oldNode
                 ? candidate
                 : s_noNode;
-            if (oldChild != s_noNode && oldTerminal[oldChild])
+            if (oldChild != s_noNode && oldTerminal[oldChild] != 0)
             {
-                m_terminal[newChild] = true;
+                m_terminal[newChild] = 1;
                 mapping[oldChild] = newChild;
             }
         }
@@ -545,13 +856,11 @@ private:
         {
             const int32_t c = static_cast<int32_t>(static_cast<unsigned char>(pending[pos]));
             const int32_t base = find_base_(&c, 1);
-            if (base == s_noNode)
+            if (base == s_noSlot)
                 return false;
             const int32_t child = base + c;
             m_base[node] = base;
-            m_check[child] = node;
-            m_terminal[child] = false;
-            ++m_used;
+            attach_child_(node, child);
             node = child;
             ++pos;
         }
@@ -564,22 +873,21 @@ private:
         owner.capacity = capacity;
         owner.base = allocate_ints_(capacity);
         owner.check = allocate_ints_(capacity);
-        owner.terminal = allocate_bools_(capacity);
-        for (int32_t i = 0; i < capacity; ++i)
-        {
-            owner.base[i] = 0;
-            owner.check[i] = -1;
-            owner.terminal[i] = false;
-        }
+        owner.terminal = allocate_terminals_(capacity);
+        owner.freeBits = allocate_words_(words_for_(capacity));
+        reset_storage_(owner.base, owner.check, owner.terminal, owner.freeBits, capacity);
         m_base = owner.base;
         m_check = owner.check;
         m_terminal = owner.terminal;
+        m_freeBits = owner.freeBits;
         m_capacity = capacity;
         m_used = 1;
+        m_firstFree = capacity > 1 ? 1 : s_noSlot;
         m_keyCount = 0;
         owner.base = nullptr;
         owner.check = nullptr;
         owner.terminal = nullptr;
+        owner.freeBits = nullptr;
     }
 };
 }
@@ -632,6 +940,11 @@ private:
         {
             std::construct_at(newValues + newNode, std::move_if_noexcept(oldValues[oldNode]));
             std::destroy_at(oldValues + oldNode);
+        }
+        constexpr void move_value(const int32_t oldNode, const int32_t newNode)
+        {
+            std::construct_at(self->m_values + newNode, std::move_if_noexcept(self->m_values[oldNode]));
+            std::destroy_at(self->m_values + oldNode);
         }
         constexpr void finish()
         {
@@ -711,6 +1024,13 @@ public:
         other.m_values = values;
     }
 public:
+    constexpr bool compress()
+    {
+        value_policy policy{ make_value_policy_() };
+        return this->compress_with_(policy);
+    }
+    constexpr bool shrink_to_fit() { return compress(); }
+public:
     constexpr T& operator[](const std::string_view key)
     {
         ensure_storage_();
@@ -776,6 +1096,7 @@ public:
             return;
         std::destroy_at(m_values + node);
         this->reset_terminal_(node);
+        this->prune_from_(node);
     }
     constexpr void clear()
     {
@@ -820,6 +1141,8 @@ public:
             std::destroy_at(m_values + current);
         for (const int32_t current : nodes)
             this->reset_terminal_(current);
+        for (size_t i = nodes.size(); i > 0; --i)
+            this->prune_from_(nodes[i - 1]);
         return nodes.size();
     }
     constexpr std::vector<std::string> keys() const
@@ -925,6 +1248,7 @@ private:
         constexpr void prepare(const int32_t) noexcept {}
         constexpr void cancel() noexcept {}
         constexpr void relocate(const int32_t, const int32_t) noexcept {}
+        constexpr void move_value(const int32_t, const int32_t) noexcept {}
         constexpr void finish() noexcept {}
     };
 public:
@@ -953,6 +1277,13 @@ public:
     }
     constexpr void swap(trie_t& other) noexcept { this->swap_members_(other); }
 public:
+    constexpr bool compress()
+    {
+        empty_policy policy{};
+        return this->compress_with_(policy);
+    }
+    constexpr bool shrink_to_fit() { return compress(); }
+public:
     constexpr bool operator[](const std::string_view key) const noexcept { return this->search(key); }
 public:
     constexpr void insert(const std::string_view key)
@@ -968,6 +1299,7 @@ public:
         if (node == trie_detail::trie_base_t::s_noNode || !this->m_terminal[node])
             return;
         this->reset_terminal_(node);
+        this->prune_from_(node);
     }
     constexpr void clear() { trie_detail::trie_base_t::clear(); }
 public:
@@ -995,6 +1327,8 @@ public:
         this->collect_terminals_below_(node, nodes);
         for (const int32_t current : nodes)
             this->reset_terminal_(current);
+        for (size_t i = nodes.size(); i > 0; --i)
+            this->prune_from_(nodes[i - 1]);
         return nodes.size();
     }
     constexpr std::vector<std::string> keys() const

@@ -17,19 +17,107 @@
 | `KAWAII_XXX` | XXX |
 ## 契约性 UB
 以下 UB 由调用方违反前置条件触发，并非实现引入。
-- `fixed_string`：`pos`、长度与容量必须满足前置条件，不得对空串做越界操作；传入的 `const CharT*` 必须非空且以 `CharT{}` 结尾，违反即 UB。
-- `fixed_function`：目标可调用对象必须满足 `sizeof <= Capacity`、`alignof <= Alignment`、可拷贝且移动/析构 `noexcept`，违反即 UB。
-- `fixed_vector`：`at()` 之外的下标、position、容量越界，或迭代器不来自本容器，均为 UB；只有平凡类型（平凡析构**且**平凡默认构造）才有常量求值能力，且要求元素类型本身可常量求值。
-- `fixed_list`/`fixed_forward_list`：容量满时的插入、空容器上的 `front`/`back`/`pop_*`/`erase`（含 `erase_after(before_begin())` 于空容器），以及外来迭代器，均为 UB。`splice`/`splice_after`/`merge` 还要求两个容器共用同一节点池（即 `&other == this`）；跨对象调用、目标池装不下两个序列，或 `merge` 前未排序，均为 UB。由于节点池内联在各对象中，同池意味着 `other` 就是 `*this`，因此 `merge` 与传入 `*this` 的整容器 `splice`/`splice_after` 均为无操作。`fixed_forward_list` 额外提供 O(1) 的 `size()`，这是相对 `std::forward_list` 唯一有意的接口扩展。
-- `fixed_unordered_set`/`fixed_unordered_map`：满容量且需要新建节点时的插入（`insert`/`emplace`/`try_emplace`/`operator[]`）、`at()` 之外查询不存在的键、外来迭代器/区间/键，以及向 `erase` 传入本容器的 `end()`，均为 UB。两者采用链地址法与内联节点池 + 内联桶数组：`bucket_count() == capacity() == max_size() == Capacity`，`max_load_factor()` 固定为 1.0，不 rehash、不扩容。
-- `fixed_set`/`fixed_multiset`/`fixed_map`/`fixed_multimap`：满容量且需要新建节点时的插入（`insert`/`emplace`/`try_emplace`/`operator[]`）、`at()` 之外查询不存在的键、外来迭代器/区间/键、向 `erase` 传入本容器的 `end()`，以及 `key_comp` 不满足严格弱序，均为 UB。四者共用同一份 AVL 树内核（内联节点池 + 复用 `left` 的自由链 + parent 指针中序迭代器），`capacity() == max_size() == Capacity`，不扩容；插入先搜索再断言容量，因此满容量时插入已存在的键不会触发断言。
-- `intrusive_ptr`：`T` 必须派生自 `enable_intrusive_from_this`，计数因此位于对象内（违反为编译期错误）。计数器 `intrusive_ref_counter` / `atomic_intrusive_ref_counter` 作为 `enable_intrusive_from_this_t` 的公有基类被继承（即 `T` 经 `enable_intrusive_from_this` 触达计数器），不再是 `final`，且自带虚析构函数，因此用户类型无需手写虚析构；`dynamic_pointer_cast` 与经基类指针删除均安全。计数器方法名为 `intrusive_use_count()` / `intrusive_add_ref()` / `intrusive_release()`（公开的 `intrusive_ptr::use_count()` 仍沿用 `shared_ptr` 风格的名字）。非 atomic 计数器版本不可跨线程共享；`intrusive_from_this` 只可对由 `new` 创建且已被 `intrusive_ptr` 持有的对象调用；对空指针使用 `operator*`/`operator->` 为 UB（`get()` 与 `operator bool` 安全）；任何 cast 都必须让结果类型仍能触达同一计数器子对象，否则 `use_count()` 与 `intrusive_release()` 为 UB；`unique_ptr` 接管要求计数为 0，`(T*, false)` / `reset(p, false)` 接管的是调用方已持有的那份引用、不再自增。用户类型必须以 **public 且非虚** 的方式继承 `enable_intrusive_from_this`（私有继承或虚继承会让回删的 `static_cast` 非法）。违反即 UB。
-- `intrusive_ptr` 范围：不提供 `weak_ptr` 等价物、自定义 deleter/allocator、`make_shared` 的控制块合并分配（计数本就位于对象内）、`std::atomic<std::shared_ptr>` 特化，以及 aliasing constructor（别名需要额外保存一个计数指针）。
-- `intrusive_list`/`intrusive_forward_list`：元素必须以**公有继承**方式继承对应 hook（`intrusive_list_node_t`/`intrusive_forward_list_node_t`）；一个元素若要同时进多个侵入式容器，必须为每个容器使用**不同的 hook 派生类型**。元素必须比容器活得久，且必须在被销毁前先从容器中摘除——销毁仍挂链的元素会让容器留下悬垂链接（UB）。同一元素不得同时挂在两个使用**同一 hook 类型**的容器里，且传给 `push_*`/`insert`/`insert_after` 的元素必须处于 free 状态（未通过该 hook 挂在任何容器上）。`erase`/`pop_*`/`clear` 只重接指针、**不销毁元素**；容器不分配、不构造、不拷贝/移动元素，因此不提供拷贝/移动、`emplace*`、`assign`/`resize`。遍历期间插入/删除为 UB，`remove(value)` 按地址摘除、且该元素必须挂在本容器上，`merge` 要求两侧已排序，`sort` 要求严格弱序，位置参数（`pos`、`first`/`last`、`splice`/`splice_after` 的 `it`）必须属于所声明的容器，解引用 `end()` 为 UB。**不做 `auto_unlink`，析构里也没有 assert**。
-- `intrusive_set`/`intrusive_multiset`/`intrusive_map`/`intrusive_multimap`：元素必须以**公有且非虚**方式继承对应 hook（set 两支用 `intrusive_set_node_t`，map 两支用 `intrusive_map_node_t`；`intrusive_multiset_node_t`/`intrusive_multimap_node_t` 是同一 hook 的别名）。元素必须比容器活得久，且必须在被销毁前先从容器中摘除——销毁仍挂在树上的元素会留下悬垂链接（UB）。同一元素不得同时挂在两个使用**同一 hook 族**的容器里；多重归属必须为每个容器使用不同的 hook 类型（例如 `intrusive_set_node_t` + `intrusive_list_node_t`），且传给 `insert(T&)` 的元素必须处于 free 状态（未通过该 hook 挂在任何容器上）。`erase`/`clear` 只重接指针、**不销毁元素**；容器只保存根指针、size 与比较器，不分配、不构造、不拷贝/移动元素，因此不提供拷贝/移动、`emplace*`、`assign`、`operator[]`/`at`，`intrusive_map` 也不提供 `insert_or_assign`/`try_emplace`（无法凭空创建元素）。map 两支接受 `KeyOfValue` 策略，其 `key_type` 可由策略提供，也可从其调用运算符的返回类型推导。遍历期间插入/删除为 UB，`key_comp` 必须满足严格弱序，迭代器与元素必须属于所声明的容器，解引用 `end()` 为 UB。**不做 `auto_unlink`，析构里也没有 assert**。
-- `intrusive_unordered_set`/`intrusive_unordered_multiset`/`intrusive_unordered_map`/`intrusive_unordered_multimap`：元素必须以**公有继承**方式继承对应 hook（set 两支用 `intrusive_unordered_set_node_t`，map 两支用 `intrusive_unordered_map_node_t`；`intrusive_unordered_multiset_node_t`/`intrusive_unordered_multimap_node_t` 是同一 hook 的别名）。元素必须比容器活得久，且必须在被销毁前先从容器中摘除；同一元素不得同时挂在两个使用**同一 hook 族**的容器里，传给 `insert(T&)` 的元素必须处于 free 状态（未通过该 hook 挂在任何容器上）。`erase`/`clear` 只摘链、**不销毁元素**。与 `fixed_unordered_*` 不同，桶数组**动态分配且会增长**：插入使 `m_size + 1 > bucket_count() * max_load_factor()` 时桶数**倍增并 rehash**，rehash **只重接链、不搬动元素**，因此元素地址不变，但迭代器失效（`rehash`/`reserve` 同样使迭代器失效；分配失败抛 `std::bad_alloc`）。容器只保存桶数组、桶数、元素计数、哈希、相等谓词与最大负载因子，不分配、不构造、不拷贝/移动元素，因此不提供拷贝/移动（它们是视图）、`emplace*`、`assign`、`operator[]`/`at`/`insert_or_assign`/`try_emplace`。`rehash` 会断言桶数足够，并对 unique 形态断言不会引入重复键。遍历期间插入/删除为 UB，迭代器与元素必须属于所声明的容器，解引用 `end()` 为 UB。**不做 `auto_unlink`，析构里也没有 assert**（只释放桶数组）。
-- `safe_ptr`：对象必须以**公有且非虚**方式继承 `safe_object_t<T>`（CRTP，`T` 为自身）；`safe_ptr` **不拥有**对象、不参与生命周期管理，只保证对象被销毁后自动置空；**线程不安全**（同一对象的 `safe_ptr` 不得跨线程并发登记/注销）；`safe_object_t<T>` 的引用链是**对象级别**的，对象被拷贝/移动时新对象从空引用链开始、不继承旧引用链；与裸指针一样可隐式转换为 `T*`；由 `T*` 构造是 `explicit` 的，要写 `safe_ptr p{ raw };`（赋值 `p = raw` 不受影响）。两个 `safe_ptr` 之间的比较（`==`/`!=`/`<`/`<=`/`>`/`>=`）比较所指向的地址，其中 `<`/`<=`/`>`/`>=` 经 `std::less`，因此是**全序**；与裸指针或 `nullptr` 比较走内置指针语义：`==`/`!=` 对两者都可用，但序比较**不能**与 `nullptr` 进行；对空指针使用 `operator*`/`operator->` 为 UB（`get()` 与 `operator bool` 安全）；在同一对象上登记/注销 `safe_ptr` 期间销毁该对象是 UB（先销毁 `safe_ptr`，或让对象先析构）。
-- `intrusive_hierarchy`/`hierarchy`：两版都是**森林**，**没有唯一根**（可以有任意多个根），每个节点有 0..n 个直接子节点，且直接子节点的顺序**就是插入顺序**。根由 `emplace_back(nullptr, args...)`/`emplace_front(nullptr, args...)`（拥有节点的版本）或 `push_back(child)`/`push_front(child)`（intrusive 版）建立。`sort(parent, cmp)`/`sort(parent)` 是**稳定排序**，只重排该父节点的直接子节点；`sort(cmp)`/`sort()` 对每一层（含根链）做同样的稳定排序。遍历为 `for_each_preorder`/`for_each_postorder`/`for_each_breadth_first`，另有 `children(node)`（`std::forward_iterator` 轻量 range）与便捷的 `for_each_child(node, fn)`；**遍历期间修改结构为 UB**。`extract(child)` 只摘掉该节点与父节点之间的那条链、保留其整棵子树（该节点成为根，`size()` 不变），`erase(child)` 摘除并销毁整棵子树，`erase_promote(n)` 删除 n 并把它的直接子节点按原顺序提升到 n 的父节点、整体占据 n 原来的位置（n 是根时其子节点按原顺序成为新根；返回 n 的父节点，n 无父节点时返回 `nullptr`；intrusive 版只重接 hook、不销毁元素，`hierarchy` 版重接后销毁 n 的值与节点内存），`extract_children(n)` 只提升子节点、保留 n 本身并让它留在父节点子链的原位置（子节点按原顺序紧随其后，n 变成叶子，`size()` 不变），`pop_front(parent)`/`pop_back(parent)` 删除第一个/最后一个直接子节点（`parent` 为 `nullptr` 表示根链），对无子节点的节点调用 `front`/`back` 为 UB，`push_back`/`push_front`/`insert` 要求传入**叶子**节点且该节点处于 free 状态（无父节点、未挂在链上）。`hierarchy` 用 `std::allocator` 逐节点分配，拷贝为深拷贝、移动窃取指针（移动构造/移动赋值均 `noexcept`），`erase`/`clear` 析构值并归还节点；`intrusive_hierarchy` 不分配、不构造、不析构任何元素，要求元素**公有继承** `intrusive_hierarchy_node_t`，元素必须比容器活得久且销毁前必须先从容器摘除，`erase`/`clear` 只摘链（**不销毁元素**），同一元素不得同时挂在两个使用同一 hook 类型的 hierarchy 中。两版通过节点字段 policy 共用 `hierarchy_detail` 基类（子链挂接/摘除、三种遍历、稳定归并排序、结构比较），因此 intrusive 完全 `constexpr`；`hierarchy` 仅在 `std::allocator` 提供 constexpr 分配且整个生命周期位于同一次常量求值内时可用 `constexpr`。
-- `trie`/`trie<void>`：键为 `std::string_view`，因此可以包含 `'\0'`（走位按显式长度，不按 C 串）。对不存在的键调用 `get` 或 const 对象的 `operator[]` 为 UB，探测请只用 `search`/`contains`/`with`。`with(prefix)` 当且仅当 `prefix` 末尾节点的子树中存在终止节点时返回 true，`prefix` 本身可以不是键。键保存在动态分配的 `base`/`check` 双数组与终止位数组中，`trie<T>` 另按节点保存值槽。容量耗尽或某条出边放不下时自动 **rebuild**：先按当前容量把旧树整体重插一次，仍放不下才把容量至少翻倍重试（尝试次数有上限，因此 rebuild 一定在有限步内终止），并迁移所有值，因此**所有元素引用/指针都会失效**，分配失败抛 `std::bad_alloc`。`erase` 只清终止位（并析构值），**不回收节点**，所以只要还有更长的键落在该前缀下，`with` 仍会返回 true；也可能留下不再终止的陈旧路径。`clear` 析构所有值并重置标志，但保留已分配的数组。`trie<T>` 每个键存一个值（`operator[]`/`get`/`set`/`emplace`/`insert(key, value)`），`trie<void>` 只存键（`operator[]` 返回 `bool`，`insert(key)`）；`size()` 返回键数。前缀接口：`for_each_with_prefix(prefix, fn)` 按字节序遍历该前缀下的键（前缀本身是键时也包含），`trie<T>` 调用 `fn(key, value)`、`trie<void>` 调用 `fn(key)`，`key` 视图仅在回调期间有效；`keys()`/`keys_with_prefix(prefix)` 以相同的顺序返回 `std::vector<std::string>`；`longest_prefix_of(text)` 返回指向 `text` 内部的 `std::string_view`，内容为 `text` 中命中键的最长前缀（无命中为空 view）；`erase_with_prefix(prefix)` 删除该前缀下所有键并返回个数。`search`/`contains`/`with`/`get`/`size`/`empty` 均为 `const`；查询与单点删除 O(|key|)，rebuild 会整体重插、最坏 O(容量 × 节点数)，前缀遍历为 O(该前缀下节点数 + 256 × 该节点数)。拷贝构造/拷贝赋值按源容量的 2 倍分配新数组，并深拷贝数组与每个值（拷贝赋值用 copy-and-swap，失败时目标不变）；移动构造/移动赋值窃取存储、`noexcept`，源变为空但可继续使用（下次插入重新分配）；`swap` 提供成员与自由函数版本且 `noexcept`。`==`/`!=` 比较键与（`trie<T>` 的）值；`<=>` 仅按键的字典序比较、**忽略值**。不提供迭代器，且 `for_each_with_prefix` 内不得修改或删除本 trie。全部接口为 `constexpr`，但一次常量求值内必须成对分配/释放，因此 `constexpr` 只适用于「同一常量求值函数内构造、使用、销毁」的 trie（`keys()`/`keys_with_prefix()`/`<=>` 内部会分配，只要仍在同一次常量求值内释放即可），不能声明 `constexpr` 全局对象。
+
+### 1. 通用
+- **越界下标 / position**（`at()` 之外，不做检查）→ UB。
+- **外来迭代器 / 区间 / 键 / 位置参数** → UB。
+- **向 `erase` 传本容器的 `end()`** → UB；**解引用 `end()`** → UB。
+- **遍历中插入或删除**（结构变动）→ UB。
+- **比较器 / `key_comp` / 排序谓词不满足严格弱序** → UB。
+- `at()` 是唯一带检查的访问器，其余一律信任调用方。
+
+### 2. 定长容器
+- **满容量插入**且需新建元素 / 节点（`insert` / `emplace` / `try_emplace` / `operator[]`）→ UB。
+- **满容量时插入已存在的键**：不新建节点，先搜索后断言，**不触发断言**。
+- **空容器上 `front` / `back` / `pop_*` / `erase`** → UB（含空容器 `erase_after(before_begin())`）。
+- **跨对象的 `splice` / `splice_after` / `merge`** → UB：节点池内联，同池即 `&other == this`。
+- **`splice` / `merge` 传入 `*this`**：同池 = 同一对象，因此是无操作。
+- **目标池装不下两个序列** → UB。
+- **`fixed_string`**：`pos` / 长度 / 容量前置条件，或对空串做越界操作 → UB。
+- **`fixed_string`**：`const CharT*` 为空或非 `CharT{}` 结尾 → UB。
+- **`fixed_vector` 常量求值**：仅平凡类型（平凡析构**且**平凡默认构造），且元素类型本身可常量求值。
+- `fixed_forward_list` 额外提供 O(1) `size()`，是相对 `std::forward_list` 唯一有意的扩展。
+- `fixed_unordered_*`：内联链地址法桶 + 内联节点池；`bucket_count() == capacity() == max_size() == Capacity`，负载因子固定 1.0，不 rehash、不扩容。
+- `fixed_set` 四者共用一份 AVL 内核；`capacity() == max_size() == Capacity`，不扩容。
+- `fixed_set` 内核：内联节点池、`left` 串自由链、parent 指针中序迭代器。
+- **查询不存在的键**（`at()` 之外）→ UB。
+
+### 3. 侵入式容器
+- **hook 继承**：必须是**公有**基类（set / map 还须**非虚**），否则为编译期错误。
+- **多重归属**：每个容器用不同 hook 类型；**同一 hook 类型 / 族挂两个容器** → UB。
+- **元素生命周期**：必须比容器活得久、销毁前摘链；销毁仍挂链的元素留下悬垂链接 → UB。
+- **`insert` / `push_*` 要求节点 free**（未通过该 hook 挂链）→ UB。
+- **`erase` / `pop_*` / `clear` 只重接，不销毁元素**。
+- **无拷贝 / 移动、无 `emplace*`**：容器从不分配、构造、拷贝或移动元素。
+- **list** 无 `assign` / `resize`；**set / map** 无 `assign` / `operator[]` / `at` / `insert_or_assign` / `try_emplace`（无法创建元素）。
+- **不做 `auto_unlink`；析构里没有 assert**。
+- **`remove(value)`** 按地址摘除，元素必须挂在本容器 → UB。
+- **`merge`** 要求两侧已排序 → UB。
+- **位置参数**（`pos`、`first` / `last`、`splice` / `splice_after` 的 `it`）必须属于所声明的容器 → UB。
+- **`intrusive_map` 的 `KeyOfValue` 策略**：`key_type` 由策略提供或从其调用运算符推导。
+- **`intrusive_unordered_*`**：桶数组动态；插入超过 `bucket_count() * max_load_factor()` 即倍增并 rehash。
+- **rehash 只重接**：元素地址不变、迭代器失效（`rehash` / `reserve` 同样）；分配失败抛 `bad_alloc`。
+- **`rehash` 断言**桶数足够，unique 形态还断言不引入重复键。
+- `intrusive_unordered_*` 是视图：只保存桶数组、计数、哈希、相等谓词与负载因子。
+
+### 4. 层级结构
+- 两版都是**森林**：无唯一根，每节点 `0..n` 个直接子节点，顺序即插入顺序。
+- **建根**：`emplace_back(nullptr, ...)` / `emplace_front(nullptr, ...)`，intrusive 版用 `push_back` / `push_front`。
+- **遍历**：`for_each_preorder` / `for_each_postorder` / `for_each_breadth_first`、`children(node)`、`for_each_child`。
+- **遍历期间修改结构** → UB。
+- **`sort(parent, cmp)`** 稳定，只重排该父节点的直接子节点；`sort(cmp)` 对每层（含根链）。
+- **无子节点上 `front` / `back`** → UB。
+- **`push_back` / `push_front` / `insert` 要求 free 的叶子**（无父、未挂链）→ UB。
+- **`extract(child)`** 只摘链：节点成为根，`size()` 不变。
+- **`erase(child)`** 摘除并销毁整棵子树（intrusive 只重接）。
+- **`erase_promote(n)`** 子节点按原顺序占据 `n` 的位置（intrusive 只重接）；根的子节点成为新根；返回父节点或 `nullptr`。
+- **`extract_children(n)`** 提升子节点但保留 `n` 原位（`n` 变叶子），`size()` 不变。
+- **`pop_front(parent)` / `pop_back(parent)`** 删首个 / 末个直接子节点；`nullptr` 表示根链。
+- **`hierarchy`**：逐节点 `std::allocator`，深拷贝、移动窃取（`noexcept`），`erase` / `clear` 析构值并归还节点。
+- **`intrusive_hierarchy`** 遵循第 3 节：公有继承 `intrusive_hierarchy_node_t`，比容器活得久、销毁前摘链 → UB。
+- **`intrusive_hierarchy`** 不分配任何东西；`erase` / `clear` 只重接；同一 hook 类型不得挂两个 hierarchy。
+- 两版共用 `hierarchy_detail`；intrusive 完全 `constexpr`，`hierarchy` 需 constexpr 分配且生命周期在同一次常量求值内。
+
+### 5. 智能指针
+- `T` 必须**公有且非虚**派生自 `enable_intrusive_from_this`，否则为编译期错误。
+- 计数器是 `enable_intrusive_from_this_t` 的**公有基类**、非 `final`、带虚析构 → 无需手写虚析构；`dynamic_pointer_cast` 与经基类删除安全。
+- 计数器方法：`intrusive_use_count()` / `intrusive_add_ref()` / `intrusive_release()`；公开 `use_count()` 沿用 `shared_ptr` 名。
+- **非 atomic 计数器跨线程共享** → UB。
+- **`intrusive_from_this`** 只可用于 `new` 创建且已被 `intrusive_ptr` 持有的对象 → 否则 UB。
+- **空指针上 `operator*` / `operator->`** → UB（`get()` / `operator bool` 安全）。
+- **cast 后触达不到同一计数器子对象** → `use_count()` / `intrusive_release()` UB。
+- **`unique_ptr` 接管时计数非 0** → UB；`(T*, false)` / `reset(p, false)` 接管已有引用、不自增。
+- **不提供**：`weak_ptr`、自定义 deleter / allocator、`make_shared` 合并分配、`std::atomic<std::shared_ptr>` 特化、aliasing 构造。
+- `safe_object_t<T>` 必须**公有且非虚**继承（CRTP），否则为编译期错误。
+- **`safe_ptr` 不拥有对象**：仅在对象销毁后置空。
+- **线程不安全**：同一对象上并发登记 / 注销 `safe_ptr` → UB。
+- **引用链按对象**：拷贝 / 移动后从空链开始。
+- **登记 / 注销 `safe_ptr` 期间销毁对象** → UB。
+- **空指针上 `operator*` / `operator->`** → UB。
+- 可隐式转 `T*`；`T*` 构造为 `explicit`（`safe_ptr p{ raw };`），赋值不受影响。
+- 两个 `safe_ptr` 按地址经 `std::less` 比较 → **全序**；`==` / `!=` 可与裸指针和 `nullptr`，序比较不可对 `nullptr`。
+
+### 6. trie
+- **不存在的键传 `get` / const `operator[]`** → UB；探测用 `search` / `contains` / `with`。
+- 键是 `std::string_view`，**可含 `'\0'`**（按显式长度，不走 C 串）。
+- 存储：`base` / `check` 双数组 + 终止位数组 + 空闲槽位图；`trie<T>` 每节点一个值槽。
+- **`with(prefix)`** 当且仅当 `prefix` 下方有终止节点；`prefix` 本身可以不是键。
+- **`erase` 会剪枝**：清终止位后，若该节点无子节点且非终止，就断开「父 → 该节点」这条边并释放槽位，然后沿父链向上继续，直到遇到终止节点或仍有兄弟的节点为止；后续插入复用被释放的槽位，因此反复插删时 `used()` **不再单调增长**，全部删除后回到 1。`erase_with_prefix` 清空整棵子树后同样沿父链回收。
+- **rebuild / relocate**（槽位冲突 / 数组耗尽 / 出边放不下）→ **所有元素引用与指针失效**。
+- 槽位冲突时只迁移被阻塞节点自身的出边（为该节点换一个 base，重写其子槽与孙槽的 `check`）；整表重插、按 `max(2 × 容量, used + 待插节点 + 8)` 扩容只是兜底路径。
+- **`capacity()`** / **`used()`**：槽位总数 / 已占用槽位数（根槽始终计入），均为 O(1)；`size()` 仍是键数。
+- **`compress()`** / **`shrink_to_fit()`**：把双数组重排到 `next_power_of_two(used() + 8)` 个槽位（至少 64），成功返回 `true`；放不下时保留原数组并返回 `false`。键与值保持不变，引用失效。
+- **分配失败** → `std::bad_alloc`。
+- **`clear`** 析构所有值并重置标志，但保留已分配数组。
+- `trie<T>` 每键存值；`trie<void>` 只存键（`operator[]` 返回 `bool`）；`size()` 为键数。
+- **前缀接口**：`for_each_with_prefix`（按字节序、含前缀本身，`key` 视图仅在回调内有效）、`keys()` / `keys_with_prefix()`（`std::vector<std::string>`）、`longest_prefix_of()`、`erase_with_prefix()`。
+- **无迭代器**；`for_each_with_prefix` 内不得修改或删除。
+- 查询 O(|key|)；`insert` 期望 O(|key| + 出边数)，单次 relocate 为 O(256 × 该节点子数)，rebuild 兜底最坏 O(容量 × 节点数)；`erase` 为 O(|key| × 256) = O(|key|)（字母表固定 256）且在同一次向上遍历中释放槽位；`compress` 为整表重插，O(目标容量 + 节点数 × 出边数)。
+- 拷贝按源容量 2 倍深拷（拷贝赋值用 copy-and-swap）；移动窃取（`noexcept`）后源为空但可用。`used()` 随拷贝复制 / 随移动转移；被移动后的对象 `capacity() == 0`、`used() == 0`。
+- `swap` 为 `noexcept`；`==` / `!=` 比较键与值；`<=>` 比较排序后的键序列、忽略值。
+- `constexpr` 要求同一次常量求值内成对分配 / 释放；不能声明 `constexpr` 全局对象。
+
+### 7. 分配器 / 其它
+- **`fixed_function`**：可调用对象须满足 `sizeof <= Capacity`、`alignof <= Alignment`、可拷贝、移动构造与析构 `noexcept` → 否则 UB。
 ## 许可证
 `kawaii`使用[MIT License](LICENSE)。

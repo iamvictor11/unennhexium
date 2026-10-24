@@ -97,7 +97,8 @@ constexpr bool constexpr_set_ops() noexcept
         return false;
     if (set.insert(items[3]).second || set.size() != 3)
         return false;
-    if (items[3].m_intrusiveSetHeight != 0)
+    utl::intrusive_set<item> free_probe;
+    if (!free_probe.insert(items[3]).second)
         return false;
     if (set.count(10) != 1 || set.count(99) != 0)
         return false;
@@ -113,8 +114,6 @@ constexpr bool constexpr_set_ops() noexcept
         return false;
     auto next = set.erase(set.find(20));
     if (set.size() != 2 || next->value != 30 || set.contains(20))
-        return false;
-    if (items[2].m_intrusiveSetHeight != 0 || items[2].m_intrusiveSetLeft != nullptr || items[2].m_intrusiveSetRight != nullptr)
         return false;
     set.clear();
     if (!set.empty() || set.begin() != set.end())
@@ -264,12 +263,8 @@ void test_insert()
     check_values("set 升序内容", set, { 1, 2, 3 });
     const auto rejected = set.insert(duplicate);
     check_bool("set 重复键返回 (existing, false)", !rejected.second && rejected.first->value == 3);
-    check_bool(
-        "被拒绝的元素仍是 free",
-        duplicate.m_intrusiveSetHeight == 0 &&
-        duplicate.m_intrusiveSetLeft == nullptr &&
-        duplicate.m_intrusiveSetRight == nullptr
-    );
+    item_set free_probe;
+    check_bool("被拒绝的元素仍是 free", free_probe.insert(duplicate).second && free_probe.size() == 1);
     check_size("set 重复 insert 不增长", set.size(), 3);
 
     item d{ 2 };
@@ -396,7 +391,6 @@ void test_erase_and_reuse()
     auto position = set.erase(set.find(3));
     check_size("erase(iterator) 后 size()", set.size(), 4);
     check_int("erase(iterator) 返回后继", position->value, 4);
-    check_bool("erase 只摘链：c 的 hook 归零", c.m_intrusiveSetHeight == 0 && c.m_intrusiveSetParent == nullptr);
     check_values("erase(iterator) 后内容", set, { 1, 2, 4, 5 });
     const auto reused = set.insert(c);
     check_bool("被摘下的元素可再次 insert", reused.second && set.size() == 5);
@@ -413,7 +407,8 @@ void test_erase_and_reuse()
     root_erase.insert(r4);
     check_size("erase 根（双孩子）返回 1", root_erase.erase(2), 1);
     check_values("erase 根（双孩子）后中序", root_erase, { 1, 3, 4 });
-    check_bool("被删根元素被摘链", r2.m_intrusiveSetHeight == 0 && r2.m_intrusiveSetLeft == nullptr);
+    const auto r2_reused = root_erase.insert(r2);
+    check_bool("被删根元素可重新插入", r2_reused.second && root_erase.size() == 4);
     check_bool("后继元素地址不变", std::addressof(*root_erase.find(3)) == std::addressof(r3));
 
     check_size("set erase(key) 命中返回 1", set.erase(4), 1);
@@ -434,7 +429,12 @@ void test_erase_and_reuse()
     ++stop;
     ranged.erase(ranged.begin(), stop);
     check_values("erase(first, last)", ranged, { 3, 4 });
-    check_bool("区间 erase 后前两个元素自由", k1.m_intrusiveSetHeight == 0 && k2.m_intrusiveSetHeight == 0);
+    const auto k1_reused = ranged.insert(k1);
+    const auto k2_reused = ranged.insert(k2);
+    check_bool(
+        "区间 erase 后前两个元素可重新插入",
+        k1_reused.second && k2_reused.second && ranged.size() == 4
+    );
 
     item q1{ 1 };
     item q2{ 2 };
@@ -445,13 +445,14 @@ void test_erase_and_reuse()
     cleared.insert(q3);
     cleared.clear();
     check_bool("clear 后为空", cleared.empty() && cleared.size() == 0);
+    const auto q3_reused = cleared.insert(q3);
+    const auto q1_reused = cleared.insert(q1);
+    const auto q2_reused = cleared.insert(q2);
     check_bool(
-        "clear 只摘链：三个元素都自由",
-        q1.m_intrusiveSetHeight == 0 && q2.m_intrusiveSetHeight == 0 && q3.m_intrusiveSetHeight == 0
+        "clear 后三个元素都可复用",
+        q1_reused.second && q2_reused.second && q3_reused.second && cleared.size() == 3
     );
-    cleared.insert(q3);
-    cleared.insert(q1);
-    check_values("clear 后复用元素", cleared, { 1, 3 });
+    check_values("clear 后复用元素", cleared, { 1, 2, 3 });
 
     item mm1{ 1 };
     item mm2{ 2 };
@@ -548,22 +549,22 @@ void test_dual_hook()
     check_size("两个容器各自持有元素", by_value.size() + by_tag.size(), 3);
     check_bool(
         "x 只进 set",
-        x.m_intrusiveSetLeft != nullptr || x.m_intrusiveSetHeight != 0
+        std::addressof(*by_value.begin()) == std::addressof(x)
     );
     check_bool(
         "y 同时挂在 set 与 list",
-        y.m_intrusiveSetHeight != 0 && static_cast<list_hook&>(y).m_intrusiveListNext != nullptr
+        std::addressof(*std::prev(by_value.end())) == std::addressof(y) &&
+        std::addressof(by_tag.front()) == std::addressof(y)
     );
     by_value.clear();
     check_bool(
         "清一个容器不影响另一个",
         by_tag.size() == 1 && std::addressof(by_tag.front()) == std::addressof(y)
     );
-    check_bool("清 set 后 y 的 set hook 归零", y.m_intrusiveSetHeight == 0);
+    check_bool("清 set 后 y 可重新插入", by_value.insert(y).second);
     check_bool(
         "y 的 list hook 仍成链",
-        static_cast<list_hook&>(y).m_intrusiveListPrev != nullptr &&
-        static_cast<list_hook&>(y).m_intrusiveListNext != nullptr
+        std::distance(by_tag.begin(), by_tag.end()) == 1
     );
     by_tag.clear();
 }
@@ -591,7 +592,6 @@ void test_contract()
     );
     check_bool("multiset insert 返回 iterator", std::is_same_v<decltype(std::declval<item_multiset&>().insert(std::declval<item&>())), item_multiset::iterator>);
     check_bool("set insert 返回 pair<iterator, bool>", std::is_same_v<decltype(std::declval<item_set&>().insert(std::declval<item&>())), std::pair<item_set::iterator, bool>>);
-    check_bool("hook 字段带族前缀", std::is_same_v<decltype(item::m_intrusiveSetHeight), unsigned char>);
 }
 }
 

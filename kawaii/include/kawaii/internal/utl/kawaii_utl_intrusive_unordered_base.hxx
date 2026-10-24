@@ -13,11 +13,20 @@
 
 namespace kawaii_internal::utl
 {
+template <typename Node>
+struct intrusive_unordered_set_node_policy;
+
+template <typename Node>
+struct intrusive_unordered_map_node_policy;
+
 // MARK: intrusive_unordered_set_node_t
 class intrusive_unordered_set_node_t
 {
 public:
+    constexpr intrusive_unordered_set_node_t() noexcept = default;
+private:
     intrusive_unordered_set_node_t* m_intrusiveUnorderedSetNext{ nullptr };
+    template <typename> friend struct intrusive_unordered_set_node_policy;
 };
 
 using intrusive_unordered_multiset_node_t = intrusive_unordered_set_node_t;
@@ -26,7 +35,10 @@ using intrusive_unordered_multiset_node_t = intrusive_unordered_set_node_t;
 class intrusive_unordered_map_node_t
 {
 public:
+    constexpr intrusive_unordered_map_node_t() noexcept = default;
+private:
     intrusive_unordered_map_node_t* m_intrusiveUnorderedMapNext{ nullptr };
+    template <typename> friend struct intrusive_unordered_map_node_policy;
 };
 
 using intrusive_unordered_multimap_node_t = intrusive_unordered_map_node_t;
