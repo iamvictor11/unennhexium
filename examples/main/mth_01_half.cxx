@@ -14,7 +14,8 @@
 //   8. numeric_limits / constant / std::hash
 
 #include "kua.hxx"
-
+#include kawaii_etc_ansi
+#include kawaii_mth_half
 #include <bit>
 #include <cmath>
 #include <cstdint>

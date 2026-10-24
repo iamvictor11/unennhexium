@@ -1,4 +1,6 @@
 #include "kua.hxx"
+#include kawaii_oop_interface
+#include <format>
 
 namespace oop = kawaii::oop;
 

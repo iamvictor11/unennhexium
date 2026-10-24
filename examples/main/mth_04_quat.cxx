@@ -13,7 +13,9 @@
 //   7. 与 mat 的 rotation 交叉验证
 
 #include "kua.hxx"
-
+#include kawaii_etc_ansi
+#include kawaii_mth_quat
+#include kawaii_mth_half
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

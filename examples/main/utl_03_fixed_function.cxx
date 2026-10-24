@@ -16,6 +16,8 @@
 //  10. 运行时：函数指针目标（经 ops 表）
 
 #include "kua.hxx"
+#include kawaii_etc_ansi
+#include kawaii_utl_fixed_function
 #include "kawaii/internal/utl/kawaii_utl_fixed_function.hxx"
 #include <cstddef>
 #include <cstdio>

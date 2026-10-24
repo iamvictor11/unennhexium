@@ -19,6 +19,8 @@
 //  13. 契约：get 不存在的键为 assert + UB（仅说明，不执行）
 
 #include "kua.hxx"
+#include kawaii_etc_ansi
+#include kawaii_utl_trie
 #include <cstdio>
 #include <string>
 #include <string_view>

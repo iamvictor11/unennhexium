@@ -14,6 +14,9 @@
 //   8. 契约装饰：满容量 / 外来迭代器为 assert + UB
 
 #include "kua.hxx"
+#include kawaii_etc_ansi
+#include kawaii_utl_fixed_set
+#include kawaii_utl_fixed_multiset
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

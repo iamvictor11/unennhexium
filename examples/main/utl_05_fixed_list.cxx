@@ -14,6 +14,8 @@
 //   8. splice / merge（同池：仅同一对象）
 
 #include "kua.hxx"
+#include kawaii_etc_ansi
+#include kawaii_utl_fixed_list
 #include <cstddef>
 #include <cstdio>
 #include <functional>

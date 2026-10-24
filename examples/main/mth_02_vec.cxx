@@ -14,7 +14,9 @@
 //   8. 返回类型契约（输入元素类型 = 输出元素类型）
 
 #include "kua.hxx"
-
+#include kawaii_etc_ansi
+#include kawaii_mth_vec
+#include kawaii_mth_half
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
