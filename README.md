@@ -62,25 +62,27 @@ The undefined behavior below is triggered only when the caller violates a precon
 
 ### 4. Hierarchies
 - Both are **forests**: no unique root, each node has `0..n` children in insertion order.
-- **Root creation**: `emplace_back(nullptr, ...)` / `emplace_front(nullptr, ...)`, or `push_back` / `push_front` in the intrusive version.
-- **Traversal**: `for_each_preorder` / `for_each_postorder` / `for_each_breadth_first`, `children(node)`, `for_each_child`.
-- **Modifying the structure during traversal** → UB.
-- **`sort(parent, cmp)`** is stable and touches only that parent's direct children; `sort(cmp)` sorts every level, the root chain included.
-- **`front` / `back` on a childless node** → UB.
-- **`push_back` / `push_front` / `insert` need a free leaf** (no parent, not linked) → UB.
-- **`extract(child)`** only unlinks: the node becomes a root and `size()` is unchanged.
-- **`erase(child)`** removes and destroys the whole subtree (intrusive only relinks).
-- **`erase_promote(n)`** promotes children in original order into `n`'s position (intrusive relinks only); root children become roots; returns `n`'s parent or `nullptr`.
-- **`extract_children(n)`** promotes the children but keeps `n` in place, now a leaf; `size()` is unchanged.
-- **`pop_front(parent)` / `pop_back(parent)`** erase the first / last direct child; a `nullptr` parent means the root chain.
-- **`hierarchy`**: `std::allocator` per node, deep copy, steal on move (`noexcept`), `erase` / `clear` destroy values and release nodes.
-- **`intrusive_hierarchy`** follows section 3: public `intrusive_hierarchy_node_t`, outlive the container, unlink before destruction → UB.
-- **`intrusive_hierarchy`** allocates nothing; `erase` / `clear` only relink; never in two hierarchies with the same hook type.
-- Both share `hierarchy_detail`; intrusive is fully `constexpr`, `hierarchy` only with constexpr allocation inside one constant evaluation.
+- **`hierarchy` storage**: one contiguous `std::allocator` array; every parent / child / sibling link is a `uint32_t` **slot index** (slot 0 is the invalid-handle sentinel). Growing and reallocating the array therefore never invalidates handles or indices.
+- **`fixed_hierarchy`**: same API and semantics as `hierarchy`, but the slot array lives inline in the object (`fixed_hierarchy<T, Capacity[, keyed]>`; `capacity() == max_size() == Capacity`, with one extra invisible sentinel slot that no public API exposes). Inserting into a full tree is `assert` + UB. Handles, generations, insertion order, sorting, traversal, copy / move / swap and keyed names behave exactly like `hierarchy`; move and `swap` transfer nodes slot by slot, so handles travel with their nodes, and they are `noexcept` when the element type's move constructor is `noexcept`.
+- **Handles**: `hierarchy_node_handle{ index, generation }`; `index == 0` is invalid. Freeing a slot increments its `generation`, so an old handle dies immediately; reusing that slot hands out only the new generation. `contains(handle)` is the only liveness test. `get` / `erase` / `erase_promote` / `extract` / `extract_children` / `children` / `parent` / `count_children` / `is_root` / `sort` / `set_name` etc. on a stale handle → **UB**. Handles belong to their hierarchy only; a handle from another tree is not meaningful even if its index/generation happen to match. Handles are invalidated by `clear`, by `erase` / `erase_promote` for the affected node/subtree, and by assignment into the tree; `swap` and move carry the handles with their nodes.
+- **References**: `get` returns a reference; growing the node array invalidates value references/pointers, while handles and indices survive. Iterators/ranges hold indices too, so growth does not invalidate them; modifying the structure during traversal is still UB. For keyed trees, the `name(handle)` view is invalidated by growth, `set_name`, `erase`, and `clear`.
+- **Insertion**: `emplace_back(parent, ...)` / `emplace_front(parent, ...)` / `push_back` / `push_front` / `insert(pos, parent, value)` take a parent **handle**; pass `{}` (invalid handle) as `parent` for the root chain. `insert` appends when `pos` is invalid.
+- **Queries**: `roots()` (forward range of handles), `children(parent)` (forward range of handles), `parent`, `count_children`, `is_root`, `contains`, `get`, `size`, `empty`, `clear`.
+- **Mutation**: `erase(handle)` removes and destroys the whole subtree; `erase_promote(handle)` promotes the children in original order into the node's position (root children become roots) and returns the parent handle or `{}`; `extract(handle)` moves the node (with its subtree) to the root chain; `extract_children(handle)` promotes the children but keeps the node in place as a leaf. `extract` / `extract_children` do not change `size()`.
+- **Traversal**: `for_each_preorder` / `for_each_postorder` / `for_each_breadth_first`; the callback receives `(handle, T&)` (the const overload receives `(handle, const T&)`).
+- **Sorting**: `sort(parent, cmp)` is **stable** and touches only that parent's direct children (an invalid parent handle means the root chain); `sort(cmp)` sorts every level including the root chain; `sort()` uses `std::less`.
+- **Copy / move / swap / equality**: copy is deep (structure, values, and keyed names); move steals and is `noexcept`; `swap` is `noexcept` and keeps handles valid against the swapped contents; `==` / `!=` compare structure and values (keyed names are ignored).
+- **`clear()`** destroys values and returns slots to the free chain but keeps the allocated storage; freed slots are generation-bumped, so handles invalidated by `clear()` stay invalid.
+- **Key path** — available only on `hierarchy<T, keyed>`:
+  - A node's name is optional. `set_name(handle, string_view)` **asserts that the name contains no `'/'`**; `name(handle)` returns a `std::string_view`. Unnamed nodes (empty name) are skipped by `find`.
+  - `find(path)` searches from the **root chain**; `find(parent, path)` searches relative to that parent. `find` / `find_or_null` return an **invalid handle** (`index == 0`) on a miss.
+  - Path splitting: separator is `'/'`; **empty segments are skipped**, so `a//b`, `/a/b`, and `a/b/` all address the same node as `a/b`. A path with no non-empty segment (`""`, `"/"`, `"//"`) misses. There is no escape syntax; `.` and `..` are ordinary names. Duplicate names resolve to the first node in sibling order.
+  - The non-keyed version stores **no name** and does not provide `find` / `find_or_null` / `set_name` / `name` at all (they are constrained out, so `requires { h.find("a"); }` is `false`).
+- **`constexpr`**: all operations are `constexpr` as far as `std::allocator` (and, for keyed names, `std::string`) allows inside one constant evaluation; no `constexpr` globals.
 
 ### 5. Smart pointers
 - `T` must derive from `enable_intrusive_from_this` **publicly and non-virtually**; otherwise ill-formed.
-- Counters are **public bases** of `enable_intrusive_from_this_t`, not `final`, with a virtual destructor → no hand-written virtual dtor; `dynamic_pointer_cast` and base-typed deletion are safe.
+- Counters are **public bases** of `enable_intrusive_from_this`, not `final`, with a virtual destructor → no hand-written virtual dtor; `dynamic_pointer_cast` and base-typed deletion are safe.
 - Counter methods: `intrusive_use_count()` / `intrusive_add_ref()` / `intrusive_release()`; public `use_count()` keeps the `shared_ptr` name.
 - **Non-atomic counter shared across threads** → UB.
 - **`intrusive_from_this`** only on an object created with `new` and already owned by an `intrusive_ptr` → otherwise UB.
@@ -88,7 +90,7 @@ The undefined behavior below is triggered only when the caller violates a precon
 - **Cast losing the counter subobject** → `use_count()` / `intrusive_release()` UB.
 - **`unique_ptr` takeover with a non-zero count** → UB; `(T*, false)` / `reset(p, false)` adopt an already-owned reference without incrementing.
 - **Not provided**: `weak_ptr`, custom deleter / allocator, fused `make_shared` allocation, `std::atomic<std::shared_ptr>` specialization, aliasing constructor.
-- `safe_object_t<T>` must be inherited **publicly and non-virtually** (CRTP), else ill-formed.
+- `safe_object<T>` must be inherited **publicly and non-virtually** (CRTP), else ill-formed.
 - **`safe_ptr` does not own**: it only nulls the pointer once the object dies.
 - **Thread-unsafe**: concurrent registration / unregistration of `safe_ptr`s on one object → UB.
 - **Reference chain is per object**: a copy or move starts with an empty chain.

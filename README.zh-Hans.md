@@ -61,26 +61,28 @@
 - `intrusive_unordered_*` 是视图：只保存桶数组、计数、哈希、相等谓词与负载因子。
 
 ### 4. 层级结构
-- 两版都是**森林**：无唯一根，每节点 `0..n` 个直接子节点，顺序即插入顺序。
-- **建根**：`emplace_back(nullptr, ...)` / `emplace_front(nullptr, ...)`，intrusive 版用 `push_back` / `push_front`。
-- **遍历**：`for_each_preorder` / `for_each_postorder` / `for_each_breadth_first`、`children(node)`、`for_each_child`。
-- **遍历期间修改结构** → UB。
-- **`sort(parent, cmp)`** 稳定，只重排该父节点的直接子节点；`sort(cmp)` 对每层（含根链）。
-- **无子节点上 `front` / `back`** → UB。
-- **`push_back` / `push_front` / `insert` 要求 free 的叶子**（无父、未挂链）→ UB。
-- **`extract(child)`** 只摘链：节点成为根，`size()` 不变。
-- **`erase(child)`** 摘除并销毁整棵子树（intrusive 只重接）。
-- **`erase_promote(n)`** 子节点按原顺序占据 `n` 的位置（intrusive 只重接）；根的子节点成为新根；返回父节点或 `nullptr`。
-- **`extract_children(n)`** 提升子节点但保留 `n` 原位（`n` 变叶子），`size()` 不变。
-- **`pop_front(parent)` / `pop_back(parent)`** 删首个 / 末个直接子节点；`nullptr` 表示根链。
-- **`hierarchy`**：逐节点 `std::allocator`，深拷贝、移动窃取（`noexcept`），`erase` / `clear` 析构值并归还节点。
-- **`intrusive_hierarchy`** 遵循第 3 节：公有继承 `intrusive_hierarchy_node_t`，比容器活得久、销毁前摘链 → UB。
-- **`intrusive_hierarchy`** 不分配任何东西；`erase` / `clear` 只重接；同一 hook 类型不得挂两个 hierarchy。
-- 两版共用 `hierarchy_detail`；intrusive 完全 `constexpr`，`hierarchy` 需 constexpr 分配且生命周期在同一次常量求值内。
+- 两者都是**森林**：无唯一根，每节点 `0..n` 个直接子节点，顺序即插入顺序。
+- **`hierarchy` 的存储**：一整段连续的 `std::allocator` 数组；父/子/兄弟链接全是 `uint32_t` **槽位下标**（0 号槽是无效句柄哨兵）。因此扩容搬迁不会让句柄或下标失效。
+- **`fixed_hierarchy`**：API 与语义和 `hierarchy` 完全一致，但槽位数组内联在对象里（`fixed_hierarchy<T, Capacity[, keyed]>`；`capacity() == max_size() == Capacity`，内部另有 1 个不可见哨兵槽，任何公开 API 都不会产出指向它的句柄）。满容量插入 = `assert` + UB。句柄、generation、插入顺序、排序、遍历、拷贝 / 移动 / swap 与 keyed 名字的行为都与 `hierarchy` 相同；移动与 `swap` 按槽位逐个转移节点，句柄随节点走；元素类型的移动构造为 `noexcept` 时移动 / `swap` 也是 `noexcept`。
+- **句柄**：`hierarchy_node_handle{ index, generation }`；`index == 0` 无效。槽位释放时 `generation` 递增，旧句柄立即失效；之后复用该槽位只会拿到新的代数。`contains(handle)` 是唯一的存活判定；对失效句柄调用 `get` / `erase` / `erase_promote` / `extract` / `extract_children` / `children` / `parent` / `count_children` / `is_root` / `sort` / `set_name` 等 → **UB**。句柄只属于所属的 hierarchy，不能跨树使用（即使下标与代数碰巧相同）。`clear`、`erase` / `erase_promote`（受影响节点/子树）、以及向容器赋值都会让相关句柄失效；`swap` 与移动会带着节点转移句柄。
+- **引用**：`get` 返回引用；扩容会让值的引用/指针失效，但句柄与下标仍然有效。迭代器/range 也只保存下标，扩容不会使其失效；遍历期间修改结构仍是 UB。keyed 树的 `name(handle)` 视图会因扩容、`set_name`、`erase`、`clear` 失效。
+- **插入**：`emplace_back(parent, ...)` / `emplace_front(parent, ...)` / `push_back` / `push_front` / `insert(pos, parent, value)` 的 parent 是**句柄**；根链传无效句柄 `{}`。`insert` 的 `pos` 为无效句柄时表示追加。
+- **查询**：`roots()`（句柄 forward range）、`children(parent)`（句柄 forward range）、`parent`、`count_children`、`is_root`、`contains`、`get`、`size`、`empty`、`clear`。
+- **改动**：`erase(handle)` 摘除并销毁整棵子树；`erase_promote(handle)` 让子节点按原顺序占据该节点的位置（根的子节点成为新根），返回父句柄或 `{}`；`extract(handle)` 把节点（连同子树）移到根链；`extract_children(handle)` 提升子节点但保留该节点原位（变成叶子）。`extract` / `extract_children` 不改变 `size()`。
+- **遍历**：`for_each_preorder` / `for_each_postorder` / `for_each_breadth_first`；回调收到 `(handle, T&)`（const 重载收到 `(handle, const T&)`）。
+- **排序**：`sort(parent, cmp)` **稳定**，只重排该父节点的直接子节点（父句柄无效表示根链）；`sort(cmp)` 对每层（含根链）排序；`sort()` 用 `std::less`。
+- **拷贝 / 移动 / swap / 相等**：拷贝是深拷贝（结构、值、keyed 名字）；移动窃取且 `noexcept`；`swap` 为 `noexcept`，交换后句柄对新的内容仍然有效；`==` / `!=` 比较结构 + 值（keyed 名字不参与比较）。
+- **`clear()`** 销毁值并把槽位归还自由链，但保留已分配的存储；释放的槽位会递增代数，所以因 `clear()` 失效的句柄继续保持失效。
+- **key path** —— 仅 `hierarchy<T, keyed>` 提供：
+  - 节点名字可选。`set_name(handle, string_view)` **断言名字不含 `'/'`**；`name(handle)` 返回 `std::string_view`。未命名节点（空名字）会被 `find` 跳过。
+  - `find(path)` 从**根链**开始找；`find(parent, path)` 相对该父节点找。`find` / `find_or_null` 找不到时返回**无效句柄**（`index == 0`）。
+  - 路径切分：分隔符是 `'/'`；**空段被跳过**，所以 `a//b`、`/a/b`、`a/b/` 与 `a/b` 指向同一节点。没有任何非空段的路径（`""`、`"/"`、`"//"`）算找不到。没有转义语法；`.` 和 `..` 只是普通名字。重名时取兄弟顺序里的第一个。
+  - 非 keyed 版本**不存 name**，完全不提供 `find` / `find_or_null` / `set_name` / `name`（被约束掉，`requires { h.find("a"); }` 为 `false`）。
+- **`constexpr`**：在 `std::allocator`（keyed 名字还需 `std::string`）允许的范围内，函数内构造-使用-销毁可常量求值；没有 `constexpr` 全局对象。
 
 ### 5. 智能指针
 - `T` 必须**公有且非虚**派生自 `enable_intrusive_from_this`，否则为编译期错误。
-- 计数器是 `enable_intrusive_from_this_t` 的**公有基类**、非 `final`、带虚析构 → 无需手写虚析构；`dynamic_pointer_cast` 与经基类删除安全。
+- 计数器是 `enable_intrusive_from_this` 的**公有基类**、非 `final`、带虚析构 → 无需手写虚析构；`dynamic_pointer_cast` 与经基类删除安全。
 - 计数器方法：`intrusive_use_count()` / `intrusive_add_ref()` / `intrusive_release()`；公开 `use_count()` 沿用 `shared_ptr` 名。
 - **非 atomic 计数器跨线程共享** → UB。
 - **`intrusive_from_this`** 只可用于 `new` 创建且已被 `intrusive_ptr` 持有的对象 → 否则 UB。
@@ -88,7 +90,7 @@
 - **cast 后触达不到同一计数器子对象** → `use_count()` / `intrusive_release()` UB。
 - **`unique_ptr` 接管时计数非 0** → UB；`(T*, false)` / `reset(p, false)` 接管已有引用、不自增。
 - **不提供**：`weak_ptr`、自定义 deleter / allocator、`make_shared` 合并分配、`std::atomic<std::shared_ptr>` 特化、aliasing 构造。
-- `safe_object_t<T>` 必须**公有且非虚**继承（CRTP），否则为编译期错误。
+- `safe_object<T>` 必须**公有且非虚**继承（CRTP），否则为编译期错误。
 - **`safe_ptr` 不拥有对象**：仅在对象销毁后置空。
 - **线程不安全**：同一对象上并发登记 / 注销 `safe_ptr` → UB。
 - **引用链按对象**：拷贝 / 移动后从空链开始。
