@@ -13,9 +13,9 @@
 //   7. constexpr 用例
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_fixed_unordered_map
-#include kawaii_utl_fixed_unordered_multimap
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_unordered_map.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_unordered_multimap.hxx"
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

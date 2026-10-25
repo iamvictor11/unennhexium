@@ -14,9 +14,9 @@
 //   8. 新增 std 接口：迭代器版 insert/erase、replace、find_*_of、resize_and_overwrite、ranges
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_fixed_string
-#include kawaii_utl_fixed_string_format
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_string.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_string_format.hxx"
 #include <array>
 #include <cstddef>
 #include <cstdio>

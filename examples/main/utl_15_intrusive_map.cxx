@@ -14,9 +14,9 @@
 //   8. 契约：无 operator[] / at / try_emplace / insert_or_assign、无拷贝/移动
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_intrusive_map
-#include kawaii_utl_intrusive_multimap
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_map.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_multimap.hxx"
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

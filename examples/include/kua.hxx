@@ -1,6 +1,5 @@
 #pragma once
 #include <iostream>
-#include "kawaii/kawaii.hxx"
 
 static inline void useUTF8()
 {

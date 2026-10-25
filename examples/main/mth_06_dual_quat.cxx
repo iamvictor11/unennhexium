@@ -14,8 +14,8 @@
 //   8. sclerp
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_mth_dual_quat
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/mth/kawaii_mth_dual_quat.hxx"
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

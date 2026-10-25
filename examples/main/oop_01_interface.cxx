@@ -1,5 +1,5 @@
 #include "kua.hxx"
-#include kawaii_oop_interface
+#include "kawaii/oop/kawaii_oop_interface.hxx"
 #include <format>
 
 namespace oop = kawaii::oop;

@@ -14,10 +14,10 @@
 //   8. constexpr 用例（栈数组 + 自定义 constexpr_hash）
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_intrusive_list
-#include kawaii_utl_intrusive_unordered_set
-#include kawaii_utl_intrusive_unordered_multiset
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_list.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_unordered_set.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_unordered_multiset.hxx"
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

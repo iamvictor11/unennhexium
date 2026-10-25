@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include "kawaii/internal/utl/kawaii_utl_fixed_string.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_string.hxx"
 #include <version>
 
 // MARK: format

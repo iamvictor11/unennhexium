@@ -2,14 +2,11 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include <cassert>
+#include "kawaii/internal/utl/kawaii_utl_tree_kernel.hxx"
 #include <cstddef>
 #include <iterator>
 #include <memory>
 #include <type_traits>
-#include <utility>
-
-#include "kawaii_utl_tree_kernel.hxx"
 
 namespace kawaii_internal::utl
 {

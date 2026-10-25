@@ -21,8 +21,8 @@
 //  15. 一次插入 1200 个键的耗时（std::chrono 粗校验）
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_trie
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_trie.hxx"
 #include <chrono>
 #include <cstddef>
 #include <cstdio>

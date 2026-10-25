@@ -15,8 +15,8 @@
 //   9. 契约：不做 auto_unlink，析构无 assert（不写会 UB 的用例）
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_intrusive_forward_list
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_forward_list.hxx"
 #include <cstddef>
 #include <cstdio>
 #include <functional>

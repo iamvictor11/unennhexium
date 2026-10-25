@@ -16,8 +16,8 @@
 //  10. 契约：容量满时插入 = assert + UB；非 keyed 无 key path；迭代器与 noexcept 面
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_fixed_hierarchy
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_hierarchy.hxx"
 #include <concepts>
 #include <cstddef>
 #include <cstdint>

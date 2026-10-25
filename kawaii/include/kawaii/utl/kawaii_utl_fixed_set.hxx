@@ -10,34 +10,29 @@
 #include <functional>
 #include <initializer_list>
 #include <iterator>
-#include <stdexcept>
-#include <tuple>
 #include <type_traits>
 #include <utility>
 
-#include "kawaii_utl_fixed_tree_base.hxx"
+#include "kawaii/internal/utl/kawaii_utl_fixed_tree_base.hxx"
 
 namespace kawaii_internal::utl
 {
-// MARK: fixed_map_t
-template <typename Key, typename T, size_t Capacity, typename Compare = std::less<Key> >
-class fixed_map_t final : private fixed_tree_detail::map_tree_t<Key, T, Capacity, Compare>
+// MARK: fixed_set_t
+template <typename T, size_t Capacity, typename Compare = std::less<T> >
+class fixed_set_t final : private fixed_tree_detail::set_tree_t<T, Capacity, Compare>
 {
-    using base_type = fixed_tree_detail::map_tree_t<Key, T, Capacity, Compare>;
-    static_assert(Capacity > 0, "fixed_map_t capacity must be greater than 0");
-    static_assert(
-        std::destructible<Key> && std::destructible<T>,
-        "fixed_map_t requires destructible key and mapped types"
-    );
-    static_assert(!std::is_const_v<Key>, "fixed_map_t requires a non-const key type");
-    static_assert(!std::is_reference_v<Key> && !std::is_reference_v<T>, "fixed_map_t requires object types");
+    using base_type = fixed_tree_detail::set_tree_t<T, Capacity, Compare>;
+    static_assert(Capacity > 0, "fixed_set_t capacity must be greater than 0");
+    static_assert(std::destructible<T>, "fixed_set_t requires a destructible element type");
+    static_assert(!std::is_const_v<T>, "fixed_set_t requires a non-const element type");
+    static_assert(!std::is_reference_v<T>, "fixed_set_t requires an object type");
 public:
-    using key_type = Key;
-    using mapped_type = T;
-    using value_type = std::pair<const Key, T>;
+    using key_type = typename base_type::key_type;
+    using value_type = typename base_type::value_type;
     using size_type = typename base_type::size_type;
     using difference_type = typename base_type::difference_type;
     using key_compare = typename base_type::key_compare;
+    using value_compare = Compare;
     using reference = value_type&;
     using const_reference = const value_type&;
     using pointer = value_type*;
@@ -46,26 +41,14 @@ public:
     using const_iterator = typename base_type::const_iterator;
     using reverse_iterator = std::reverse_iterator<iterator>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
-    class value_compare
-    {
-        friend class fixed_map_t;
-    private:
-        Compare m_comp;
-        explicit constexpr value_compare(const Compare& comp) : m_comp{ comp } {}
-    public:
-        constexpr bool operator()(const value_type& lhs, const value_type& rhs) const
-        {
-            return m_comp(lhs.first, rhs.first);
-        }
-    };
 private:
     using node_type = typename base_type::node_type;
     static constexpr bool s_nothrowMove = std::is_nothrow_move_constructible_v<value_type>;
 public:
-    constexpr fixed_map_t() noexcept = default;
-    explicit constexpr fixed_map_t(const Compare& comp) : base_type{ comp } {}
+    constexpr fixed_set_t() noexcept = default;
+    explicit constexpr fixed_set_t(const Compare& comp) : base_type{ comp } {}
     template <std::input_iterator InputIt>
-    constexpr fixed_map_t(InputIt first, InputIt last)
+    constexpr fixed_set_t(InputIt first, InputIt last)
     {
         try
         {
@@ -78,7 +61,7 @@ public:
         }
     }
     template <std::input_iterator InputIt>
-    constexpr fixed_map_t(InputIt first, InputIt last, const Compare& comp) : base_type{ comp }
+    constexpr fixed_set_t(InputIt first, InputIt last, const Compare& comp) : base_type{ comp }
     {
         try
         {
@@ -90,10 +73,10 @@ public:
             throw;
         }
     }
-    constexpr fixed_map_t(std::initializer_list<value_type> values) : fixed_map_t(values.begin(), values.end()) {}
-    constexpr fixed_map_t(std::initializer_list<value_type> values, const Compare& comp)
-        : fixed_map_t(values.begin(), values.end(), comp) {}
-    constexpr fixed_map_t(const fixed_map_t& other)
+    constexpr fixed_set_t(std::initializer_list<value_type> values) : fixed_set_t(values.begin(), values.end()) {}
+    constexpr fixed_set_t(std::initializer_list<value_type> values, const Compare& comp)
+        : fixed_set_t(values.begin(), values.end(), comp) {}
+    constexpr fixed_set_t(const fixed_set_t& other)
     requires (std::copy_constructible<value_type>) : base_type{ other.m_comp }
     {
         try
@@ -106,7 +89,7 @@ public:
             throw;
         }
     }
-    constexpr fixed_map_t(fixed_map_t&& other) noexcept (s_nothrowMove) : base_type{ other.m_comp }
+    constexpr fixed_set_t(fixed_set_t&& other) noexcept (s_nothrowMove) : base_type{ other.m_comp }
     {
         if constexpr (!s_nothrowMove)
         {
@@ -125,13 +108,13 @@ public:
             move_from_(other);
         }
     }
-    constexpr ~fixed_map_t()
+    constexpr ~fixed_set_t()
     {
         if constexpr (!std::is_trivially_destructible_v<value_type>)
             this->clear_();
     }
 public:
-    constexpr fixed_map_t& operator=(const fixed_map_t& other)
+    constexpr fixed_set_t& operator=(const fixed_set_t& other)
     requires (std::copy_constructible<value_type>)
     {
         if (this != &other)
@@ -150,7 +133,7 @@ public:
         }
         return *this;
     }
-    constexpr fixed_map_t& operator=(fixed_map_t&& other) noexcept (s_nothrowMove)
+    constexpr fixed_set_t& operator=(fixed_set_t&& other) noexcept (s_nothrowMove)
     {
         if (this != &other)
         {
@@ -194,17 +177,17 @@ public:
     constexpr size_type capacity() const noexcept { return Capacity; }
     constexpr size_type max_size() const noexcept { return Capacity; }
     constexpr key_compare key_comp() const { return this->m_comp; }
-    constexpr value_compare value_comp() const { return value_compare{ this->m_comp }; }
+    constexpr value_compare value_comp() const { return this->m_comp; }
 public:
     constexpr void clear() noexcept { this->clear_(); }
     constexpr std::pair<iterator, bool> insert(const_reference value)
     {
-        const auto result = this->insert_unique_(value.first, value);
+        const auto result = this->insert_unique_(value, value);
         return { this->make_iterator_(result.first), result.second };
     }
     constexpr std::pair<iterator, bool> insert(value_type&& value)
     {
-        const auto result = this->insert_unique_(value.first, std::move(value));
+        const auto result = this->insert_unique_(value, std::move(value));
         return { this->make_iterator_(result.first), result.second };
     }
     template <std::input_iterator InputIt>
@@ -220,74 +203,10 @@ public:
         auto value = value_type(std::forward<Args>(args)...);
         return insert(std::move(value));
     }
-    template <typename... Args>
-    constexpr std::pair<iterator, bool> try_emplace(const key_type& key, Args&&... args)
-    {
-        return try_emplace_impl_(key, std::forward<Args>(args)...);
-    }
-    template <typename... Args>
-    constexpr std::pair<iterator, bool> try_emplace(key_type&& key, Args&&... args)
-    {
-        return try_emplace_impl_(std::move(key), std::forward<Args>(args)...);
-    }
-    template <typename M>
-    requires (std::is_assignable_v<mapped_type&, M&&>)
-    constexpr std::pair<iterator, bool> insert_or_assign(const key_type& key, M&& obj)
-    {
-        return insert_or_assign_impl_(key, std::forward<M>(obj));
-    }
-    template <typename M>
-    requires (std::is_assignable_v<mapped_type&, M&&>)
-    constexpr std::pair<iterator, bool> insert_or_assign(key_type&& key, M&& obj)
-    {
-        return insert_or_assign_impl_(std::move(key), std::forward<M>(obj));
-    }
-    constexpr mapped_type& operator[](const key_type& key)
-    requires (std::default_initializable<mapped_type>)
-    {
-        node_type* node = this->find_node_(key);
-        if (node != nullptr)
-            return node->slot.value.second;
-        const auto result = this->insert_unique_(
-            key,
-            std::piecewise_construct,
-            std::forward_as_tuple(key),
-            std::tuple<>{}
-        );
-        return result.first->slot.value.second;
-    }
-    constexpr mapped_type& operator[](key_type&& key)
-    requires (std::default_initializable<mapped_type>)
-    {
-        node_type* node = this->find_node_(key);
-        if (node != nullptr)
-            return node->slot.value.second;
-        const auto result = this->insert_unique_(
-            key,
-            std::piecewise_construct,
-            std::forward_as_tuple(std::move(key)),
-            std::tuple<>{}
-        );
-        return result.first->slot.value.second;
-    }
-    constexpr mapped_type& at(const key_type& key)
-    {
-        node_type* node = this->find_node_(key);
-        if (node == nullptr)
-            throw std::out_of_range("fixed_map_t::at: key not found");
-        return node->slot.value.second;
-    }
-    constexpr const mapped_type& at(const key_type& key) const
-    {
-        node_type* node = this->find_node_(key);
-        if (node == nullptr)
-            throw std::out_of_range("fixed_map_t::at: key not found");
-        return node->slot.value.second;
-    }
     constexpr iterator erase(const_iterator position)
     {
         node_type* node = this->node_of_(position);
-        assert(node != nullptr && "fixed_map_t::erase: invalid position");
+        assert(node != nullptr && "fixed_set_t::erase: invalid position");
         node_type* next = fixed_tree_detail::successor_node_(node);
         this->erase_(node);
         return this->make_iterator_(next);
@@ -337,47 +256,16 @@ public:
         };
     }
 public:
-    constexpr void swap(fixed_map_t& other) noexcept (s_nothrowMove)
+    constexpr void swap(fixed_set_t& other) noexcept (s_nothrowMove)
     {
         if (this == &other)
             return;
-        fixed_map_t temp{ std::move(other) };
+        fixed_set_t temp{ std::move(other) };
         other = std::move(*this);
         *this = std::move(temp);
     }
 private:
-    template <typename KeyArg, typename... Args>
-    constexpr std::pair<iterator, bool> try_emplace_impl_(KeyArg&& key, Args&&... args)
-    {
-        node_type* node = this->find_node_(key);
-        if (node != nullptr)
-            return { this->make_iterator_(node), false };
-        const auto result = this->insert_unique_(
-            key,
-            std::piecewise_construct,
-            std::forward_as_tuple(std::forward<KeyArg>(key)),
-            std::forward_as_tuple(std::forward<Args>(args)...)
-        );
-        return { this->make_iterator_(result.first), result.second };
-    }
-    template <typename KeyArg, typename M>
-    constexpr std::pair<iterator, bool> insert_or_assign_impl_(KeyArg&& key, M&& obj)
-    {
-        node_type* node = this->find_node_(key);
-        if (node != nullptr)
-        {
-            node->slot.value.second = std::forward<M>(obj);
-            return { this->make_iterator_(node), false };
-        }
-        const auto result = this->insert_unique_(
-            key,
-            std::piecewise_construct,
-            std::forward_as_tuple(std::forward<KeyArg>(key)),
-            std::forward_as_tuple(std::forward<M>(obj))
-        );
-        return { this->make_iterator_(result.first), result.second };
-    }
-    constexpr void move_from_(fixed_map_t& other)
+    constexpr void move_from_(fixed_set_t& other)
     {
         for (iterator it = other.begin(); it != other.end(); ++it)
             insert(std::move(*it));
@@ -385,10 +273,10 @@ private:
     }
 };
 
-template <typename Key, typename T, size_t Capacity, typename Compare>
+template <typename T, size_t Capacity, typename Compare>
 constexpr bool operator==(
-    const fixed_map_t<Key, T, Capacity, Compare>& lhs,
-    const fixed_map_t<Key, T, Capacity, Compare>& rhs
+    const fixed_set_t<T, Capacity, Compare>& lhs,
+    const fixed_set_t<T, Capacity, Compare>& rhs
 )
 {
     if (lhs.size() != rhs.size())
@@ -396,21 +284,19 @@ constexpr bool operator==(
     return std::equal(lhs.begin(), lhs.end(), rhs.begin());
 }
 
-template <typename Key, typename T, size_t Capacity, typename Compare>
-requires (requires (const std::pair<const Key, T>& a, const std::pair<const Key, T>& b) { a <=> b; })
+template <typename T, size_t Capacity, typename Compare>
+requires (requires (const T& a, const T& b) { a <=> b; })
 constexpr auto operator<=>(
-    const fixed_map_t<Key, T, Capacity, Compare>& lhs,
-    const fixed_map_t<Key, T, Capacity, Compare>& rhs
+    const fixed_set_t<T, Capacity, Compare>& lhs,
+    const fixed_set_t<T, Capacity, Compare>& rhs
 )
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
 }
 
-template <typename Key, typename T, size_t Capacity, typename Compare>
-constexpr void swap(
-    fixed_map_t<Key, T, Capacity, Compare>& lhs,
-    fixed_map_t<Key, T, Capacity, Compare>& rhs
-) noexcept (noexcept (lhs.swap(rhs)))
+template <typename T, size_t Capacity, typename Compare>
+constexpr void swap(fixed_set_t<T, Capacity, Compare>& lhs, fixed_set_t<T, Capacity, Compare>& rhs)
+noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
 }
@@ -418,6 +304,6 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-template <typename Key, typename T, size_t Capacity, typename Compare = std::less<Key> >
-using fixed_map = ::kawaii_internal::utl::fixed_map_t<Key, T, Capacity, Compare>;
+template <typename T, size_t Capacity, typename Compare = std::less<T> >
+using fixed_set = ::kawaii_internal::utl::fixed_set_t<T, Capacity, Compare>;
 }

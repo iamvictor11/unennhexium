@@ -18,10 +18,10 @@
 //   12. viewport / project / unproject（屏幕空间 ↔ 世界空间）
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_mth_mat
-#include kawaii_mth_half
-#include kawaii_mth_quat
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/mth/kawaii_mth_mat.hxx"
+#include "kawaii/mth/kawaii_mth_half.hxx"
+#include "kawaii/mth/kawaii_mth_quat.hxx"
 #include <cmath>
 #include <cstddef>
 #include <cstdio>

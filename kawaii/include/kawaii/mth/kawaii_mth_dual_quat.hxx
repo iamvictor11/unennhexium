@@ -2,8 +2,8 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include "kawaii/internal/mth/kawaii_mth_quat.hxx"
-#include "kawaii/internal/mth/kawaii_mth_vec.hxx"
+#include "kawaii/mth/kawaii_mth_quat.hxx"
+#include "kawaii/mth/kawaii_mth_vec.hxx"
 
 namespace kawaii_internal::mth
 {

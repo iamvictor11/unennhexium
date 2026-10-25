@@ -8,18 +8,18 @@
 #include <memory>
 #include <utility>
 
-#include "kawaii_utl_intrusive_tree_base.hxx"
+#include "kawaii/internal/utl/kawaii_utl_intrusive_tree_base.hxx"
 
 namespace kawaii_internal::utl
 {
-// MARK: intrusive_multimap_t
+// MARK: intrusive_map_t
 template <
     typename T,
     typename KeyOfValue,
     typename Compare = std::less<intrusive_map_detail::key_of_value_key_t<KeyOfValue, T>>,
     typename Node = intrusive_map_node_t
 >
-class intrusive_multimap_t final : public intrusive_map_detail::map_base_t<T, KeyOfValue, Compare, Node>
+class intrusive_map_t final : public intrusive_map_detail::map_base_t<T, KeyOfValue, Compare, Node>
 {
     using base_type = intrusive_map_detail::map_base_t<T, KeyOfValue, Compare, Node>;
 public:
@@ -38,24 +38,25 @@ public:
     using reverse_iterator = typename base_type::reverse_iterator;
     using const_reverse_iterator = typename base_type::const_reverse_iterator;
 public:
-    constexpr intrusive_multimap_t() noexcept = default;
-    explicit constexpr intrusive_multimap_t(const Compare& comp) : base_type{ comp } {}
-    intrusive_multimap_t(const intrusive_multimap_t&) = delete;
-    intrusive_multimap_t(intrusive_multimap_t&&) = delete;
-    intrusive_multimap_t& operator=(const intrusive_multimap_t&) = delete;
-    intrusive_multimap_t& operator=(intrusive_multimap_t&&) = delete;
-    constexpr ~intrusive_multimap_t() = default;
+    constexpr intrusive_map_t() noexcept = default;
+    explicit constexpr intrusive_map_t(const Compare& comp) : base_type{ comp } {}
+    intrusive_map_t(const intrusive_map_t&) = delete;
+    intrusive_map_t(intrusive_map_t&&) = delete;
+    intrusive_map_t& operator=(const intrusive_map_t&) = delete;
+    intrusive_map_t& operator=(intrusive_map_t&&) = delete;
+    constexpr ~intrusive_map_t() = default;
 public:
-    constexpr iterator insert(reference value)
+    constexpr std::pair<iterator, bool> insert(reference value)
     {
-        return this->make_iterator_(this->insert_node_multi_(value));
+        const auto result = this->insert_node_unique_(value);
+        return { this->make_iterator_(result.first), result.second };
     }
 };
 
 template <typename T, typename KeyOfValue, typename Compare, typename Node>
 constexpr bool operator==(
-    const intrusive_multimap_t<T, KeyOfValue, Compare, Node>& lhs,
-    const intrusive_multimap_t<T, KeyOfValue, Compare, Node>& rhs
+    const intrusive_map_t<T, KeyOfValue, Compare, Node>& lhs,
+    const intrusive_map_t<T, KeyOfValue, Compare, Node>& rhs
 ) noexcept
 {
     if (lhs.size() != rhs.size())
@@ -75,8 +76,8 @@ constexpr bool operator==(
 template <typename T, typename KeyOfValue, typename Compare, typename Node>
 requires (requires (const T& a, const T& b) { a <=> b; })
 constexpr auto operator<=>(
-    const intrusive_multimap_t<T, KeyOfValue, Compare, Node>& lhs,
-    const intrusive_multimap_t<T, KeyOfValue, Compare, Node>& rhs
+    const intrusive_map_t<T, KeyOfValue, Compare, Node>& lhs,
+    const intrusive_map_t<T, KeyOfValue, Compare, Node>& rhs
 )
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
@@ -84,8 +85,8 @@ constexpr auto operator<=>(
 
 template <typename T, typename KeyOfValue, typename Compare, typename Node>
 constexpr void swap(
-    intrusive_multimap_t<T, KeyOfValue, Compare, Node>& lhs,
-    intrusive_multimap_t<T, KeyOfValue, Compare, Node>& rhs
+    intrusive_map_t<T, KeyOfValue, Compare, Node>& lhs,
+    intrusive_map_t<T, KeyOfValue, Compare, Node>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -94,7 +95,7 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-using intrusive_multimap_node = ::kawaii_internal::utl::intrusive_multimap_node_t;
+using intrusive_map_node = ::kawaii_internal::utl::intrusive_map_node_t;
 template <
     typename T,
     typename KeyOfValue,
@@ -103,5 +104,5 @@ template <
     >,
     typename Node = ::kawaii_internal::utl::intrusive_map_node_t
 >
-using intrusive_multimap = ::kawaii_internal::utl::intrusive_multimap_t<T, KeyOfValue, Compare, Node>;
+using intrusive_map = ::kawaii_internal::utl::intrusive_map_t<T, KeyOfValue, Compare, Node>;
 }

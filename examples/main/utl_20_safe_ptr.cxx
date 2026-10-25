@@ -13,8 +13,8 @@
 //   7. 编译期：constexpr 登记 / 析构置空 / 重指向 / swap，以及 noexcept 与布局
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_safe_ptr
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_safe_ptr.hxx"
 #include <cstddef>
 #include <cstdio>
 #include <optional>

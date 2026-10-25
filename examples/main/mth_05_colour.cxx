@@ -17,9 +17,9 @@
 //   11. color_t 的静态颜色构造：CSS 命名色（red / lime / green / orange / purple / gray 等 148 个）
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_mth_colour
-#include kawaii_mth_half
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/mth/kawaii_mth_colour.hxx"
+#include "kawaii/mth/kawaii_mth_half.hxx"
 #include <cmath>
 #include <cstddef>
 #include <cstdint>

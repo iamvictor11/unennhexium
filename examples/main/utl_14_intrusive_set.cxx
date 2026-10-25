@@ -15,10 +15,10 @@
 //   9. 契约：无拷贝/移动、无 emplace、hook 平凡析构
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_intrusive_list
-#include kawaii_utl_intrusive_set
-#include kawaii_utl_intrusive_multiset
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_list.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_set.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_multiset.hxx"
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

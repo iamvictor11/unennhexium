@@ -12,9 +12,9 @@
 //   6. constexpr 用例（int + 自定义 constexpr_hash）
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_fixed_unordered_set
-#include kawaii_utl_fixed_unordered_multiset
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_unordered_set.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_unordered_multiset.hxx"
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

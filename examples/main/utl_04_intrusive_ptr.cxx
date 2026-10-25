@@ -13,9 +13,8 @@
 //   7. 编译期：noexcept / constexpr / is_nothrow_swappable / 计数器继承与多态
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_intrusive_ptr
-#include "kawaii/internal/utl/kawaii_utl_intrusive_ptr.hxx"
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_ptr.hxx"
 #include <cstddef>
 #include <cstdio>
 #include <memory>

@@ -15,8 +15,8 @@
 //   9. 契约：非 keyed 版本没有 find / set_name / name；迭代器类别与 noexcept 面
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_hierarchy
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_hierarchy.hxx"
 #include <concepts>
 #include <cstddef>
 #include <cstdint>

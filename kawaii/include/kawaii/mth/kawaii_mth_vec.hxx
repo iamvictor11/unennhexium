@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include "kawaii/internal/mth/kawaii_mth_math.hxx"
+#include "kawaii/mth/kawaii_mth_math.hxx"
 #include <array>
 #include <cstdint>
 #include <algorithm>

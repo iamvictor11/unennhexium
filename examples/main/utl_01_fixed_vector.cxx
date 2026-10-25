@@ -15,8 +15,8 @@
 //   9. constexpr 用例：构造 / 修改 / 比较（平凡类型）
 
 #include "kua.hxx"
-#include kawaii_etc_ansi
-#include kawaii_utl_fixed_vector
+#include "kawaii/etc/kawaii_etc_ansi.hxx"
+#include "kawaii/utl/kawaii_utl_fixed_vector.hxx"
 #include <array>
 #include <cstddef>
 #include <cstdio>
