@@ -18,8 +18,8 @@
 #ifndef kawaii_fun_overload
 #define kawaii_fun_overload "kawaii/internal/fun/kawaii_fun_overload.hxx"
 #endif
-#ifndef kawaii_fun_type_level
-#define kawaii_fun_type_level "kawaii/internal/fun/kawaii_fun_type_level.hxx"
+#ifndef kawaii_fun_type_list
+#define kawaii_fun_type_list "kawaii/internal/fun/kawaii_fun_type_list.hxx"
 #endif
 #ifndef kawaii_fun_value_level
 #define kawaii_fun_value_level "kawaii/internal/fun/kawaii_fun_value_level.hxx"
@@ -172,7 +172,7 @@
 #include kawaii_etc_hash
 #include kawaii_etc_rank
 #include kawaii_fun_overload
-#include kawaii_fun_type_level
+#include kawaii_fun_type_list
 #include kawaii_fun_value_level
 #include kawaii_mpl_eval
 #include kawaii_mpl_type
