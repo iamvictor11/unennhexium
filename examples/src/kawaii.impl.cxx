@@ -1,2 +1,2 @@
 #define KAWAII_IMPLEMENTATION
-#include "kawaii/kawaii.hxx"
+// #include "kawaii/kawaii.hxx"
