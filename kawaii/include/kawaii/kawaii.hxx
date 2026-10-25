@@ -15,14 +15,17 @@
 #ifndef kawaii_etc_rank
 #define kawaii_etc_rank "kawaii/internal/etc/kawaii_etc_rank.hxx"
 #endif
+#ifndef kawaii_fun_either
+#define kawaii_fun_either "kawaii/internal/fun/kawaii_fun_either.hxx"
+#endif
+#ifndef kawaii_fun_maybe
+#define kawaii_fun_maybe "kawaii/internal/fun/kawaii_fun_maybe.hxx"
+#endif
 #ifndef kawaii_fun_overload
 #define kawaii_fun_overload "kawaii/internal/fun/kawaii_fun_overload.hxx"
 #endif
 #ifndef kawaii_fun_type_list
 #define kawaii_fun_type_list "kawaii/internal/fun/kawaii_fun_type_list.hxx"
-#endif
-#ifndef kawaii_fun_value_level
-#define kawaii_fun_value_level "kawaii/internal/fun/kawaii_fun_value_level.hxx"
 #endif
 #ifndef kawaii_mpl_eval
 #define kawaii_mpl_eval "kawaii/internal/mpl/kawaii_mpl_eval.hxx"
@@ -171,9 +174,10 @@
 #include kawaii_etc_ansi
 #include kawaii_etc_hash
 #include kawaii_etc_rank
+#include kawaii_fun_either
+#include kawaii_fun_maybe
 #include kawaii_fun_overload
 #include kawaii_fun_type_list
-#include kawaii_fun_value_level
 #include kawaii_mpl_eval
 #include kawaii_mpl_type
 #include kawaii_mpl_variant
