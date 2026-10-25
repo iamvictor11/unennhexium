@@ -552,7 +552,7 @@ constexpr void swap(intrusive_forward_list_t<T, Node>& lhs, intrusive_forward_li
 
 namespace kawaii::utl
 {
-using intrusive_forward_list_node_t = ::kawaii_internal::utl::intrusive_forward_list_node_t;
+using intrusive_forward_list_node = ::kawaii_internal::utl::intrusive_forward_list_node_t;
 template <typename T, typename Node = ::kawaii_internal::utl::intrusive_forward_list_node_t>
 using intrusive_forward_list = ::kawaii_internal::utl::intrusive_forward_list_t<T, Node>;
 }

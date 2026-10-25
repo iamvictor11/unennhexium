@@ -91,7 +91,7 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-using intrusive_set_node_t = ::kawaii_internal::utl::intrusive_set_node_t;
+using intrusive_set_node = ::kawaii_internal::utl::intrusive_set_node_t;
 template <typename T, typename Compare = std::less<T>, typename Node = ::kawaii_internal::utl::intrusive_set_node_t>
 using intrusive_set = ::kawaii_internal::utl::intrusive_set_t<T, Compare, Node>;
 }

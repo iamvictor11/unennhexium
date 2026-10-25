@@ -33,7 +33,7 @@
 namespace utl  = kawaii::utl;
 namespace ansi = kawaii::ansi;
 
-struct item : utl::intrusive_unordered_set_node_t
+struct item : utl::intrusive_unordered_set_node
 {
     int value{ 0 };
     constexpr item() noexcept = default;
@@ -52,9 +52,9 @@ struct constexpr_hash
     }
 };
 
-struct list_hook : utl::intrusive_list_node_t {};
+struct list_hook : utl::intrusive_list_node {};
 
-struct dual_item : utl::intrusive_unordered_set_node_t, list_hook
+struct dual_item : utl::intrusive_unordered_set_node, list_hook
 {
     int value{ 0 };
     constexpr dual_item() noexcept = default;
@@ -223,8 +223,8 @@ static_assert(std::is_same_v<item_set::size_type, std::size_t>);
 static_assert(std::is_same_v<item_set::difference_type, std::ptrdiff_t>);
 static_assert(std::is_same_v<item_set::hasher, constexpr_hash>);
 static_assert(std::is_same_v<item_set::key_equal, std::equal_to<item>>);
-static_assert(std::is_same_v<item_set::node_type, utl::intrusive_unordered_set_node_t>);
-static_assert(std::is_same_v<item_multiset::node_type, utl::intrusive_unordered_multiset_node_t>);
+static_assert(std::is_same_v<item_set::node_type, utl::intrusive_unordered_set_node>);
+static_assert(std::is_same_v<item_multiset::node_type, utl::intrusive_unordered_multiset_node>);
 static_assert(std::is_same_v<
     std::iterator_traits<item_set::iterator>::iterator_category,
     std::forward_iterator_tag
@@ -241,7 +241,7 @@ static_assert(!std::is_copy_constructible_v<item_set>);
 static_assert(!std::is_move_constructible_v<item_set>);
 static_assert(!std::is_copy_assignable_v<item_set>);
 static_assert(!std::is_move_assignable_v<item_set>);
-static_assert(std::is_trivially_destructible_v<utl::intrusive_unordered_set_node_t>);
+static_assert(std::is_trivially_destructible_v<utl::intrusive_unordered_set_node>);
 static_assert(!std::is_trivially_destructible_v<item_set>);
 static_assert(!has_emplace<item_set> && !has_assign<item_set> && !has_subscript<item_set>);
 static_assert(constexpr_set_ops());
@@ -621,7 +621,7 @@ void test_contract()
         "容器不提供 emplace / assign / operator[]",
         !has_emplace<item_set> && !has_assign<item_set> && !has_subscript<item_set>
     );
-    check_bool("hook 可平凡继承", std::is_trivially_destructible_v<utl::intrusive_unordered_set_node_t>);
+    check_bool("hook 可平凡继承", std::is_trivially_destructible_v<utl::intrusive_unordered_set_node>);
     check_bool("容器析构非平凡（释放桶数组）", !std::is_trivially_destructible_v<item_set>);
     check_bool(
         "size / empty / clear / swap 为 noexcept",
@@ -696,8 +696,8 @@ int main()
         sizeof(item_set), sizeof(item)
     );
     printf(
-        "  sizeof(intrusive_unordered_set_node_t) = %zu, sizeof(void*) = %zu（linked 标志多 1 字节，按对齐填充）\n",
-        sizeof(utl::intrusive_unordered_set_node_t), sizeof(void*)
+        "  sizeof(intrusive_unordered_set_node) = %zu, sizeof(void*) = %zu（linked 标志多 1 字节，按对齐填充）\n",
+        sizeof(utl::intrusive_unordered_set_node), sizeof(void*)
     );
 
     test_insert();

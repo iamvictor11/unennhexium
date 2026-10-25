@@ -95,7 +95,7 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-using intrusive_map_node_t = ::kawaii_internal::utl::intrusive_map_node_t;
+using intrusive_map_node = ::kawaii_internal::utl::intrusive_map_node_t;
 template <
     typename T,
     typename KeyOfValue,

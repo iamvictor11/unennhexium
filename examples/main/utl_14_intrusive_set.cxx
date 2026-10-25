@@ -34,7 +34,7 @@
 namespace utl  = kawaii::utl;
 namespace ansi = kawaii::ansi;
 
-struct item : utl::intrusive_set_node_t
+struct item : utl::intrusive_set_node
 {
     int value{ 0 };
     constexpr item() noexcept = default;
@@ -49,9 +49,9 @@ struct item_desc
     constexpr bool operator()(const item& lhs, const item& rhs) const noexcept { return lhs.value > rhs.value; }
 };
 
-struct list_hook : utl::intrusive_list_node_t {};
+struct list_hook : utl::intrusive_list_node {};
 
-struct dual_item : utl::intrusive_set_node_t, list_hook
+struct dual_item : utl::intrusive_set_node, list_hook
 {
     int value{ 0 };
     constexpr dual_item() noexcept = default;
@@ -157,8 +157,8 @@ static_assert(std::is_same_v<item_set::difference_type, std::ptrdiff_t>);
 static_assert(std::is_same_v<item_set::key_compare, std::less<item>>);
 static_assert(std::is_same_v<item_set::reference, item&>);
 static_assert(std::is_same_v<item_set::const_reference, const item&>);
-static_assert(std::is_same_v<item_set::node_type, utl::intrusive_set_node_t>);
-static_assert(std::is_same_v<item_multiset::node_type, utl::intrusive_multiset_node_t>);
+static_assert(std::is_same_v<item_set::node_type, utl::intrusive_set_node>);
+static_assert(std::is_same_v<item_multiset::node_type, utl::intrusive_multiset_node>);
 static_assert(std::bidirectional_iterator<item_set::iterator>);
 static_assert(std::bidirectional_iterator<item_set::const_iterator>);
 static_assert(std::convertible_to<item_set::iterator, item_set::const_iterator>);
@@ -581,7 +581,7 @@ void test_contract()
     section("9. 契约：无拷贝/移动、无 emplace、hook 平凡析构");
     check_bool("容器不可拷贝 / 不可移动", !std::is_copy_constructible_v<item_set> && !std::is_move_constructible_v<item_set>);
     check_bool("容器不提供 emplace / assign / operator[]", !has_emplace<item_set> && !has_assign<item_set> && !has_subscript<item_set>);
-    check_bool("hook 可平凡继承", std::is_trivially_destructible_v<utl::intrusive_set_node_t>);
+    check_bool("hook 可平凡继承", std::is_trivially_destructible_v<utl::intrusive_set_node>);
     check_bool("容器析构为平凡（不做任何事）", std::is_trivially_destructible_v<item_set>);
     check_bool(
         "size / empty / clear / swap 为 noexcept",

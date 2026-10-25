@@ -235,7 +235,7 @@ constexpr void swap(intrusive_hierarchy_t<T, Node>& lhs, intrusive_hierarchy_t<T
 
 namespace kawaii::utl
 {
-using ::kawaii_internal::utl::intrusive_hierarchy_node_t;
+using intrusive_hierarchy_node = ::kawaii_internal::utl::intrusive_hierarchy_node_t;
 template <typename T, typename Node = ::kawaii_internal::utl::intrusive_hierarchy_node_t>
 using intrusive_hierarchy = ::kawaii_internal::utl::intrusive_hierarchy_t<T, Node>;
 }

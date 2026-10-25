@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// utl_20_safe_ptr —— 检验 kawaii::utl::safe_ptr_t（无分配的 weak_ptr 替代品，对象析构时自动置空）
+// utl_20_safe_ptr —— 检验 kawaii::utl::safe_ptr（无分配的 weak_ptr 替代品，对象析构时自动置空）
 //
 //   1. 运行时：栈对象 + 两个 safe_ptr 的登记与观察（use_count / unique / empty / bool / 解引用）
 //   2. 运行时：对象析构后所有 safe_ptr 自动置空（嵌套作用域 + std::optional）
@@ -27,20 +27,20 @@ namespace ansi = kawaii::ansi;
 namespace
 {
 // MARK: 用例类型
-struct subject : utl::safe_object_t<subject>
+struct subject : utl::safe_object<subject>
 {
     int value{ 0 };
     constexpr subject(int v = 0) noexcept : value{ v } {}
 };
 
-using subject_ptr = utl::safe_ptr_t<subject>;
+using subject_ptr = utl::safe_ptr<subject>;
 
 // MARK: 编译期不变量
-static_assert(std::is_base_of_v<utl::safe_object_t<subject>, subject>);
-static_assert(!std::is_polymorphic_v<utl::safe_object_t<subject>>);
-static_assert(!std::has_virtual_destructor_v<utl::safe_object_t<subject>>);
-static_assert(std::is_standard_layout_v<utl::safe_object_t<subject>>);
-static_assert(sizeof(utl::safe_object_t<subject>) == sizeof(void*));
+static_assert(std::is_base_of_v<utl::safe_object<subject>, subject>);
+static_assert(!std::is_polymorphic_v<utl::safe_object<subject>>);
+static_assert(!std::has_virtual_destructor_v<utl::safe_object<subject>>);
+static_assert(std::is_standard_layout_v<utl::safe_object<subject>>);
+static_assert(sizeof(utl::safe_object<subject>) == sizeof(void*));
 static_assert(sizeof(subject_ptr) == 2 * sizeof(void*));
 static_assert(!std::is_convertible_v<subject*, subject_ptr>);
 static_assert(std::is_convertible_v<subject_ptr, subject*>);
@@ -410,8 +410,8 @@ int main()
         ansi::bold.data(), ansi::fg_cyan.data(), kReset
     );
     printf(
-        "  sizeof(safe_ptr_t<subject>) = %zu, sizeof(safe_object_t<subject>) = %zu, sizeof(subject) = %zu\n",
-        sizeof(subject_ptr), sizeof(utl::safe_object_t<subject>), sizeof(subject)
+        "  sizeof(safe_ptr<subject>) = %zu, sizeof(safe_object<subject>) = %zu, sizeof(subject) = %zu\n",
+        sizeof(subject_ptr), sizeof(utl::safe_object<subject>), sizeof(subject)
     );
     printf("  constexpr 用例已在编译期通过（登记 / 析构置空 / 重指向 / swap）\n");
 

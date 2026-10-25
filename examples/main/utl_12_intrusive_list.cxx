@@ -30,7 +30,7 @@
 namespace utl  = kawaii::utl;
 namespace ansi = kawaii::ansi;
 
-struct widget : utl::intrusive_list_node_t
+struct widget : utl::intrusive_list_node
 {
     int value{ 0 };
     constexpr widget() noexcept = default;
@@ -99,7 +99,7 @@ constexpr bool constexpr_intrusive_list_ops() noexcept
 }
 
 static_assert(std::is_same_v<widget_list::value_type, widget>);
-static_assert(std::is_same_v<widget_list::node_type, utl::intrusive_list_node_t>);
+static_assert(std::is_same_v<widget_list::node_type, utl::intrusive_list_node>);
 static_assert(std::is_same_v<widget_list::size_type, std::size_t>);
 static_assert(std::is_same_v<widget_list::difference_type, std::ptrdiff_t>);
 static_assert(std::is_same_v<widget_list::reference, widget&>);
@@ -517,8 +517,8 @@ void test_swap()
 void test_custom_hook()
 {
     section("7. 自定义 hook 派生类型：一个元素同时进两个容器");
-    struct value_hook : utl::intrusive_list_node_t {};
-    struct tag_hook : utl::intrusive_list_node_t {};
+    struct value_hook : utl::intrusive_list_node {};
+    struct tag_hook : utl::intrusive_list_node {};
     struct item : value_hook, tag_hook
     {
         int value{ 0 };
@@ -574,7 +574,7 @@ void test_contract()
         "没有 emplace / assign / resize",
         !has_emplace_front<widget_list> && !has_assign<widget_list> && !has_resize<widget_list>
     );
-    check_bool("hook 无虚析构（可平凡继承）", std::is_trivially_destructible_v<utl::intrusive_list_node_t>);
+    check_bool("hook 无虚析构（可平凡继承）", std::is_trivially_destructible_v<utl::intrusive_list_node>);
 }
 }
 

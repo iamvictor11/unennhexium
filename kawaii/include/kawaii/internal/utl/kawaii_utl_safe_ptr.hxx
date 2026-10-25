@@ -177,8 +177,6 @@ constexpr void swap(safe_ptr_t<T>& lhs, safe_ptr_t<T>& rhs) noexcept
 
 namespace kawaii::utl
 {
-using ::kawaii_internal::utl::safe_object_t;
-using ::kawaii_internal::utl::safe_ptr_t;
 template <typename T>
 using safe_object = ::kawaii_internal::utl::safe_object_t<T>;
 template <typename T>

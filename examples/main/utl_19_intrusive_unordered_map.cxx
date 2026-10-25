@@ -34,7 +34,7 @@
 namespace utl  = kawaii::utl;
 namespace ansi = kawaii::ansi;
 
-struct entry : utl::intrusive_unordered_map_node_t
+struct entry : utl::intrusive_unordered_map_node
 {
     int key{ 0 };
     int value{ 0 };
@@ -60,9 +60,9 @@ struct entry_hash
     }
 };
 
-struct list_hook : utl::intrusive_list_node_t {};
+struct list_hook : utl::intrusive_list_node {};
 
-struct dual_entry : utl::intrusive_unordered_map_node_t, list_hook
+struct dual_entry : utl::intrusive_unordered_map_node, list_hook
 {
     int key{ 0 };
     int value{ 0 };
@@ -267,8 +267,8 @@ static_assert(std::is_same_v<entry_map::size_type, std::size_t>);
 static_assert(std::is_same_v<entry_map::difference_type, std::ptrdiff_t>);
 static_assert(std::is_same_v<entry_map::hasher, entry_hash>);
 static_assert(std::is_same_v<entry_map::key_equal, std::equal_to<int>>);
-static_assert(std::is_same_v<entry_map::node_type, utl::intrusive_unordered_map_node_t>);
-static_assert(std::is_same_v<entry_multimap::node_type, utl::intrusive_unordered_multimap_node_t>);
+static_assert(std::is_same_v<entry_map::node_type, utl::intrusive_unordered_map_node>);
+static_assert(std::is_same_v<entry_multimap::node_type, utl::intrusive_unordered_multimap_node>);
 static_assert(std::is_same_v<
     std::iterator_traits<entry_map::iterator>::iterator_category,
     std::forward_iterator_tag
@@ -285,7 +285,7 @@ static_assert(!std::is_copy_constructible_v<entry_map>);
 static_assert(!std::is_move_constructible_v<entry_map>);
 static_assert(!std::is_copy_assignable_v<entry_map>);
 static_assert(!std::is_move_assignable_v<entry_map>);
-static_assert(std::is_trivially_destructible_v<utl::intrusive_unordered_map_node_t>);
+static_assert(std::is_trivially_destructible_v<utl::intrusive_unordered_map_node>);
 static_assert(!std::is_trivially_destructible_v<entry_map>);
 static_assert(constexpr_map_ops());
 static_assert(constexpr_map_rehash());
@@ -793,8 +793,8 @@ int main()
         sizeof(entry_map), sizeof(entry)
     );
     printf(
-        "  sizeof(intrusive_unordered_map_node_t) = %zu, sizeof(void*) = %zu（linked 标志多 1 字节，按对齐填充）\n",
-        sizeof(utl::intrusive_unordered_map_node_t), sizeof(void*)
+        "  sizeof(intrusive_unordered_map_node) = %zu, sizeof(void*) = %zu（linked 标志多 1 字节，按对齐填充）\n",
+        sizeof(utl::intrusive_unordered_map_node), sizeof(void*)
     );
 
     test_insert();

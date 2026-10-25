@@ -32,7 +32,7 @@
 namespace utl  = kawaii::utl;
 namespace ansi = kawaii::ansi;
 
-struct entry : utl::intrusive_map_node_t
+struct entry : utl::intrusive_map_node
 {
     int key{ 0 };
     int value{ 0 };
@@ -182,8 +182,8 @@ static_assert(std::is_same_v<entry_map::difference_type, std::ptrdiff_t>);
 static_assert(std::is_same_v<entry_map::key_compare, std::less<int>>);
 static_assert(std::is_same_v<entry_map::reference, entry&>);
 static_assert(std::is_same_v<entry_map::const_reference, const entry&>);
-static_assert(std::is_same_v<entry_map::node_type, utl::intrusive_map_node_t>);
-static_assert(std::is_same_v<entry_multimap::node_type, utl::intrusive_multimap_node_t>);
+static_assert(std::is_same_v<entry_map::node_type, utl::intrusive_map_node>);
+static_assert(std::is_same_v<entry_multimap::node_type, utl::intrusive_multimap_node>);
 static_assert(std::bidirectional_iterator<entry_map::iterator>);
 static_assert(std::bidirectional_iterator<entry_map::const_iterator>);
 static_assert(std::convertible_to<entry_map::iterator, entry_map::const_iterator>);
@@ -497,7 +497,7 @@ void test_contract()
     check_bool("无 at()", !has_at<entry_map>);
     check_bool("无 try_emplace()", !has_try_emplace<entry_map>);
     check_bool("无 insert_or_assign()", !has_insert_or_assign<entry_map>);
-    check_bool("hook 可平凡继承", std::is_trivially_destructible_v<utl::intrusive_map_node_t>);
+    check_bool("hook 可平凡继承", std::is_trivially_destructible_v<utl::intrusive_map_node>);
     check_bool("容器析构为平凡（不做任何事）", std::is_trivially_destructible_v<entry_map>);
     check_bool(
         "size / empty / clear / swap 为 noexcept",

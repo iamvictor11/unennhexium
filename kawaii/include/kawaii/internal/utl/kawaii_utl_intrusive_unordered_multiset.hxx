@@ -69,7 +69,7 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-using intrusive_unordered_multiset_node_t = ::kawaii_internal::utl::intrusive_unordered_multiset_node_t;
+using intrusive_unordered_multiset_node = ::kawaii_internal::utl::intrusive_unordered_multiset_node_t;
 template <
     typename T,
     typename Hash = std::hash<T>,
