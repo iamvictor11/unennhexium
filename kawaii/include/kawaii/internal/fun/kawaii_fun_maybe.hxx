@@ -3,20 +3,112 @@
 // License: MIT (see LICENSE)
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <type_traits>
+#include <utility>
+#include <compare>
 
 namespace kawaii_internal::fun
 {
+template <typename T> class maybe_t;
+
+template <typename> struct is_maybe : std::false_type {};
+template <typename T> struct is_maybe<maybe_t<T> > : std::true_type {};
+template <typename T>
+inline constexpr bool is_maybe_v = is_maybe<std::remove_cvref_t<T> >::value;
+
 // MARK: maybe_t
 template <typename T>
 class maybe_t final
 {
+    static_assert(!std::is_reference_v<T>, "maybe_t 的 T 不能是引用类型");
 private:
     std::optional<T> m_value;
+public:
+    constexpr maybe_t() noexcept = default;
+    constexpr maybe_t(std::nullopt_t) noexcept : m_value{ std::nullopt } {}
+    template <typename U = T>
+    requires (std::constructible_from<T, U&&> && (!std::same_as<std::remove_cvref_t<U>, maybe_t>) && (!std::same_as<std::remove_cvref_t<U>, std::nullopt_t>))
+    constexpr maybe_t(U&& value) noexcept (std::is_nothrow_constructible_v<T, U&&>) :
+        m_value{ std::forward<U>(value) } {}
+public:
+    constexpr bool okey() const noexcept { return m_value.has_value(); }
+    explicit constexpr operator bool() const noexcept { return m_value.has_value(); }
+public:
+    constexpr T& operator*() noexcept { return *m_value; }
+    constexpr const T& operator*() const noexcept { return *m_value; }
+    constexpr T* operator->() noexcept { return &*m_value; }
+    constexpr const T* operator->() const noexcept { return &*m_value; }
+    constexpr T& unwrap() { return *m_value; }
+    constexpr const T& unwrap() const { return *m_value; }
+public:
+    template <typename U>
+    constexpr T vor(U&& def) const&
+    { return m_value ? *m_value : static_cast<T>(std::forward<U>(def)); }
+    template <typename U>
+    constexpr T vor(U&& def) &&
+    { return m_value ? std::move(*m_value) : static_cast<T>(std::forward<U>(def)); }
+public:
+    friend constexpr bool operator==(const maybe_t& a, const maybe_t& b)
+    { return a.m_value == b.m_value; }
+    friend constexpr bool operator==(const maybe_t& a, std::nullopt_t) noexcept
+    { return !a.m_value.has_value(); }
+    template <typename U>
+    requires ((!std::same_as<std::remove_cvref_t<U>, maybe_t>) && (!std::same_as<std::remove_cvref_t<U>, std::nullopt_t>))
+    friend constexpr bool operator==(const maybe_t& a, const U& v)
+    { return a.m_value.has_value() && *a.m_value == v; }
+    friend constexpr auto operator<=>(const maybe_t& a, const maybe_t& b)
+    requires (std::three_way_comparable<T>)
+    { return a.m_value <=> b.m_value; }
+public:
+    template <typename F>
+    requires (std::invocable<F, const T&> && is_maybe_v<std::invoke_result_t<F, const T&> >)
+    constexpr auto bind(F&& f) const -> std::remove_cvref_t<std::invoke_result_t<F, const T&> >
+    {
+        using U = std::remove_cvref_t<std::invoke_result_t<F, const T&> >;
+        if (m_value.has_value())
+            return std::invoke(std::forward<F>(f), *m_value);
+        return U{ std::nullopt };
+    }
+    template <typename F>
+    requires (std::invocable<F, const T&>)
+    constexpr auto map(F&& f) const -> maybe_t<std::remove_cvref_t<std::invoke_result_t<F, const T&> > >
+    {
+        using U = std::remove_cvref_t<std::invoke_result_t<F, const T&> >;
+        if (m_value.has_value())
+            return maybe_t<U>{ std::invoke(std::forward<F>(f), *m_value) };
+        return maybe_t<U>{ std::nullopt };
+    }
 };
+
+template <typename T>
+inline constexpr maybe_t<std::remove_cvref_t<T> > just(T&& value)
+{ return maybe_t<std::remove_cvref_t<T> >{ std::forward<T>(value) }; }
+template <typename T>
+inline constexpr maybe_t<T> nothing = std::nullopt;
+
 }
 namespace kawaii::fun
 {
+using ::kawaii_internal::fun::is_maybe;
+using ::kawaii_internal::fun::is_maybe_v;
+
 template <typename T>
 using maybe = ::kawaii_internal::fun::maybe_t<T>;
+
+using ::kawaii_internal::fun::just;
+using ::kawaii_internal::fun::nothing;
+}
+// MARK: hash
+namespace std
+{
+template <typename T>
+struct hash<kawaii::fun::maybe<T> >
+{
+    size_t operator()(const kawaii::fun::maybe<T>& m) const noexcept
+    {
+        return m.okey() ? std::hash<T>{}(*m) : 0;
+    }
+};
 }
