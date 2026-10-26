@@ -79,16 +79,10 @@ inline constexpr uint64_t fnv1a(std::string_view s)
     }
     return h;
 }
-// MARK: types
-template<typename T>
-consteval std::uint64_t type_impl(std::source_location loc = std::source_location::current()) { return fnv1a(loc.function_name()); }
-template <typename T>
-inline constexpr uint64_t type = type_impl<T>();
 }
 namespace kawaii::hash
 {
 using ::kawaii_internal::hash::primes;
 using ::kawaii_internal::hash::mod;
 using ::kawaii_internal::hash::fnv1a;
-using ::kawaii_internal::hash::type;
 }
