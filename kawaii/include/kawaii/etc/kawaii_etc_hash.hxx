@@ -4,9 +4,12 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <string_view>
+#include <source_location>
 
 namespace kawaii_internal::hash
 {
+// MARK: prime
 inline constexpr auto primes = std::to_array<uint64_t>({
     1ull,
     5ull,
@@ -61,13 +64,31 @@ inline constexpr auto primes = std::to_array<uint64_t>({
     6597069766657ull,
 });
 template <std::size_t N>
-inline constexpr uint64_t mod_impl(uint64_t hash) { return hash % primes[N]; }
+inline constexpr uint64_t mod_impl(uint64_t h) { return h % primes[N]; }
 template <std::size_t... Is>
 inline constexpr auto make_mod(std::index_sequence<Is...>) { return std::to_array<uint64_t (*)(uint64_t)>({ &mod_impl<Is>... }); }
 inline constexpr auto mod = make_mod(std::make_index_sequence<std::size(primes)>{});
+// MARK: fnv1a
+inline constexpr uint64_t fnv1a(std::string_view s)
+{
+    uint64_t h = 1469598103934665603ull;
+    for (unsigned char c : s)
+    {
+        h ^= c;
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+// MARK: types
+template<typename T>
+consteval std::uint64_t type_impl(std::source_location loc = std::source_location::current()) { return fnv1a(loc.function_name()); }
+template <typename T>
+inline constexpr uint64_t type = type_impl<T>();
 }
 namespace kawaii::hash
 {
 using ::kawaii_internal::hash::primes;
 using ::kawaii_internal::hash::mod;
+using ::kawaii_internal::hash::fnv1a;
+using ::kawaii_internal::hash::type;
 }
