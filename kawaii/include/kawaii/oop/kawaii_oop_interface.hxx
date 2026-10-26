@@ -99,11 +99,11 @@ private:
 public:
     template <typename T>
     requires (!std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
-    constexpr interface_t(T& object) noexcept :
+    constexpr explicit interface_t(T& object) noexcept :
         m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
     template <typename T>
     requires (s_isConst && std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
-    constexpr interface_t(T& object) noexcept :
+    constexpr explicit interface_t(T& object) noexcept :
         m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
 public:
     template <typename Behavior, typename... Args>
