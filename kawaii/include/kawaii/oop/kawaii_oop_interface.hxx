@@ -46,7 +46,8 @@ class vtable_t final
 private:
     std::tuple<behavior_function_pointer<Behaviors>...> m_pBehaviorFunctions;
 public:
-    constexpr explicit vtable_t(behavior_function_pointer<Behaviors>... pointers) noexcept : m_pBehaviorFunctions{ pointers... } {}
+    constexpr explicit vtable_t(behavior_function_pointer<Behaviors>... pointers) noexcept :
+        m_pBehaviorFunctions{ pointers... } {}
 public:
     template <typename T>
     static constexpr const vtable_t* pointer() noexcept
@@ -98,62 +99,41 @@ private:
 public:
     template <typename T>
     requires (!std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
-    constexpr interface_t(T& object) noexcept : m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<T>() } {}
+    constexpr interface_t(T& object) noexcept :
+        m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
     template <typename T>
     requires (s_isConst && std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
-    constexpr interface_t(T& object) noexcept : m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<T>() } {}
+    constexpr interface_t(T& object) noexcept :
+        m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
 public:
     template <typename Behavior, typename... Args>
     constexpr decltype(auto) invoke(Args&&... args) const { return m_pVtable->template get<Behavior>()(m_pSelf, static_cast<Args&&>(args)...); }
 public:
-    template <typename T, typename... M>
-    friend constexpr bool is(const interface_t<M...>& object) noexcept;
-    template <typename T, interface_concept Interface>
-    friend constexpr auto* self(Interface* object) noexcept;
-    template <typename T, interface_concept Interface>
-    friend constexpr auto& self(Interface&& object);
+    template <typename T>
+    constexpr bool is() noexcept
+    {
+        return m_pVtable == vtable_type::template pointer<std::remove_cvref_t<T> >();
+    }
+    template <typename T>
+    constexpr auto* self() noexcept
+    {
+        if constexpr (s_isConst)
+        {
+            if (is<T>())
+                return static_cast<const T*>(m_pSelf);
+            return static_cast<const T*>(nullptr);
+        }
+        else
+        {
+            if (is<T>())
+                return static_cast<T*>(m_pSelf);
+            return static_cast<T*>(nullptr);
+        }
+    }
 };
-template <typename T, typename... M>
-constexpr bool is(const interface_t<M...>& object) noexcept
-{
-    return object.m_pVtable == interface_t<M...>::vtable_type::template pointer<T>();
-}
-template <typename T, interface_concept Interface>
-constexpr auto* self(Interface* object) noexcept
-{
-    if constexpr (std::decay_t<Interface>::is_const || std::is_const_v<std::remove_reference_t<Interface> >)
-    {
-        if (is<T>(*object))
-            return static_cast<const T*>(object->m_pSelf);
-        return static_cast<const T*>(nullptr);
-    }
-    else
-    {
-        if (is<T>(*object))
-            return static_cast<T*>(object->m_pSelf);
-        return static_cast<T*>(nullptr);
-    }
-}
-template <typename T, interface_concept Interface>
-constexpr auto& self(Interface&& object)
-{
-    if constexpr (std::decay_t<Interface>::is_const || std::is_const_v<std::remove_reference_t<Interface> >)
-    {
-        if (is<T>(object))
-            return *static_cast<const T*>(object.m_pSelf);
-    }
-    else
-    {
-        if (is<T>(object))
-            return *static_cast<T*>(object.m_pSelf);
-    }
-    throw std::bad_cast{};
-}
 }
 namespace kawaii::oop
 {
 template <typename... Behaviors>
 using interface = ::kawaii_internal::oop::interface_t<Behaviors...>;
-using ::kawaii_internal::oop::is;
-using ::kawaii_internal::oop::self;
 }

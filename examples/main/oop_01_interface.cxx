@@ -40,7 +40,6 @@ public:
     int value;
 public:
     const char* toString() const { return std::format("bar: value={}", value).c_str(); }
-    // const char* toString(int i) const { return std::format("bar: value={}", value + i).c_str(); }
     void inc(int i) { value += i; }
 };
 struct Quz final
@@ -60,11 +59,18 @@ int main(int argc, char* argv[])
     Bar bar {};
     Quz quz {};
     IFoo ibar { bar }, iquz { quz };
+
     ibar.invoke<Behavior_Inc>(1);
     printf("%s\n", ibar.invoke<Behavior_ToString>());
     printf("%s\n", ibar.invoke<Behavior_ToString2>(11));
     iquz.invoke<Behavior_Inc>(2);
     printf("%s\n", iquz.invoke<Behavior_ToString2>(11));
+
+    printf("ibar is bar: %d\n", ibar.is<Bar>());
+    printf("ibar is quz: %d\n", ibar.is<Quz>());
+
+    printf("iquz self<bar>: %p\n", iquz.self<Bar>());
+    printf("iquz self<quz>: %p\n", iquz.self<Quz>());
 
     waitEnter();
     return 0;
