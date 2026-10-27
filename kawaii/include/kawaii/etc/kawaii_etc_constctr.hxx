@@ -1,6 +1,28 @@
 #pragma once
 #include <type_traits>
 
+#if defined(__GNUC__) && !defined(__clang__)
+#   define KAWAII_FRIEND_RETURN_TYPE auto
+#else
+#	define KAWAII_FRIEND_RETURN_TYPE bool
+#endif
+
+#if !defined(KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN) && !defined(KAWAII_FRIEND_INJECTION_PRAGMA_END)
+#	if defined(__INTEL_COMPILER)
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN _Pragma("warning push"); _Pragma("warning disable 1624");
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_END   _Pragma("warning pop");
+#	elif defined(__clang__)
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN _Pragma("GCC diagnostic push"); _Pragma("GCC diagnostic ignored \"-Wundefined-internal\"");
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_END   _Pragma("GCC diagnostic pop");
+#	elif defined(__GNUC__)
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN _Pragma("GCC diagnostic push"); _Pragma("GCC diagnostic ignored \"-Wnon-template-friend\""); _Pragma("GCC diagnostic ignored \"-Wunused-function\"");
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_END   _Pragma("GCC diagnostic pop");
+#	else
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN
+#		define KAWAII_FRIEND_INJECTION_PRAGMA_END
+#	endif
+#endif
+
 namespace kawaii_internal::etc
 {
 namespace
@@ -19,38 +41,45 @@ public:
     {
         return curr_impl<Unique>(0) * Step + Start;
     }
+
 private:
     template <int I>
-    struct probe final
+    struct probe_t final
     {
-        friend constexpr bool marked(probe<I>) noexcept;
+        KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN
+        friend constexpr KAWAII_FRIEND_RETURN_TYPE marked(probe_t<I>) noexcept;
+        KAWAII_FRIEND_INJECTION_PRAGMA_END
     };
     template <int I>
-    struct mark final
+    struct mark_t final
     {
         static constexpr int value = I;
-        friend constexpr bool marked(probe<I>) noexcept { return true; }
+        friend constexpr KAWAII_FRIEND_RETURN_TYPE marked(probe_t<I>) noexcept { return true; }
     };
-    template <int Unique, int I = 0, bool = marked(probe<I>{})>
+    template <int Unique, int I = 0, int P = 0, bool = marked(probe_t<I + (1 << P) - 1>{})>
     static constexpr int next_impl(int) noexcept
     {
-        return next_impl<Unique, I + 1>(0);
+        static_assert(P < 30, "constctr overflow (>= 2^30)");
+        return next_impl<Unique, I, P + 1>(0);
     }
-    template <int Unique, int I = 0>
+    template <int Unique, int I = 0, int P = 0>
     static constexpr int next_impl(float) noexcept
     {
-        return mark<I>::value;
+        if constexpr (P == 0) return mark_t<I>::value;
+        else return next_impl<Unique, I + (1 << (P - 1)), 0>(0);
     }
-    template <int Unique, int I = 0, bool = marked(probe<I>{})>
+    template <int Unique, int I = 0, int P = 0, bool = marked(probe_t<I + (1 << P) - 1>{})>
     static constexpr int curr_impl(int) noexcept
     {
-        return curr_impl<Unique, I + 1>(0);
+        static_assert(P < 30, "constctr overflow (>= 2^30)");
+        return curr_impl<Unique, I, P + 1>(0);
     }
-    template <int Unique, int I = 0>
+    template <int Unique, int I = 0, int P = 0>
     static constexpr int curr_impl(float) noexcept
     {
-        static_assert(I > 0, "you must call next() before curr()!");
-        return I - 1;
+        static_assert(I != 0 || P != 0, "you must call constctr::next() before constctr::curr()!");
+        if constexpr (P == 0) return I - 1;
+        else return curr_impl<Unique, I + (1 << (P - 1)), 0>(0);
     }
 };
 }
@@ -61,3 +90,7 @@ namespace kawaii::etc
 template <typename Context = void, int Start = 0, int Step = 1>
 using constctr = ::kawaii_internal::etc::constctr_t<Context, Start, Step>;
 }
+
+#undef KAWAII_FRIEND_RETURN_TYPE
+#undef KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN
+#undef KAWAII_FRIEND_INJECTION_PRAGMA_END
