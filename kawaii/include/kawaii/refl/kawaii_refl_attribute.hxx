@@ -10,6 +10,9 @@
 
 namespace kawaii_internal::refl
 {
+// MARK: detail
+namespace attributable_detail
+{
 template <typename Attribute>
 concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute> >;
 // MARK: traits
@@ -46,11 +49,65 @@ struct field_attribute_entry final
     static constexpr auto field = Field;
     Attribute value;
 };
+
+// MARK: is
+template <typename LeftType, typename RightType, LeftType Left, RightType Right>
+inline constexpr bool is_type_same_and_value_equal_v = false;
+template <typename ValueType, ValueType Value>
+inline constexpr bool is_type_same_and_value_equal_v<ValueType, ValueType, Value, Value> = true;
+template <typename Entry, typename T, typename Attribute>
+inline constexpr bool is_type_attribute_of = false;
+template <typename EntryOwner, typename EntryAttribute, typename T, typename Attribute>
+inline constexpr bool is_type_attribute_of<type_attribute_entry<EntryOwner, EntryAttribute>, T, Attribute> =
+    std::is_same_v<EntryOwner, T> && std::is_same_v<EntryAttribute, Attribute>;
+template <typename Entry, typename T, auto Item, typename Attribute>
+inline constexpr bool is_item_attribute_of = false;
+template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, auto Item, typename Attribute>
+inline constexpr bool is_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Item, Attribute> =
+    std::is_same_v<EntryOwner, T> && is_type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item> && std::is_same_v<EntryAttribute, Attribute>;
+template <typename Entry, typename T, auto Field, typename Attribute>
+inline constexpr bool is_field_attribute_of = false;
+template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, auto Field, typename Attribute>
+inline constexpr bool is_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Field, Attribute> =
+    std::is_same_v<EntryOwner, T> && is_type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field> && std::is_same_v<EntryAttribute, Attribute>;
 // MARK: unique
 template <typename Entry, typename... Types>
 inline constexpr std::size_t entry_type_count_v = (std::size_t{0} + ... + (std::is_same_v<Entry, Types> ? 1 : 0));
 template <typename... Entries>
 inline constexpr bool entries_unique_v = ((entry_type_count_v<Entries, Entries...> == 1) && ...);
+// MARK: index
+template <typename T, typename Attribute, typename TupleType, std::size_t Index = 0>
+constexpr std::size_t type_attribute_index()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return SIZE_MAX;
+    else if constexpr (is_type_attribute_of<std::tuple_element_t<Index, TupleType>, T, Attribute>)
+        return Index;
+    else
+        return type_attribute_index<T, Attribute, TupleType, Index + 1>();
+}
+template <typename T, auto Item, typename Attribute, typename TupleType, std::size_t Index = 0>
+constexpr std::size_t item_attribute_index()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return SIZE_MAX;
+    else if constexpr (is_item_attribute_of<std::tuple_element_t<Index, TupleType>, T, Item, Attribute>)
+        return Index;
+    else
+        return item_attribute_index<T, Item, Attribute, TupleType, Index + 1>();
+}
+template <typename T, auto Field, typename Attribute, typename TupleType, std::size_t Index = 0>
+constexpr std::size_t field_attribute_index()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return SIZE_MAX;
+    else if constexpr (is_field_attribute_of<std::tuple_element_t<Index, TupleType>, T, Field, Attribute>)
+        return Index;
+    else
+        return field_attribute_index<T, Field, Attribute, TupleType, Index + 1>();
+}
+}
+using namespace attributable_detail;
 // MARK: registry
 template <typename... Entries>
 struct registry final
@@ -109,58 +166,6 @@ template <typename... Registries>
 static constexpr auto combine(Registries... registries)
 {
     return (registry<>{} + ... + registries);
-}
-// MARK: compare
-template <typename LeftType, typename RightType, LeftType Left, RightType Right>
-inline constexpr bool type_same_and_value_equal_v = false;
-template <typename ValueType, ValueType Value>
-inline constexpr bool type_same_and_value_equal_v<ValueType, ValueType, Value, Value> = true;
-// MARK: is
-template <typename Entry, typename T, typename Attribute>
-inline constexpr bool is_type_attribute_of = false;
-template <typename EntryOwner, typename EntryAttribute, typename T, typename Attribute>
-inline constexpr bool is_type_attribute_of<type_attribute_entry<EntryOwner, EntryAttribute>, T, Attribute> =
-    std::is_same_v<EntryOwner, T> && std::is_same_v<EntryAttribute, Attribute>;
-template <typename Entry, typename T, auto Item, typename Attribute>
-inline constexpr bool is_item_attribute_of = false;
-template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, auto Item, typename Attribute>
-inline constexpr bool is_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Item, Attribute> =
-    std::is_same_v<EntryOwner, T> && type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item> && std::is_same_v<EntryAttribute, Attribute>;
-template <typename Entry, typename T, auto Field, typename Attribute>
-inline constexpr bool is_field_attribute_of = false;
-template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, auto Field, typename Attribute>
-inline constexpr bool is_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Field, Attribute> =
-    std::is_same_v<EntryOwner, T> && type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field> && std::is_same_v<EntryAttribute, Attribute>;
-// MARK: index
-template <typename T, typename Attribute, typename TupleType, std::size_t Index = 0>
-constexpr std::size_t type_attribute_index()
-{
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return SIZE_MAX;
-    else if constexpr (is_type_attribute_of<std::tuple_element_t<Index, TupleType>, T, Attribute>)
-        return Index;
-    else
-        return type_attribute_index<T, Attribute, TupleType, Index + 1>();
-}
-template <typename T, auto Item, typename Attribute, typename TupleType, std::size_t Index = 0>
-constexpr std::size_t item_attribute_index()
-{
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return SIZE_MAX;
-    else if constexpr (is_item_attribute_of<std::tuple_element_t<Index, TupleType>, T, Item, Attribute>)
-        return Index;
-    else
-        return item_attribute_index<T, Item, Attribute, TupleType, Index + 1>();
-}
-template <typename T, auto Field, typename Attribute, typename TupleType, std::size_t Index = 0>
-constexpr std::size_t field_attribute_index()
-{
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return SIZE_MAX;
-    else if constexpr (is_field_attribute_of<std::tuple_element_t<Index, TupleType>, T, Field, Attribute>)
-        return Index;
-    else
-        return field_attribute_index<T, Field, Attribute, TupleType, Index + 1>();
 }
 // MARK: has
 template <typename T, typename Attribute, typename... Entries>
