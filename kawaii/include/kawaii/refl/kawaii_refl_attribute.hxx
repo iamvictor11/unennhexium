@@ -4,8 +4,8 @@
 #pragma once
 #include <array>
 #include <cassert>
-#include <cstddef>
 #include <concepts>
+#include <cstddef>
 #include <cstdlib>
 #include <tuple>
 #include <type_traits>
@@ -13,8 +13,10 @@
 
 namespace kawaii_internal::refl
 {
+// MARK: detail
 namespace attributable_detail
 {
+// MARK: concept detail
 template <typename Attribute>
 concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute> >;
 // MARK: traits detail
@@ -187,73 +189,9 @@ constexpr const Attribute* field_attribute_in_tuple(const std::tuple<Entries...>
         return field_attribute_in_tuple<T, Attribute, Field, Index + 1>(entries, field);
     }
 }
-template <typename T, typename Attribute, std::size_t Index = 0, typename... Entries>
-constexpr std::size_t item_attribute_runtime_index(const std::tuple<Entries...>& entries, T item) noexcept
-{
-    if constexpr (Index >= sizeof...(Entries))
-        return SIZE_MAX;
-    else if (item_attribute_at_entry<T, Attribute>(std::get<Index>(entries), item) != nullptr)
-        return Index;
-    else
-        return item_attribute_runtime_index<T, Attribute, Index + 1>(entries, item);
-}
-template <typename T, typename Attribute, typename Field, std::size_t Index = 0, typename... Entries>
-constexpr std::size_t field_attribute_runtime_index(const std::tuple<Entries...>& entries, Field field) noexcept
-{
-    if constexpr (Index >= sizeof...(Entries))
-        return SIZE_MAX;
-    else if (field_attribute_at_entry<T, Attribute>(std::get<Index>(entries), field) != nullptr)
-        return Index;
-    else
-        return field_attribute_runtime_index<T, Attribute, Field, Index + 1>(entries, field);
-}
-template <typename First, typename... Rest>
-struct first_type final
-{
-    using type = First;
-};
-template <typename... Types>
-using first_type_t = typename first_type<Types...>::type;
-template <typename Entry, typename T, typename TupleType, typename... Attributes>
-struct item_query_match final : std::false_type
-{
-};
-template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, typename TupleType, typename... Attributes>
-struct item_query_match<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, TupleType, Attributes...> final :
-    std::bool_constant<
-        std::is_same_v<EntryOwner, T> &&
-        std::is_same_v<EntryAttribute, first_type_t<Attributes...> > &&
-        ((item_attribute_index<T, EntryItem, Attributes, TupleType>() != SIZE_MAX) && ...)
-    > {};
-template <typename Entry, typename T, typename TupleType, typename... Attributes>
-struct field_query_match final : std::false_type {};
-template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, typename TupleType, typename... Attributes>
-struct field_query_match<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, TupleType, Attributes...> final :
-    std::bool_constant<
-        std::is_same_v<EntryOwner, T> &&
-        std::is_same_v<EntryAttribute, first_type_t<Attributes...> > &&
-        ((field_attribute_index<T, EntryField, Attributes, TupleType>() != SIZE_MAX) && ...)
-    > {};
-template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
-constexpr std::size_t item_query_count()
-{
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return 0;
-    else
-        return (item_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value ? std::size_t{1} : std::size_t{0})
-             + item_query_count<T, TupleType, Index + 1, Attributes...>();
-}
-template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
-constexpr std::size_t field_query_count()
-{
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return 0;
-    else
-        return (field_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value ? std::size_t{1} : std::size_t{0})
-             + field_query_count<T, TupleType, Index + 1, Attributes...>();
-}
 }
 using namespace attributable_detail;
+
 // MARK: registry
 template <typename... Entries>
 struct registry final
@@ -270,6 +208,7 @@ constexpr auto operator+(const registry<LeftEntries...>& left, const registry<Ri
     );
     return registry<LeftEntries..., RightEntries...>{std::tuple_cat(left.entries, right.entries)};
 }
+// MARK: factory
 template <typename T, attributable... Attributes>
 static constexpr auto type(Attributes... attributes)
 {
@@ -308,6 +247,7 @@ static constexpr auto field(Attributes... attributes)
         field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >{attributes}...
     }};
 }
+// MARK: combine
 template <typename... Registries>
 static constexpr auto combine(Registries... registries)
 {
@@ -393,8 +333,6 @@ struct registry_traits<registry<Entries...> > final
 {
     using entries_type = std::tuple<Entries...>;
 };
-template <typename Registry>
-concept registry_like = requires { typename registry_traits<Registry>::entries_type; };
 template <typename Result, typename TupleType, std::size_t Index = 0, typename Function>
 constexpr Result dispatch_key(std::size_t anchor, Function&& function)
 {
@@ -416,22 +354,23 @@ constexpr Result dispatch_key(std::size_t anchor, Function&& function)
     }
 }
 }
+// MARK: iterator
 template <typename Registry>
 class iterator final
 {
-private:
-    const Registry* m_registry = nullptr;
-    std::size_t m_anchor = SIZE_MAX;
 public:
     constexpr iterator() noexcept = default;
-    constexpr iterator(const Registry& registry, std::size_t anchor) noexcept :
-        m_registry(&registry), m_anchor(anchor) {}
-public:
+    constexpr iterator(const Registry& registry, std::size_t anchor) noexcept
+        : m_registry(&registry)
+        , m_anchor(anchor)
+    {
+    }
+
     constexpr explicit operator bool() const noexcept
     {
         return m_registry != nullptr;
     }
-public:
+
     template <typename Attribute>
     constexpr bool has() const noexcept
     {
@@ -443,6 +382,7 @@ public:
             return ::kawaii_internal::refl::has<key_owner_t<decltype(key)>, Attribute>(*m_registry, key);
         });
     }
+
     template <typename Attribute>
     constexpr const Attribute& get() const noexcept
     {
@@ -453,15 +393,61 @@ public:
             return ::kawaii_internal::refl::get<key_owner_t<decltype(key)>, Attribute>(*m_registry, key);
         });
     }
-    template <typename Attribute>
-    constexpr iterator find() const noexcept
-    {
-        return has<Attribute>() ? *this : iterator{};
-    }
+
+private:
+    const Registry* m_registry = nullptr;
+    std::size_t m_anchor = SIZE_MAX;
 };
 // MARK: query detail
 namespace attributable_detail
 {
+template <typename Registry>
+concept registry_like = requires { typename registry_traits<Registry>::entries_type; };
+template <typename First, typename... Rest>
+struct first_type final
+{
+    using type = First;
+};
+template <typename... Types>
+using first_type_t = typename first_type<Types...>::type;
+template <typename Entry, typename T, typename TupleType, typename... Attributes>
+struct item_query_match final : std::false_type
+{
+};
+template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, typename TupleType, typename... Attributes>
+struct item_query_match<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, TupleType, Attributes...> final :
+    std::bool_constant<
+        std::is_same_v<EntryOwner, T> &&
+        std::is_same_v<EntryAttribute, first_type_t<Attributes...> > &&
+        ((item_attribute_index<T, EntryItem, Attributes, TupleType>() != SIZE_MAX) && ...)
+    > {};
+template <typename Entry, typename T, typename TupleType, typename... Attributes>
+struct field_query_match final : std::false_type {};
+template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, typename TupleType, typename... Attributes>
+struct field_query_match<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, TupleType, Attributes...> final :
+    std::bool_constant<
+        std::is_same_v<EntryOwner, T> &&
+        std::is_same_v<EntryAttribute, first_type_t<Attributes...> > &&
+        ((field_attribute_index<T, EntryField, Attributes, TupleType>() != SIZE_MAX) && ...)
+    > {};
+template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
+constexpr std::size_t item_query_count()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return 0;
+    else
+        return (item_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value ? std::size_t{1} : std::size_t{0})
+             + item_query_count<T, TupleType, Index + 1, Attributes...>();
+}
+template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
+constexpr std::size_t field_query_count()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return 0;
+    else
+        return (field_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value ? std::size_t{1} : std::size_t{0})
+             + field_query_count<T, TupleType, Index + 1, Attributes...>();
+}
 template <typename T, typename Registry, std::size_t Index, typename... Attributes>
 constexpr void item_query_push_iterator(iterator<Registry>* result, const Registry& registry, std::size_t& position)
 {
@@ -484,9 +470,9 @@ template <typename T, typename... Attributes, typename Registry>
 requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T>))
 constexpr auto query(const Registry& registry)
 {
-    using tuple_type = typename registry_traits<Registry>::entries_type;
     if constexpr (std::is_enum_v<T>)
     {
+        using tuple_type = typename registry_traits<Registry>::entries_type;
         constexpr std::size_t count = item_query_count<T, tuple_type, 0, Attributes...>();
         std::array<iterator<Registry>, count> result{};
         std::size_t position = 0;
@@ -498,6 +484,7 @@ constexpr auto query(const Registry& registry)
     }
     else
     {
+        using tuple_type = typename registry_traits<Registry>::entries_type;
         constexpr std::size_t count = field_query_count<T, tuple_type, 0, Attributes...>();
         std::array<iterator<Registry>, count> result{};
         std::size_t position = 0;
@@ -507,22 +494,6 @@ constexpr auto query(const Registry& registry)
         }(std::make_index_sequence<std::tuple_size_v<tuple_type> >{});
         return result;
     }
-}
-// MARK: find
-template <typename T, typename Attribute, typename Key, typename Registry>
-requires (registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T>))
-constexpr iterator<Registry> find(const Registry& registry, Key key) noexcept
-{
-    const std::size_t anchor = [&]() -> std::size_t
-    {
-        if constexpr (std::is_enum_v<Key>)
-            return item_attribute_runtime_index<T, Attribute>(registry.entries, key);
-        else
-            return field_attribute_runtime_index<T, Attribute>(registry.entries, key);
-    }();
-    if (anchor == SIZE_MAX)
-        return iterator<Registry>{};
-    return iterator<Registry>(registry, anchor);
 }
 }
 namespace kawaii::refl
@@ -536,5 +507,4 @@ using ::kawaii_internal::refl::has;
 using ::kawaii_internal::refl::get;
 using ::kawaii_internal::refl::iterator;
 using ::kawaii_internal::refl::query;
-using ::kawaii_internal::refl::find;
 }
