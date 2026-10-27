@@ -71,11 +71,16 @@ inline constexpr bool is_item_attribute_of = false;
 template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, auto Item, typename Attribute>
 inline constexpr bool is_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Item, Attribute> =
     is_any_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Attribute> && is_type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item>;
+template <typename Entry, typename T, typename Attribute>
+inline constexpr bool is_any_field_attribute_of = false;
+template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, typename Attribute>
+inline constexpr bool is_any_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Attribute> =
+    std::is_same_v<EntryOwner, T> && std::is_same_v<EntryAttribute, Attribute>;
 template <typename Entry, typename T, auto Field, typename Attribute>
 inline constexpr bool is_field_attribute_of = false;
 template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, auto Field, typename Attribute>
 inline constexpr bool is_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Field, Attribute> =
-    std::is_same_v<EntryOwner, T> && is_type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field> && std::is_same_v<EntryAttribute, Attribute>;
+    is_any_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Attribute> && is_type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field>;
 // MARK: unique
 template <typename Entry, typename... Types>
 inline constexpr std::size_t entry_type_count_v = (std::size_t{0} + ... + (std::is_same_v<Entry, Types> ? 1 : 0));
@@ -134,6 +139,32 @@ constexpr const Attribute* item_attribute_in_tuple(const std::tuple<Entries...>&
         if (found != nullptr)
             return found;
         return item_attribute_in_tuple<T, Attribute, Index + 1>(entries, item);
+    }
+}
+template <typename T, typename Attribute, typename Field, typename Entry>
+constexpr const Attribute* field_attribute_at_entry(const Entry& entry, Field field) noexcept
+{
+    if constexpr (is_any_field_attribute_of<Entry, T, Attribute>)
+    {
+        if constexpr (std::is_same_v<std::remove_cv_t<Field>, std::remove_cv_t<decltype(Entry::field)> >)
+        {
+            if (Entry::field == field)
+                return &entry.value;
+        }
+    }
+    return nullptr;
+}
+template <typename T, typename Attribute, typename Field, std::size_t Index = 0, typename... Entries>
+constexpr const Attribute* field_attribute_in_tuple(const std::tuple<Entries...>& entries, Field field) noexcept
+{
+    if constexpr (Index >= sizeof...(Entries))
+        return nullptr;
+    else
+    {
+        const Attribute* found = field_attribute_at_entry<T, Attribute>(std::get<Index>(entries), field);
+        if (found != nullptr)
+            return found;
+        return field_attribute_in_tuple<T, Attribute, Field, Index + 1>(entries, field);
     }
 }
 }
@@ -221,6 +252,12 @@ constexpr bool has(const registry<Entries...>& registries, T item) noexcept
 {
     return item_attribute_in_tuple<T, Attribute>(registries.entries, item) != nullptr;
 }
+template <typename T, typename Attribute, typename Field, typename... Entries>
+requires (std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
+constexpr bool has(const registry<Entries...>& registries, Field field) noexcept
+{
+    return field_attribute_in_tuple<T, Attribute>(registries.entries, field) != nullptr;
+}
 // MARK: get
 template <typename T, typename Attribute, typename... Entries>
 constexpr const Attribute& get(const registry<Entries...>& registries)
@@ -251,6 +288,14 @@ constexpr const Attribute& get(const registry<Entries...>& registries, T item) n
 {
     const Attribute* found = item_attribute_in_tuple<T, Attribute>(registries.entries, item);
     assert(found != nullptr && "kawaii::refl: item attribute not registered");
+    return *found;
+}
+template <typename T, typename Attribute, typename Field, typename... Entries>
+requires (std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
+constexpr const Attribute& get(const registry<Entries...>& registries, Field field) noexcept
+{
+    const Attribute* found = field_attribute_in_tuple<T, Attribute>(registries.entries, field);
+    assert(found != nullptr && "kawaii::refl: field attribute not registered");
     return *found;
 }
 }

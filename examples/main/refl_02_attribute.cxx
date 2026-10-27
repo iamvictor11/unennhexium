@@ -9,6 +9,7 @@ namespace refl = kawaii::refl;
 namespace
 {
 struct Name final { const char* text; };
+struct Inspectable final {};
 struct Hidden final {};
 template <typename T>
 requires (std::is_arithmetic_v<T>)
@@ -33,8 +34,10 @@ struct registry_partial<Foo>
     static constexpr auto value = refl::combine(
         refl::type<Foo>(Name{ "Foo" }),
         refl::field<Foo, &Foo::flag>(Name{ "flag" }, Hidden{}, Range<int>{ INT_MIN, INT_MAX }),
+        refl::field<Foo, &Foo::flag>(Inspectable{}),
         refl::field<Foo, &Foo::number>(Name{ "number" }),
-        refl::field<Foo, &Foo::number>(Range<float>{ 0.0f, 1.0f })
+        refl::field<Foo, &Foo::number>(Range<float>{ 0.0f, 1.0f }),
+        refl::field<Foo, &Foo::number>(Inspectable{})
     );
 };
 template <>
@@ -70,7 +73,13 @@ int main()
     static_assert(refl::has<Foo, &Foo::number, Range<float> >(registry));
     static_assert(refl::has<Colour, Colour::Red, Name>(registry));
 
-    printf("Foo::number[[Range]]: { %f, %f }\n", refl::get<Foo, &Foo::number, Range<float> >(registry).min, refl::get<Foo, &Foo::number, Range<float> >(registry).max);
+    
+    auto Foo_number_field = &Foo::number;
+        printf(
+            "Foo::number[[Range]]: { %f, %f }\n",
+            refl::get<Foo, Range<float> >(registry, Foo_number_field).min,
+            refl::get<Foo, Range<float> >(registry, Foo_number_field).max
+        );
     int d;
     printf("input int: ");
     scanf("%d", &d);
