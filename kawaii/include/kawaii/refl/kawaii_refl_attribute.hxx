@@ -13,13 +13,12 @@
 
 namespace kawaii_internal::refl
 {
-// MARK: detail
-namespace attributable_detail
+namespace attribute_detail
 {
-// MARK: concept detail
+// MARK: concept
 template <typename Attribute>
 concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute> >;
-// MARK: traits detail
+// MARK: traits
 template <typename T>
 struct member_pointer_class;
 template <typename Class, typename Member>
@@ -29,7 +28,19 @@ struct member_pointer_class<Member Class::*> final
 };
 template <typename T>
 using member_pointer_class_t = typename member_pointer_class<T>::type;
-// MARK: attribute_entry detail
+template <typename Key>
+struct key_owner final
+{
+    using type = Key;
+};
+template <typename Member, typename Class>
+struct key_owner<Member Class::*> final
+{
+    using type = Class;
+};
+template <typename Key>
+using key_owner_t = typename key_owner<Key>::type;
+// MARK: entry
 template <typename T, typename Attribute>
 struct type_attribute_entry final
 {
@@ -72,7 +83,8 @@ template <typename Entry, typename T, auto Item, typename Attribute>
 inline constexpr bool is_item_attribute_of = false;
 template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, auto Item, typename Attribute>
 inline constexpr bool is_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Item, Attribute> =
-    is_any_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Attribute> && is_type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item>;
+    is_any_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Attribute> &&
+    is_type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item>;
 template <typename Entry, typename T, typename Attribute>
 inline constexpr bool is_any_field_attribute_of = false;
 template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, typename Attribute>
@@ -82,7 +94,8 @@ template <typename Entry, typename T, auto Field, typename Attribute>
 inline constexpr bool is_field_attribute_of = false;
 template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, auto Field, typename Attribute>
 inline constexpr bool is_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Field, Attribute> =
-    is_any_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Attribute> && is_type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field>;
+    is_any_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Attribute> &&
+    is_type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field>;
 template <typename Entry>
 inline constexpr bool is_item_entry = false;
 template <typename EntryOwner, auto EntryItem, typename EntryAttribute>
@@ -91,18 +104,6 @@ template <typename Entry>
 inline constexpr bool is_field_entry = false;
 template <typename EntryOwner, auto EntryField, typename EntryAttribute>
 inline constexpr bool is_field_entry<field_attribute_entry<EntryOwner, EntryField, EntryAttribute> > = true;
-template <typename Key>
-struct key_owner final
-{
-    using type = Key;
-};
-template <typename Member, typename Class>
-struct key_owner<Member Class::*> final
-{
-    using type = Class;
-};
-template <typename Key>
-using key_owner_t = typename key_owner<Key>::type;
 // MARK: unique detail
 template <typename Entry, typename... Types>
 inline constexpr std::size_t entry_type_count_v = (std::size_t{0} + ... + (std::is_same_v<Entry, Types> ? 1 : 0));
@@ -190,8 +191,7 @@ constexpr const Attribute* field_attribute_in_tuple(const std::tuple<Entries...>
     }
 }
 }
-using namespace attributable_detail;
-
+using namespace attribute_detail;
 // MARK: registry
 template <typename... Entries>
 struct registry final
@@ -199,6 +199,7 @@ struct registry final
     std::tuple<Entries...> entries;
     static constexpr std::size_t size = sizeof...(Entries);
 };
+// MARK: combine operator
 template <typename... LeftEntries, typename... RightEntries>
 constexpr auto operator+(const registry<LeftEntries...>& left, const registry<RightEntries...>& right)
 {
@@ -324,7 +325,7 @@ constexpr const Attribute& get(const registry<Entries...>& registries, Field fie
     return *found;
 }
 // MARK: iterator detail
-namespace attributable_detail
+namespace attribute_detail
 {
 template <typename Registry>
 struct registry_traits;
@@ -358,19 +359,19 @@ constexpr Result dispatch_key(std::size_t anchor, Function&& function)
 template <typename Registry>
 class iterator final
 {
+private:
+    const Registry* m_registry = nullptr;
+    std::size_t m_anchor = SIZE_MAX;
 public:
     constexpr iterator() noexcept = default;
-    constexpr iterator(const Registry& registry, std::size_t anchor) noexcept
-        : m_registry(&registry)
-        , m_anchor(anchor)
-    {
-    }
-
+    constexpr iterator(const Registry& registry, std::size_t anchor) noexcept :
+        m_registry(&registry), m_anchor(anchor) {}
+public:
     constexpr explicit operator bool() const noexcept
     {
         return m_registry != nullptr;
     }
-
+public:
     template <typename Attribute>
     constexpr bool has() const noexcept
     {
@@ -382,7 +383,6 @@ public:
             return ::kawaii_internal::refl::has<key_owner_t<decltype(key)>, Attribute>(*m_registry, key);
         });
     }
-
     template <typename Attribute>
     constexpr const Attribute& get() const noexcept
     {
@@ -393,13 +393,9 @@ public:
             return ::kawaii_internal::refl::get<key_owner_t<decltype(key)>, Attribute>(*m_registry, key);
         });
     }
-
-private:
-    const Registry* m_registry = nullptr;
-    std::size_t m_anchor = SIZE_MAX;
 };
 // MARK: query detail
-namespace attributable_detail
+namespace attribute_detail
 {
 template <typename Registry>
 concept registry_like = requires { typename registry_traits<Registry>::entries_type; };
@@ -436,8 +432,10 @@ constexpr std::size_t item_query_count()
     if constexpr (Index >= std::tuple_size_v<TupleType>)
         return 0;
     else
-        return (item_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value ? std::size_t{1} : std::size_t{0})
-             + item_query_count<T, TupleType, Index + 1, Attributes...>();
+        return (item_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value
+                ? std::size_t{1}
+                : std::size_t{0}) +
+            item_query_count<T, TupleType, Index + 1, Attributes...>();
 }
 template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
 constexpr std::size_t field_query_count()
@@ -445,8 +443,11 @@ constexpr std::size_t field_query_count()
     if constexpr (Index >= std::tuple_size_v<TupleType>)
         return 0;
     else
-        return (field_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value ? std::size_t{1} : std::size_t{0})
-             + field_query_count<T, TupleType, Index + 1, Attributes...>();
+        return
+            (field_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value
+                ? std::size_t{1}
+                : std::size_t{0}) +
+            field_query_count<T, TupleType, Index + 1, Attributes...>();
 }
 template <typename T, typename Registry, std::size_t Index, typename... Attributes>
 constexpr void item_query_push_iterator(iterator<Registry>* result, const Registry& registry, std::size_t& position)
