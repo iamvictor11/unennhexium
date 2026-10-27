@@ -18,7 +18,6 @@ struct Foo final
 {
     int flag;
     float number;
-    void fn() {};
 };
 enum class Colour : uint8_t
 {
@@ -58,6 +57,7 @@ int main()
     static_assert(refl::has<Foo, &Foo::number, Range<float> >(registry));
     static_assert(refl::has<Colour, Colour::Red, Name>(registry));
 
+    printf("Foo::number[[Range]]: { %f, %f }\n", refl::get<Foo, &Foo::number, Range<float> >(registry).min, refl::get<Foo, &Foo::number, Range<float> >(registry).max);
     printf("Colour::Violet[[Name]]: %s", refl::get<Colour, Colour::Violet, Name>(registry).text);
 
     waitEnter();
