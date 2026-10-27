@@ -7,15 +7,15 @@
 namespace kawaii_internal::refl
 {
 template<typename T>
-concept attribute = std::is_trivially_copyable_v<T>;
+concept attributable = std::is_trivially_copyable_v<T>;
 
-template <typename... Attributes>
+template <attributable... Attributes>
 class registry_t final
 {
 };
 }
 namespace kawaii::refl
 {
-template <typename... Attributes>
+template <::kawaii_internal::refl::attributable... Attributes>
 using registry = ::kawaii_internal::refl::registry_t<Attributes>;
 }
