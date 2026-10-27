@@ -2,13 +2,185 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include <cstddef>
+#include <concepts>
+#include <tuple>
 #include <type_traits>
+#include <utility>
 
 namespace kawaii_internal::refl
 {
-template<typename T>
-concept attributable = std::is_trivially_copyable_v<T>;
+template <typename Attribute>
+concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute> >;
+// MARK: attribute_entry
+template <typename T, typename Attribute>
+struct type_attribute_entry final
+{
+    using owner_type = T;
+    using attribute_type = Attribute;
+    Attribute value;
+};
+template <typename T, auto Item, typename Attribute>
+struct item_attribute_entry final
+{
+    using owner_type = T;
+    using attribute_type = Attribute;
+    static constexpr auto item = Item;
+    Attribute value;
+};
+template <typename T, auto Field, typename Attribute>
+struct field_attribute_entry final
+{
+    using owner_type = T;
+    using attribute_type = Attribute;
+    static constexpr auto field = Field;
+    Attribute value;
+};
+// MARK: registry
+template <typename... Entries>
+struct registry final
+{
+    std::tuple<Entries...> entries;
+    static constexpr std::size_t size = sizeof...(Entries);
+};
+template <typename... LeftEntries, typename... RightEntries>
+constexpr auto operator+(const registry<LeftEntries...>& left, const registry<RightEntries...>& right)
+{
+    return registry<LeftEntries..., RightEntries...>{std::tuple_cat(left.entries, right.entries)};
+}
+template <typename T, attributable... Attributes>
+static constexpr auto type(Attributes... attributes)
+{
+    using view_type = registry<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>;
+    return view_type{std::tuple<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>{
+        type_attribute_entry<T, std::remove_cvref_t<Attributes> >{attributes}...
+    }};
+}
+template <typename T, auto Item, attributable... Attributes>
+requires (std::is_enum_v<T>)
+static constexpr auto item(Attributes... attributes)
+{
+    using view_type = registry<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>;
+    return view_type{std::tuple<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>{
+        item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >{attributes}...
+    }};
+}
+template <typename T, auto Field, attributable... Attributes>
+requires (std::is_member_object_pointer_v<decltype(Field)>)
+static constexpr auto field(Attributes... attributes)
+{
+    using view_type = registry<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>;
+    return view_type{std::tuple<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>{
+        field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >{attributes}...
+    }};
+}
+template <typename... Registries>
+static constexpr auto combine(Registries... registries)
+{
+    return (registry<>{} + ... + registries);
+}
+// MARK: compare
+template <typename LeftType, typename RightType, LeftType Left, RightType Right>
+inline constexpr bool type_same_and_value_equal_v = false;
+template <typename ValueType, ValueType Value>
+inline constexpr bool type_same_and_value_equal_v<ValueType, ValueType, Value, Value> = true;
+// MARK: is
+template <typename Entry, typename T, typename Attribute>
+inline constexpr bool is_type_attribute_of = false;
+template <typename EntryOwner, typename EntryAttribute, typename T, typename Attribute>
+inline constexpr bool is_type_attribute_of<type_attribute_entry<EntryOwner, EntryAttribute>, T, Attribute> =
+    std::is_same_v<EntryOwner, T> && std::is_same_v<EntryAttribute, Attribute>;
+template <typename Entry, typename T, auto Item, typename Attribute>
+inline constexpr bool is_item_attribute_of = false;
+template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, auto Item, typename Attribute>
+inline constexpr bool is_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Item, Attribute> =
+    std::is_same_v<EntryOwner, T> && type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item> && std::is_same_v<EntryAttribute, Attribute>;
+template <typename Entry, typename T, auto Field, typename Attribute>
+inline constexpr bool is_field_attribute_of = false;
+template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, auto Field, typename Attribute>
+inline constexpr bool is_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Field, Attribute> =
+    std::is_same_v<EntryOwner, T> && type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field> && std::is_same_v<EntryAttribute, Attribute>;
+// MARK: index
+template <typename T, typename Attribute, typename TupleType, std::size_t Index = 0>
+constexpr std::size_t type_attribute_index()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return SIZE_MAX;
+    else if constexpr (is_type_attribute_of<std::tuple_element_t<Index, TupleType>, T, Attribute>)
+        return Index;
+    else
+        return type_attribute_index<T, Attribute, TupleType, Index + 1>();
+}
+template <typename T, auto Item, typename Attribute, typename TupleType, std::size_t Index = 0>
+constexpr std::size_t item_attribute_index()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return SIZE_MAX;
+    else if constexpr (is_item_attribute_of<std::tuple_element_t<Index, TupleType>, T, Item, Attribute>)
+        return Index;
+    else
+        return item_attribute_index<T, Item, Attribute, TupleType, Index + 1>();
+}
+template <typename T, auto Field, typename Attribute, typename TupleType, std::size_t Index = 0>
+constexpr std::size_t field_attribute_index()
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return SIZE_MAX;
+    else if constexpr (is_field_attribute_of<std::tuple_element_t<Index, TupleType>, T, Field, Attribute>)
+        return Index;
+    else
+        return field_attribute_index<T, Field, Attribute, TupleType, Index + 1>();
+}
+// MARK: has
+template <typename T, typename Attribute, typename... Entries>
+constexpr bool has(const registry<Entries...>&)
+{
+    return type_attribute_index<T, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
+}
+template <typename T, auto Item, typename Attribute, typename... Entries>
+requires (std::is_enum_v<T>)
+constexpr bool has(const registry<Entries...>&)
+{
+    return item_attribute_index<T, Item, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
+}
+template <typename T, auto Field, typename Attribute, typename... Entries>
+requires (std::is_member_object_pointer_v<decltype(Field)>)
+constexpr bool has(const registry<Entries...>&)
+{
+    return field_attribute_index<T, Field, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
+}
+// MARK: get
+template <typename T, typename Attribute, typename... Entries>
+constexpr const Attribute& get(const registry<Entries...>& registries)
+{
+    constexpr auto index = type_attribute_index<T, Attribute, std::tuple<Entries...> >();
+    static_assert(index != SIZE_MAX, "kawaii::refl: type attribute not registered");
+    return std::get<index>(registries.entries).value;
+}
+template <typename T, auto Item, typename Attribute, typename... Entries>
+requires (std::is_enum_v<T>)
+constexpr const Attribute& get(const registry<Entries...>& registries)
+{
+    constexpr auto index = item_attribute_index<T, Item, Attribute, std::tuple<Entries...> >();
+    static_assert(index != SIZE_MAX, "kawaii::refl: item attribute not registered");
+    return std::get<index>(registries.entries).value;
+}
+template <typename T, auto Field, typename Attribute, typename... Entries>
+requires (std::is_member_object_pointer_v<decltype(Field)>)
+constexpr const Attribute& get(const registry<Entries...>& registries)
+{
+    constexpr auto index = field_attribute_index<T, Field, Attribute, std::tuple<Entries...> >();
+    static_assert(index != SIZE_MAX, "kawaii::refl: field attribute not registered");
+    return std::get<index>(registries.entries).value;
+}
 }
 namespace kawaii::refl
 {
+using ::kawaii_internal::refl::registry;
+using ::kawaii_internal::refl::type;
+using ::kawaii_internal::refl::item;
+using ::kawaii_internal::refl::field;
+using ::kawaii_internal::refl::combine;
+using ::kawaii_internal::refl::has;
+using ::kawaii_internal::refl::get;
 }
