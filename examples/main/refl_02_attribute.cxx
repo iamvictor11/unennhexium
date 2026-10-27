@@ -71,8 +71,16 @@ int main()
     static_assert(refl::has<Colour, Colour::Red, Name>(registry));
 
     printf("Foo::number[[Range]]: { %f, %f }\n", refl::get<Foo, &Foo::number, Range<float> >(registry).min, refl::get<Foo, &Foo::number, Range<float> >(registry).max);
-    printf("Colour::Violet[[Name]]: %s", refl::get<Colour, Colour::Violet, Name>(registry).text);
+    int d;
+    printf("input int: ");
+    scanf("%d", &d);
+    Colour c = static_cast<Colour>(d);
+    if (refl::has<Colour, Name>(registry, c))
+        printf("is Colour::%s\n", refl::get<Colour, Name>(registry, c).text);
+    else
+        printf("undefined Colour\n");
 
+    waitEnter();
     waitEnter();
     return 0;
 }

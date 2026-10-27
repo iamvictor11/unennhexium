@@ -2,6 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include <cassert>
 #include <cstddef>
 #include <concepts>
 #include <tuple>
@@ -60,11 +61,16 @@ inline constexpr bool is_type_attribute_of = false;
 template <typename EntryOwner, typename EntryAttribute, typename T, typename Attribute>
 inline constexpr bool is_type_attribute_of<type_attribute_entry<EntryOwner, EntryAttribute>, T, Attribute> =
     std::is_same_v<EntryOwner, T> && std::is_same_v<EntryAttribute, Attribute>;
+template <typename Entry, typename T, typename Attribute>
+inline constexpr bool is_any_item_attribute_of = false;
+template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, typename Attribute>
+inline constexpr bool is_any_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Attribute> =
+    std::is_same_v<EntryOwner, T> && std::is_same_v<EntryAttribute, Attribute>;
 template <typename Entry, typename T, auto Item, typename Attribute>
 inline constexpr bool is_item_attribute_of = false;
 template <typename EntryOwner, auto EntryItem, typename EntryAttribute, typename T, auto Item, typename Attribute>
 inline constexpr bool is_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Item, Attribute> =
-    std::is_same_v<EntryOwner, T> && is_type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item> && std::is_same_v<EntryAttribute, Attribute>;
+    is_any_item_attribute_of<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute>, T, Attribute> && is_type_same_and_value_equal_v<decltype(EntryItem), decltype(Item), EntryItem, Item>;
 template <typename Entry, typename T, auto Field, typename Attribute>
 inline constexpr bool is_field_attribute_of = false;
 template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, auto Field, typename Attribute>
@@ -105,6 +111,30 @@ constexpr std::size_t field_attribute_index()
         return Index;
     else
         return field_attribute_index<T, Field, Attribute, TupleType, Index + 1>();
+}
+// MARK: runtime
+template <typename T, typename Attribute, typename Entry>
+constexpr const Attribute* item_attribute_at_entry(const Entry& entry, T item) noexcept
+{
+    if constexpr (is_any_item_attribute_of<Entry, T, Attribute>)
+    {
+        if (Entry::item == item)
+            return &entry.value;
+    }
+    return nullptr;
+}
+template <typename T, typename Attribute, std::size_t Index = 0, typename... Entries>
+constexpr const Attribute* item_attribute_in_tuple(const std::tuple<Entries...>& entries, T item) noexcept
+{
+    if constexpr (Index >= sizeof...(Entries))
+        return nullptr;
+    else
+    {
+        const Attribute* found = item_attribute_at_entry<T, Attribute>(std::get<Index>(entries), item);
+        if (found != nullptr)
+            return found;
+        return item_attribute_in_tuple<T, Attribute, Index + 1>(entries, item);
+    }
 }
 }
 using namespace attributable_detail;
@@ -185,6 +215,12 @@ constexpr bool has(const registry<Entries...>&)
 {
     return field_attribute_index<T, Field, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
 }
+template <typename T, typename Attribute, typename... Entries>
+requires (std::is_enum_v<T>)
+constexpr bool has(const registry<Entries...>& registries, T item) noexcept
+{
+    return item_attribute_in_tuple<T, Attribute>(registries.entries, item) != nullptr;
+}
 // MARK: get
 template <typename T, typename Attribute, typename... Entries>
 constexpr const Attribute& get(const registry<Entries...>& registries)
@@ -208,6 +244,14 @@ constexpr const Attribute& get(const registry<Entries...>& registries)
     constexpr auto index = field_attribute_index<T, Field, Attribute, std::tuple<Entries...> >();
     static_assert(index != SIZE_MAX, "kawaii::refl: field attribute not registered");
     return std::get<index>(registries.entries).value;
+}
+template <typename T, typename Attribute, typename... Entries>
+requires (std::is_enum_v<T>)
+constexpr const Attribute& get(const registry<Entries...>& registries, T item) noexcept
+{
+    const Attribute* found = item_attribute_in_tuple<T, Attribute>(registries.entries, item);
+    assert(found != nullptr && "kawaii::refl: item attribute not registered");
+    return *found;
 }
 }
 namespace kawaii::refl
