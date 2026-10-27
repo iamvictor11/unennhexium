@@ -6,18 +6,18 @@
 #include <cassert>
 #include <cstddef>
 #include <concepts>
+#include <cstdlib>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 
 namespace kawaii_internal::refl
 {
-// MARK: detail
 namespace attributable_detail
 {
 template <typename Attribute>
 concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute> >;
-// MARK: traits
+// MARK: traits detail
 template <typename T>
 struct member_pointer_class;
 template <typename Class, typename Member>
@@ -27,7 +27,7 @@ struct member_pointer_class<Member Class::*> final
 };
 template <typename T>
 using member_pointer_class_t = typename member_pointer_class<T>::type;
-// MARK: attribute_entry
+// MARK: attribute_entry detail
 template <typename T, typename Attribute>
 struct type_attribute_entry final
 {
@@ -51,16 +51,7 @@ struct field_attribute_entry final
     static constexpr auto field = Field;
     Attribute value;
 };
-template <typename T, auto Method, typename Attribute>
-struct method_attribute_entry final
-{
-    using owner_type = T;
-    using attribute_type = Attribute;
-    static constexpr auto method = Method;
-    Attribute value;
-};
-
-// MARK: is
+// MARK: is detail
 template <typename LeftType, typename RightType, LeftType Left, RightType Right>
 inline constexpr bool is_type_same_and_value_equal_v = false;
 template <typename ValueType, ValueType Value>
@@ -90,22 +81,32 @@ inline constexpr bool is_field_attribute_of = false;
 template <typename EntryOwner, auto EntryField, typename EntryAttribute, typename T, auto Field, typename Attribute>
 inline constexpr bool is_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Field, Attribute> =
     is_any_field_attribute_of<field_attribute_entry<EntryOwner, EntryField, EntryAttribute>, T, Attribute> && is_type_same_and_value_equal_v<decltype(EntryField), decltype(Field), EntryField, Field>;
-template <typename Entry, typename T, typename Attribute>
-inline constexpr bool is_any_method_attribute_of = false;
-template <typename EntryOwner, auto EntryMethod, typename EntryAttribute, typename T, typename Attribute>
-inline constexpr bool is_any_method_attribute_of<method_attribute_entry<EntryOwner, EntryMethod, EntryAttribute>, T, Attribute> =
-    std::is_same_v<EntryOwner, T> && std::is_same_v<EntryAttribute, Attribute>;
-template <typename Entry, typename T, auto Method, typename Attribute>
-inline constexpr bool is_method_attribute_of = false;
-template <typename EntryOwner, auto EntryMethod, typename EntryAttribute, typename T, auto Method, typename Attribute>
-inline constexpr bool is_method_attribute_of<method_attribute_entry<EntryOwner, EntryMethod, EntryAttribute>, T, Method, Attribute> =
-    is_any_method_attribute_of<method_attribute_entry<EntryOwner, EntryMethod, EntryAttribute>, T, Attribute> && is_type_same_and_value_equal_v<decltype(EntryMethod), decltype(Method), EntryMethod, Method>;
-// MARK: unique
+template <typename Entry>
+inline constexpr bool is_item_entry = false;
+template <typename EntryOwner, auto EntryItem, typename EntryAttribute>
+inline constexpr bool is_item_entry<item_attribute_entry<EntryOwner, EntryItem, EntryAttribute> > = true;
+template <typename Entry>
+inline constexpr bool is_field_entry = false;
+template <typename EntryOwner, auto EntryField, typename EntryAttribute>
+inline constexpr bool is_field_entry<field_attribute_entry<EntryOwner, EntryField, EntryAttribute> > = true;
+template <typename Key>
+struct key_owner final
+{
+    using type = Key;
+};
+template <typename Member, typename Class>
+struct key_owner<Member Class::*> final
+{
+    using type = Class;
+};
+template <typename Key>
+using key_owner_t = typename key_owner<Key>::type;
+// MARK: unique detail
 template <typename Entry, typename... Types>
 inline constexpr std::size_t entry_type_count_v = (std::size_t{0} + ... + (std::is_same_v<Entry, Types> ? 1 : 0));
 template <typename... Entries>
 inline constexpr bool entries_unique_v = ((entry_type_count_v<Entries, Entries...> == 1) && ...);
-// MARK: index
+// MARK: index detail
 template <typename T, typename Attribute, typename TupleType, std::size_t Index = 0>
 constexpr std::size_t type_attribute_index()
 {
@@ -136,17 +137,7 @@ constexpr std::size_t field_attribute_index()
     else
         return field_attribute_index<T, Field, Attribute, TupleType, Index + 1>();
 }
-template <typename T, auto Method, typename Attribute, typename TupleType, std::size_t Index = 0>
-constexpr std::size_t method_attribute_index()
-{
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return SIZE_MAX;
-    else if constexpr (is_method_attribute_of<std::tuple_element_t<Index, TupleType>, T, Method, Attribute>)
-        return Index;
-    else
-        return method_attribute_index<T, Method, Attribute, TupleType, Index + 1>();
-}
-// MARK: runtime
+// MARK: runtime detail
 template <typename T, typename Attribute, typename Entry>
 constexpr const Attribute* item_attribute_at_entry(const Entry& entry, T item) noexcept
 {
@@ -196,31 +187,25 @@ constexpr const Attribute* field_attribute_in_tuple(const std::tuple<Entries...>
         return field_attribute_in_tuple<T, Attribute, Field, Index + 1>(entries, field);
     }
 }
-template <typename T, typename Attribute, typename Method, typename Entry>
-constexpr const Attribute* method_attribute_at_entry(const Entry& entry, Method method) noexcept
-{
-    if constexpr (is_any_method_attribute_of<Entry, T, Attribute>)
-    {
-        if constexpr (std::is_same_v<std::remove_cv_t<Method>, std::remove_cv_t<decltype(Entry::method)> >)
-        {
-            if (Entry::method == method)
-                return &entry.value;
-        }
-    }
-    return nullptr;
-}
-template <typename T, typename Attribute, typename Method, std::size_t Index = 0, typename... Entries>
-constexpr const Attribute* method_attribute_in_tuple(const std::tuple<Entries...>& entries, Method method) noexcept
+template <typename T, typename Attribute, std::size_t Index = 0, typename... Entries>
+constexpr std::size_t item_attribute_runtime_index(const std::tuple<Entries...>& entries, T item) noexcept
 {
     if constexpr (Index >= sizeof...(Entries))
-        return nullptr;
+        return SIZE_MAX;
+    else if (item_attribute_at_entry<T, Attribute>(std::get<Index>(entries), item) != nullptr)
+        return Index;
     else
-    {
-        const Attribute* found = method_attribute_at_entry<T, Attribute>(std::get<Index>(entries), method);
-        if (found != nullptr)
-            return found;
-        return method_attribute_in_tuple<T, Attribute, Method, Index + 1>(entries, method);
-    }
+        return item_attribute_runtime_index<T, Attribute, Index + 1>(entries, item);
+}
+template <typename T, typename Attribute, typename Field, std::size_t Index = 0, typename... Entries>
+constexpr std::size_t field_attribute_runtime_index(const std::tuple<Entries...>& entries, Field field) noexcept
+{
+    if constexpr (Index >= sizeof...(Entries))
+        return SIZE_MAX;
+    else if (field_attribute_at_entry<T, Attribute>(std::get<Index>(entries), field) != nullptr)
+        return Index;
+    else
+        return field_attribute_runtime_index<T, Attribute, Field, Index + 1>(entries, field);
 }
 template <typename First, typename... Rest>
 struct first_type final
@@ -259,40 +244,13 @@ constexpr std::size_t item_query_count()
              + item_query_count<T, TupleType, Index + 1, Attributes...>();
 }
 template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
-constexpr void item_query_push(T* result, std::size_t& position)
+constexpr std::size_t field_query_count()
 {
-    using entry = std::tuple_element_t<Index, TupleType>;
-    if constexpr (item_query_match<entry, T, TupleType, Attributes...>::value)
-        result[position++] = static_cast<T>(entry::item);
-}
-template <typename T, typename TupleType, typename... Attributes>
-constexpr auto query_items()
-{
-    constexpr std::size_t count = item_query_count<T, TupleType, 0, Attributes...>();
-    std::array<T, count> result{};
-    std::size_t position = 0;
-    [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
-    {
-        (item_query_push<T, TupleType, Indices, Attributes...>(result.data(), position), ...);
-    }(std::make_index_sequence<std::tuple_size_v<TupleType> >{});
-    return result;
-}
-template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
-constexpr auto field_query_piece()
-{
-    using entry = std::tuple_element_t<Index, TupleType>;
-    if constexpr (field_query_match<entry, T, TupleType, Attributes...>::value)
-        return std::make_tuple(entry::field);
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+        return 0;
     else
-        return std::tuple<>{};
-}
-template <typename T, typename TupleType, typename... Attributes>
-constexpr auto query_fields()
-{
-    return [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
-    {
-        return std::tuple_cat(field_query_piece<T, TupleType, Indices, Attributes...>()...);
-    }(std::make_index_sequence<std::tuple_size_v<TupleType> >{});
+        return (field_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value ? std::size_t{1} : std::size_t{0})
+             + field_query_count<T, TupleType, Index + 1, Attributes...>();
 }
 }
 using namespace attributable_detail;
@@ -350,19 +308,6 @@ static constexpr auto field(Attributes... attributes)
         field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >{attributes}...
     }};
 }
-template <typename T, auto Method, attributable... Attributes>
-requires (std::is_member_function_pointer_v<decltype(Method)> && std::is_same_v<T, member_pointer_class_t<decltype(Method)> >)
-static constexpr auto method(Attributes... attributes)
-{
-    static_assert(
-        entries_unique_v<method_attribute_entry<T, Method, std::remove_cvref_t<Attributes> >...>,
-        "kawaii::refl: duplicate method attribute on the same owner/method"
-    );
-    using view_type = registry<method_attribute_entry<T, Method, std::remove_cvref_t<Attributes> >...>;
-    return view_type{std::tuple<method_attribute_entry<T, Method, std::remove_cvref_t<Attributes> >...>{
-        method_attribute_entry<T, Method, std::remove_cvref_t<Attributes> >{attributes}...
-    }};
-}
 template <typename... Registries>
 static constexpr auto combine(Registries... registries)
 {
@@ -386,12 +331,6 @@ constexpr bool has(const registry<Entries...>&)
 {
     return field_attribute_index<T, Field, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
 }
-template <typename T, auto Method, typename Attribute, typename... Entries>
-requires (std::is_member_function_pointer_v<decltype(Method)>)
-constexpr bool has(const registry<Entries...>&)
-{
-    return method_attribute_index<T, Method, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
-}
 template <typename T, typename Attribute, typename... Entries>
 requires (std::is_enum_v<T>)
 constexpr bool has(const registry<Entries...>& registries, T item) noexcept
@@ -403,12 +342,6 @@ requires (std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_poi
 constexpr bool has(const registry<Entries...>& registries, Field field) noexcept
 {
     return field_attribute_in_tuple<T, Attribute>(registries.entries, field) != nullptr;
-}
-template <typename T, typename Attribute, typename Method, typename... Entries>
-requires (std::is_member_function_pointer_v<Method> && std::is_same_v<T, member_pointer_class_t<Method> >)
-constexpr bool has(const registry<Entries...>& registries, Method method) noexcept
-{
-    return method_attribute_in_tuple<T, Attribute>(registries.entries, method) != nullptr;
 }
 // MARK: get
 template <typename T, typename Attribute, typename... Entries>
@@ -434,14 +367,6 @@ constexpr const Attribute& get(const registry<Entries...>& registries)
     static_assert(index != SIZE_MAX, "kawaii::refl: field attribute not registered");
     return std::get<index>(registries.entries).value;
 }
-template <typename T, auto Method, typename Attribute, typename... Entries>
-requires (std::is_member_function_pointer_v<decltype(Method)>)
-constexpr const Attribute& get(const registry<Entries...>& registries)
-{
-    constexpr auto index = method_attribute_index<T, Method, Attribute, std::tuple<Entries...> >();
-    static_assert(index != SIZE_MAX, "kawaii::refl: method attribute not registered");
-    return std::get<index>(registries.entries).value;
-}
 template <typename T, typename Attribute, typename... Entries>
 requires (std::is_enum_v<T>)
 constexpr const Attribute& get(const registry<Entries...>& registries, T item) noexcept
@@ -458,15 +383,9 @@ constexpr const Attribute& get(const registry<Entries...>& registries, Field fie
     assert(found != nullptr && "kawaii::refl: field attribute not registered");
     return *found;
 }
-template <typename T, typename Attribute, typename Method, typename... Entries>
-requires (std::is_member_function_pointer_v<Method> && std::is_same_v<T, member_pointer_class_t<Method> >)
-constexpr const Attribute& get(const registry<Entries...>& registries, Method method) noexcept
+// MARK: iterator detail
+namespace attributable_detail
 {
-    const Attribute* found = method_attribute_in_tuple<T, Attribute>(registries.entries, method);
-    assert(found != nullptr && "kawaii::refl: method attribute not registered");
-    return *found;
-}
-// MARK: query
 template <typename Registry>
 struct registry_traits;
 template <typename... Entries>
@@ -476,39 +395,134 @@ struct registry_traits<registry<Entries...> > final
 };
 template <typename Registry>
 concept registry_like = requires { typename registry_traits<Registry>::entries_type; };
+template <typename Result, typename TupleType, std::size_t Index = 0, typename Function>
+constexpr Result dispatch_key(std::size_t anchor, Function&& function)
+{
+    if constexpr (Index >= std::tuple_size_v<TupleType>)
+    {
+        std::abort();
+    }
+    else
+    {
+        using entry = std::tuple_element_t<Index, TupleType>;
+        if (anchor == Index)
+        {
+            if constexpr (is_item_entry<entry>)
+                return static_cast<Result>(function(entry::item));
+            else if constexpr (is_field_entry<entry>)
+                return static_cast<Result>(function(entry::field));
+        }
+        return dispatch_key<Result, TupleType, Index + 1>(anchor, std::forward<Function>(function));
+    }
+}
+}
+template <typename Registry>
+class iterator final
+{
+private:
+    const Registry* m_registry = nullptr;
+    std::size_t m_anchor = SIZE_MAX;
+public:
+    constexpr iterator() noexcept = default;
+    constexpr iterator(const Registry& registry, std::size_t anchor) noexcept :
+        m_registry(&registry), m_anchor(anchor) {}
+public:
+    constexpr explicit operator bool() const noexcept
+    {
+        return m_registry != nullptr;
+    }
+public:
+    template <typename Attribute>
+    constexpr bool has() const noexcept
+    {
+        if (m_registry == nullptr)
+            return false;
+        using tuple_type = typename registry_traits<Registry>::entries_type;
+        return dispatch_key<bool, tuple_type>(m_anchor, [this](auto key)
+        {
+            return ::kawaii_internal::refl::has<key_owner_t<decltype(key)>, Attribute>(*m_registry, key);
+        });
+    }
+    template <typename Attribute>
+    constexpr const Attribute& get() const noexcept
+    {
+        assert(m_registry != nullptr);
+        using tuple_type = typename registry_traits<Registry>::entries_type;
+        return dispatch_key<const Attribute&, tuple_type>(m_anchor, [this](auto key) -> const Attribute&
+        {
+            return ::kawaii_internal::refl::get<key_owner_t<decltype(key)>, Attribute>(*m_registry, key);
+        });
+    }
+    template <typename Attribute>
+    constexpr iterator find() const noexcept
+    {
+        return has<Attribute>() ? *this : iterator{};
+    }
+};
+// MARK: query detail
+namespace attributable_detail
+{
+template <typename T, typename Registry, std::size_t Index, typename... Attributes>
+constexpr void item_query_push_iterator(iterator<Registry>* result, const Registry& registry, std::size_t& position)
+{
+    using tuple_type = typename registry_traits<Registry>::entries_type;
+    using entry = std::tuple_element_t<Index, tuple_type>;
+    if constexpr (item_query_match<entry, T, tuple_type, Attributes...>::value)
+        result[position++] = iterator<Registry>(registry, Index);
+}
+template <typename T, typename Registry, std::size_t Index, typename... Attributes>
+constexpr void field_query_push_iterator(iterator<Registry>* result, const Registry& registry, std::size_t& position)
+{
+    using tuple_type = typename registry_traits<Registry>::entries_type;
+    using entry = std::tuple_element_t<Index, tuple_type>;
+    if constexpr (field_query_match<entry, T, tuple_type, Attributes...>::value)
+        result[position++] = iterator<Registry>(registry, Index);
+}
+}
+// MARK: query
 template <typename T, typename... Attributes, typename Registry>
 requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T>))
-constexpr auto query(const Registry&)
+constexpr auto query(const Registry& registry)
 {
     using tuple_type = typename registry_traits<Registry>::entries_type;
     if constexpr (std::is_enum_v<T>)
-        return query_items<T, tuple_type, Attributes...>();
+    {
+        constexpr std::size_t count = item_query_count<T, tuple_type, 0, Attributes...>();
+        std::array<iterator<Registry>, count> result{};
+        std::size_t position = 0;
+        [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
+        {
+            (item_query_push_iterator<T, Registry, Indices, Attributes...>(result.data(), registry, position), ...);
+        }(std::make_index_sequence<std::tuple_size_v<tuple_type> >{});
+        return result;
+    }
     else
-        return query_fields<T, tuple_type, Attributes...>();
+    {
+        constexpr std::size_t count = field_query_count<T, tuple_type, 0, Attributes...>();
+        std::array<iterator<Registry>, count> result{};
+        std::size_t position = 0;
+        [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
+        {
+            (field_query_push_iterator<T, Registry, Indices, Attributes...>(result.data(), registry, position), ...);
+        }(std::make_index_sequence<std::tuple_size_v<tuple_type> >{});
+        return result;
+    }
 }
-// MARK: for_each
-template <typename T, std::size_t Size, typename Function>
-constexpr void for_each(const std::array<T, Size>& keys, Function&& function)
+// MARK: find
+template <typename T, typename Attribute, typename Key, typename Registry>
+requires (registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T>))
+constexpr iterator<Registry> find(const Registry& registry, Key key) noexcept
 {
-    for (const auto& key : keys)
-        function(key);
-}
-template <typename T, typename... Attributes, typename Function, typename Registry>
-requires (sizeof...(Attributes) > 0 && registry_like<Registry> && std::is_enum_v<T>)
-constexpr void for_each(const Registry& registry, Function&& function)
-{
-    for_each(query<T, Attributes...>(registry), std::forward<Function>(function));
-}
-template <typename... Keys, typename Function>
-constexpr void for_each(const std::tuple<Keys...>& keys, Function&& function)
-{
-    std::apply([&](const auto&... key) { (static_cast<void>(function(key)), ...); }, keys);
-}
-template <typename T, typename... Attributes, typename Function, typename Registry>
-requires (sizeof...(Attributes) > 0 && registry_like<Registry> && std::is_class_v<T>)
-constexpr void for_each(const Registry& registry, Function&& function)
-{
-    for_each(query<T, Attributes...>(registry), std::forward<Function>(function));
+    const std::size_t anchor = [&]() -> std::size_t
+    {
+        if constexpr (std::is_enum_v<Key>)
+            return item_attribute_runtime_index<T, Attribute>(registry.entries, key);
+        else
+            return field_attribute_runtime_index<T, Attribute>(registry.entries, key);
+    }();
+    if (anchor == SIZE_MAX)
+        return iterator<Registry>{};
+    return iterator<Registry>(registry, anchor);
 }
 }
 namespace kawaii::refl
@@ -517,10 +531,10 @@ using ::kawaii_internal::refl::registry;
 using ::kawaii_internal::refl::type;
 using ::kawaii_internal::refl::item;
 using ::kawaii_internal::refl::field;
-using ::kawaii_internal::refl::method;
 using ::kawaii_internal::refl::combine;
 using ::kawaii_internal::refl::has;
 using ::kawaii_internal::refl::get;
+using ::kawaii_internal::refl::iterator;
 using ::kawaii_internal::refl::query;
-using ::kawaii_internal::refl::for_each;
+using ::kawaii_internal::refl::find;
 }

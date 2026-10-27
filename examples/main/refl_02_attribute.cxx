@@ -22,7 +22,6 @@ struct Foo final
 {
     int flag;
     float number;
-    void reset() {}
 };
 enum class Colour : uint8_t
 {
@@ -41,8 +40,7 @@ struct registry_partial<Foo> final
         refl::field<Foo, &Foo::flag>(Inspectable{}),
         refl::field<Foo, &Foo::number>(TypeSpecifier<float>{}, Name{ "number" }),
         refl::field<Foo, &Foo::number>(Range<float>{ 0.0f, 1.0f }),
-        refl::field<Foo, &Foo::number>(Inspectable{}),
-        refl::method<Foo, &Foo::reset>(Name{ "reset" })
+        refl::field<Foo, &Foo::number>(Inspectable{})
     );
 };
 template <>
@@ -81,40 +79,42 @@ int main()
     if (refl::has<Foo, FinalSpecifier>(registry))
         printf(" final");
     printf("\n{\n");
-    refl::for_each<Foo, Inspectable, Name>(registry, [&](auto field) {
-        if (refl::has<Foo, Range<int> >(registry, field))
+    for (auto field : refl::query<Foo, Inspectable, Name>(registry))
+    {
+        if (field.has<Range<int> >())
         {
-            auto range = refl::get<Foo, Range<int> >(registry, field);
+            auto range = field.get<Range<int> >();
             printf(
                 "    [[range{ %d, %d }]]\n",
                 range.min,
                 range.max
             );
         }
-        else if (refl::has<Foo, Range<float> >(registry, field))
+        else if (field.has<Range<float> >())
         {
-            auto range = refl::get<Foo, Range<float> >(registry, field);
+            auto range = field.get<Range<float> >();
             printf(
                 "    [[range{ %f, %f }]]\n",
                 range.min,
                 range.max
             );
         }
-        if (refl::has<Foo, TypeSpecifier<int> >(registry, field))
+        if (field.has<TypeSpecifier<int> >())
             printf("    int ");
-        else if (refl::has<Foo, TypeSpecifier<float> >(registry, field))
+        else if (field.has<TypeSpecifier<float> >())
             printf("    float ");
-        printf("%s;\n", refl::get<Foo, Name>(registry, field).text);
-    });
+        printf("%s;\n", field.get<Name>().text);
+    }
     printf("};\n");
     printf("enum Colour");
     if (refl::has<Colour, TypeSpecifier<uint8_t> >(registry))
         printf(" : uint8_t");
     printf("\n{\n");
-    refl::for_each<Colour, Name>(registry, [&](auto item) {
-        if (!refl::has<Colour, Hidden>(registry, item))
-            printf("    %s,\n", refl::get<Colour, Name>(registry, item).text);
-    });
+    for (auto item : refl::query<Colour, Name>(registry))
+    {
+        if (!item.has<Hidden>())
+            printf("    %s,\n", item.get<Name>().text);
+    }
     printf("};\n");
 
     waitEnter();
