@@ -30,11 +30,15 @@ int main(int argc, char* argv[])
     printf("[C 0 1] curr: %d\n", current_0_1);
 
     printf("runtime:\n");
-    int next = C0::next<__COUNTER__>();
-    int curr = C0::curr<__COUNTER__>();
-    printf("[C 0 0] next: %d\n", next);
-    printf("[C 0 0] curr: %d\n", curr);
+    int count;
+    scanf("%d", &count);
+    for (int i = 0; i < count; ++i)
+    {
+        printf("[loop] next: %d\n", C0::next<__COUNTER__>());
+        printf("[loop] curr: %d\n", C0::curr<__COUNTER__>());
+    }
 
+    waitEnter();
     waitEnter();
     return 0;
 }
