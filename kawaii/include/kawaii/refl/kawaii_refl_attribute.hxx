@@ -12,6 +12,16 @@ namespace kawaii_internal::refl
 {
 template <typename Attribute>
 concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute> >;
+// MARK: traits
+template <typename T>
+struct member_pointer_class;
+template <typename Class, typename Member>
+struct member_pointer_class<Member Class::*> final
+{
+    using type = Class;
+};
+template <typename T>
+using member_pointer_class_t = typename member_pointer_class<T>::type;
 // MARK: attribute_entry
 template <typename T, typename Attribute>
 struct type_attribute_entry final
@@ -36,6 +46,11 @@ struct field_attribute_entry final
     static constexpr auto field = Field;
     Attribute value;
 };
+// MARK: unique
+template <typename Entry, typename... Types>
+inline constexpr std::size_t entry_type_count_v = (std::size_t{0} + ... + (std::is_same_v<Entry, Types> ? 1 : 0));
+template <typename... Entries>
+inline constexpr bool entries_unique_v = ((entry_type_count_v<Entries, Entries...> == 1) && ...);
 // MARK: registry
 template <typename... Entries>
 struct registry final
@@ -46,29 +61,45 @@ struct registry final
 template <typename... LeftEntries, typename... RightEntries>
 constexpr auto operator+(const registry<LeftEntries...>& left, const registry<RightEntries...>& right)
 {
+    static_assert(
+        entries_unique_v<LeftEntries..., RightEntries...>,
+        "kawaii::refl: duplicate attribute entry when combining registries"
+    );
     return registry<LeftEntries..., RightEntries...>{std::tuple_cat(left.entries, right.entries)};
 }
 template <typename T, attributable... Attributes>
 static constexpr auto type(Attributes... attributes)
 {
+    static_assert(
+        entries_unique_v<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>,
+        "kawaii::refl: duplicate type attribute on the same owner"
+    );
     using view_type = registry<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>;
     return view_type{std::tuple<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>{
         type_attribute_entry<T, std::remove_cvref_t<Attributes> >{attributes}...
     }};
 }
 template <typename T, auto Item, attributable... Attributes>
-requires (std::is_enum_v<T>)
+requires (std::is_enum_v<T> && std::is_same_v<std::remove_cv_t<T>, std::remove_cv_t<decltype(Item)> >)
 static constexpr auto item(Attributes... attributes)
 {
+    static_assert(
+        entries_unique_v<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>,
+        "kawaii::refl: duplicate item attribute on the same owner/item"
+    );
     using view_type = registry<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>;
     return view_type{std::tuple<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>{
         item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >{attributes}...
     }};
 }
 template <typename T, auto Field, attributable... Attributes>
-requires (std::is_member_object_pointer_v<decltype(Field)>)
+requires (std::is_member_object_pointer_v<decltype(Field)> && std::is_same_v<T, member_pointer_class_t<decltype(Field)> >)
 static constexpr auto field(Attributes... attributes)
 {
+    static_assert(
+        entries_unique_v<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>,
+        "kawaii::refl: duplicate field attribute on the same owner/field"
+    );
     using view_type = registry<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>;
     return view_type{std::tuple<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>{
         field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >{attributes}...
