@@ -5,7 +5,7 @@
 #include <functional>
 #include <utility>
 
-#include "kawaii/internal/utl/kawaii_utl_intrusive_unordered_base.hxx"
+#include "kawaii/internal/kawaii_utl_intrusive_unordered_base.hxx"
 
 namespace kawaii_internal::utl
 {

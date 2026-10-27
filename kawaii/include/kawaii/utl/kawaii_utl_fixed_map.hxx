@@ -15,7 +15,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "kawaii/internal/utl/kawaii_utl_fixed_tree_base.hxx"
+#include "kawaii/internal/kawaii_utl_fixed_tree_base.hxx"
 
 namespace kawaii_internal::utl
 {

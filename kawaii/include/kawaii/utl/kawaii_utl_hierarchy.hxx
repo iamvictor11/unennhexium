@@ -4,7 +4,7 @@
 #pragma once
 #include <cstddef>
 
-#include "kawaii/internal/utl/kawaii_utl_hierarchy_base.hxx"
+#include "kawaii/internal/kawaii_utl_hierarchy_base.hxx"
 
 namespace kawaii_internal::utl
 {

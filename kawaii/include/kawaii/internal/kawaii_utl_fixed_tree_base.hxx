@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
-#include "kawaii/internal/utl/kawaii_utl_tree_kernel.hxx"
+#include "kawaii/internal/kawaii_utl_tree_kernel.hxx"
 #include <cstddef>
 #include <iterator>
 #include <memory>
