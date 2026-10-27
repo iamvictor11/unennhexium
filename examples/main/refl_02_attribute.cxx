@@ -25,20 +25,22 @@ enum class Colour : uint8_t
     Red, Orange, Yellow, Green, Blue, Indigo, Violet,
     Black
 };
-}
-
-int main()
+template <typename T>
+struct registry_partial;
+template <>
+struct registry_partial<Foo>
 {
-    useUTF8();
-
-    constexpr auto registry_ = refl::combine(
+    static constexpr auto value = refl::combine(
         refl::type<Foo>(Name{ "Foo" }),
         refl::field<Foo, &Foo::flag>(Name{ "flag" }, Hidden{}, Range<int>{ INT_MIN, INT_MAX }),
         refl::field<Foo, &Foo::number>(Name{ "number" }),
         refl::field<Foo, &Foo::number>(Range<float>{ 0.0f, 1.0f })
     );
-    constexpr auto registry = refl::combine(
-        registry_,
+};
+template <>
+struct registry_partial<Colour>
+{
+    static constexpr auto value = refl::combine(
         refl::type<Colour>(Name{ "Colour" }),
         refl::item<Colour, Colour::White>(Name{ "White" }),
         refl::item<Colour, Colour::Red>(Name{ "Red" }),
@@ -50,6 +52,17 @@ int main()
         refl::item<Colour, Colour::Violet>(Name{ "Violet" }),
         refl::item<Colour, Colour::Black>(Name{ "Black" })
     );
+};
+inline constexpr auto registry = refl::combine(
+    registry_partial<Foo>::value,
+    registry_partial<Colour>::value
+);
+}
+
+int main()
+{
+    useUTF8();
+
     static_assert(refl::has<Foo, Name>(registry));
     static_assert(refl::has<Foo, &Foo::flag, Hidden>(registry));
     static_assert(refl::has<Foo, &Foo::flag, Range<int> >(registry));
