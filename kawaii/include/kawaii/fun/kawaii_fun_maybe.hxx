@@ -55,16 +55,28 @@ public:
     friend constexpr bool operator==(const maybe_t& a, std::nullopt_t) noexcept
     { return !a.m_value.has_value(); }
     template <typename U>
-    requires ((!std::same_as<std::remove_cvref_t<U>, maybe_t>) && (!std::same_as<std::remove_cvref_t<U>, std::nullopt_t>))
+    requires (!is_maybe_v<U> && (!std::same_as<std::remove_cvref_t<U>, std::nullopt_t>))
     friend constexpr bool operator==(const maybe_t& a, const U& v)
     { return a.m_value.has_value() && *a.m_value == v; }
     friend constexpr auto operator<=>(const maybe_t& a, const maybe_t& b)
     requires (std::three_way_comparable<T>)
     { return a.m_value <=> b.m_value; }
 public:
+    // MARK: map
+    template <typename Execute>
+    requires (std::invocable<Execute, T&>)
+    constexpr auto map(Execute&& execute) &
+    -> maybe_t<std::remove_cvref_t<std::invoke_result_t<Execute, T&> > >
+    {
+        using U = std::remove_cvref_t<std::invoke_result_t<Execute, T&> >;
+        if (m_value.has_value())
+            return maybe_t<U>{ std::invoke(std::forward<Execute>(execute), *m_value) };
+        return maybe_t<U>{ std::nullopt };
+    }
     template <typename Execute>
     requires (std::invocable<Execute, const T&>)
-    constexpr auto map(Execute&& execute) const -> maybe_t<std::remove_cvref_t<std::invoke_result_t<Execute, const T&> > >
+    constexpr auto map(Execute&& execute) const&
+    -> maybe_t<std::remove_cvref_t<std::invoke_result_t<Execute, const T&> > >
     {
         using U = std::remove_cvref_t<std::invoke_result_t<Execute, const T&> >;
         if (m_value.has_value())
@@ -72,8 +84,30 @@ public:
         return maybe_t<U>{ std::nullopt };
     }
     template <typename Execute>
+    requires (std::invocable<Execute, T&&>)
+    constexpr auto map(Execute&& execute) &&
+    -> maybe_t<std::remove_cvref_t<std::invoke_result_t<Execute, T&&> > >
+    {
+        using U = std::remove_cvref_t<std::invoke_result_t<Execute, T&&> >;
+        if (m_value.has_value())
+            return maybe_t<U>{ std::invoke(std::forward<Execute>(execute), std::move(*m_value)) };
+        return maybe_t<U>{ std::nullopt };
+    }
+    // MARK: bind
+    template <typename Execute>
+    requires (std::invocable<Execute, T&> && is_maybe_v<std::invoke_result_t<Execute, T&> >)
+    constexpr auto bind(Execute&& execute) &
+    -> std::remove_cvref_t<std::invoke_result_t<Execute, T&> >
+    {
+        using U = std::remove_cvref_t<std::invoke_result_t<Execute, T&> >;
+        if (m_value.has_value())
+            return std::invoke(std::forward<Execute>(execute), *m_value);
+        return U{ std::nullopt };
+    }
+    template <typename Execute>
     requires (std::invocable<Execute, const T&> && is_maybe_v<std::invoke_result_t<Execute, const T&> >)
-    constexpr auto bind(Execute&& execute) const -> std::remove_cvref_t<std::invoke_result_t<Execute, const T&> >
+    constexpr auto bind(Execute&& execute) const&
+    -> std::remove_cvref_t<std::invoke_result_t<Execute, const T&> >
     {
         using U = std::remove_cvref_t<std::invoke_result_t<Execute, const T&> >;
         if (m_value.has_value())
@@ -81,28 +115,87 @@ public:
         return U{ std::nullopt };
     }
     template <typename Execute>
-    requires (std::invocable<Execute> && is_maybe_v<std::invoke_result_t<Execute> >)
-    constexpr auto fallback(Execute&& execute) const -> std::remove_cvref_t<std::invoke_result_t<Execute> >
+    requires (std::invocable<Execute, T&&> && is_maybe_v<std::invoke_result_t<Execute, T&&> >)
+    constexpr auto bind(Execute&& execute) &&
+    -> std::remove_cvref_t<std::invoke_result_t<Execute, T&&> >
     {
-        using U = std::remove_cvref_t<std::invoke_result_t<Execute> >;
+        using U = std::remove_cvref_t<std::invoke_result_t<Execute, T&&> >;
         if (m_value.has_value())
-            return U{ *m_value };
+            return std::invoke(std::forward<Execute>(execute), std::move(*m_value));
+        return U{ std::nullopt };
+    }
+    // MARK: fallback
+    template <typename Execute>
+    requires (std::invocable<Execute> && std::convertible_to<std::invoke_result_t<Execute&&>, maybe_t<T> >)
+    constexpr maybe_t<T> fallback(Execute&& execute) const&
+    {
+        if (m_value.has_value())
+            return maybe_t<T>{ *m_value };
         return std::invoke(std::forward<Execute>(execute));
     }
+    template <typename Execute>
+    requires (std::invocable<Execute> && std::convertible_to<std::invoke_result_t<Execute&&>, maybe_t<T> >)
+    constexpr maybe_t<T> fallback(Execute&& execute) &&
+    {
+        if (m_value.has_value())
+            return maybe_t<T>{ std::move(*m_value) };
+        return std::invoke(std::forward<Execute>(execute));
+    }
+    // MARK: filter
     template <typename Predicate>
     requires (std::predicate<Predicate, const T&>)
-    constexpr auto filter(Predicate&& predicate) const -> maybe_t<T>
+    constexpr maybe_t<T> filter(Predicate&& predicate) const&
     {
         if (m_value.has_value() && std::invoke(std::forward<Predicate>(predicate), *m_value))
             return *this;
         return maybe_t<T>{ std::nullopt };
     }
-    template <typename Just, typename Nothing>
-    constexpr auto branch(Just&& on_just, Nothing&& on_nothing) const -> std::common_type_t<std::invoke_result_t<Just, const T&>, std::invoke_result_t<Nothing> >
+    template <typename Predicate>
+    requires (std::predicate<Predicate, const T&>)
+    constexpr maybe_t<T> filter(Predicate&& predicate) &&
     {
-        using R = std::common_type_t<std::invoke_result_t<Just, const T&>, std::invoke_result_t<Nothing> >;
+        if (m_value.has_value() && std::invoke(std::forward<Predicate>(predicate), *m_value))
+            return maybe_t<T>{ std::move(*m_value) };
+        return maybe_t<T>{ std::nullopt };
+    }
+    // MARK: branch
+    template <typename Just, typename Nothing>
+    requires (
+        std::invocable<Just, T&> && std::invocable<Nothing> &&
+        requires () { typename std::common_type_t<std::invoke_result_t<Just, T&>, std::invoke_result_t<Nothing&&> >; }
+    )
+    constexpr auto branch(Just&& on_just, Nothing&& on_nothing) &
+    -> std::common_type_t<std::invoke_result_t<Just, T&>, std::invoke_result_t<Nothing&&> >
+    {
+        using R = std::common_type_t<std::invoke_result_t<Just, T&>, std::invoke_result_t<Nothing&&> >;
         if (m_value.has_value())
             return static_cast<R>(std::invoke(std::forward<Just>(on_just), *m_value));
+        return static_cast<R>(std::invoke(std::forward<Nothing>(on_nothing)));
+    }
+    template <typename Just, typename Nothing>
+    requires (
+        std::invocable<Just, const T&> && std::invocable<Nothing> &&
+        requires () { typename std::common_type_t<std::invoke_result_t<Just, const T&>, std::invoke_result_t<Nothing&&> >; }
+    )
+    constexpr auto branch(Just&& on_just, Nothing&& on_nothing) const&
+    -> std::common_type_t<std::invoke_result_t<Just, const T&>, std::invoke_result_t<Nothing&&> >
+    {
+        using R = std::common_type_t<std::invoke_result_t<Just, const T&>, std::invoke_result_t<Nothing&&> >;
+        if (m_value.has_value())
+            return static_cast<R>(std::invoke(std::forward<Just>(on_just), *m_value));
+        return static_cast<R>(std::invoke(std::forward<Nothing>(on_nothing)));
+    }
+    template <typename Just, typename Nothing>
+    requires (
+        std::invocable<Just, T&&> && std::invocable<Nothing> &&
+        requires () { typename std::common_type_t<std::invoke_result_t<Just, T&&>, std::invoke_result_t<Nothing&&> >; }
+    )
+    constexpr auto branch(Just&& on_just, Nothing&& on_nothing) &&
+    -> std::common_type_t<std::invoke_result_t<Just, T&&>, std::invoke_result_t<Nothing&&> >
+    {
+        using R = std::common_type_t<std::invoke_result_t<Just, T&&>, std::invoke_result_t<Nothing&&> >;
+        if (m_value.has_value())
+            return static_cast<R>(std::invoke(std::forward<Just>(on_just), std::move(*m_value)));
         return static_cast<R>(std::invoke(std::forward<Nothing>(on_nothing)));
     }
 };
@@ -118,10 +211,8 @@ namespace kawaii::fun
 {
 using ::kawaii_internal::fun::is_maybe;
 using ::kawaii_internal::fun::is_maybe_v;
-
 template <typename T>
 using maybe = ::kawaii_internal::fun::maybe_t<T>;
-
 using ::kawaii_internal::fun::just;
 using ::kawaii_internal::fun::nothing;
 }
@@ -131,7 +222,8 @@ namespace std
 template <typename T>
 struct hash<kawaii::fun::maybe<T> >
 {
-    size_t operator()(const kawaii::fun::maybe<T>& m) const noexcept
+    size_t operator()(const kawaii::fun::maybe<T>& m) const
+        noexcept(std::is_nothrow_invocable_v<const std::hash<T>&, const T&>)
     {
         return m.okay() ? std::hash<T>{}(*m) : 0;
     }
