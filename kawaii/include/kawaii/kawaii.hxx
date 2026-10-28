@@ -24,7 +24,6 @@
 #include "kawaii/mth/kawaii_mth_vec.hxx"
 #include "kawaii/oop/kawaii_oop_interface.hxx"
 #include "kawaii/refl/kawaii_refl_attribute.hxx"
-#include "kawaii/refl/kawaii_refl_nameof.hxx"
 #include "kawaii/utl/kawaii_utl_fixed_forward_list.hxx"
 #include "kawaii/utl/kawaii_utl_fixed_function.hxx"
 #include "kawaii/utl/kawaii_utl_fixed_hierarchy.hxx"
