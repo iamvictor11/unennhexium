@@ -7,6 +7,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdlib>
+#include <memory>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -110,35 +111,53 @@ inline constexpr std::size_t entry_type_count_v = (std::size_t{0} + ... + (std::
 template <typename... Entries>
 inline constexpr bool entries_unique_v = ((entry_type_count_v<Entries, Entries...> == 1) && ...);
 // MARK: index detail
-template <typename T, typename Attribute, typename TupleType, std::size_t Index = 0>
+template <typename T, typename Attribute, typename TupleType, std::size_t... Indices>
+constexpr std::size_t type_attribute_index_impl(std::index_sequence<Indices...>)
+{
+    constexpr std::array<bool, sizeof...(Indices)> matches{
+        is_type_attribute_of<std::tuple_element_t<Indices, TupleType>, T, Attribute>...
+    };
+    for (std::size_t index = 0; index < matches.size(); ++index)
+        if (matches[index])
+            return index;
+    return SIZE_MAX;
+}
+template <typename T, typename Attribute, typename TupleType>
 constexpr std::size_t type_attribute_index()
 {
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return SIZE_MAX;
-    else if constexpr (is_type_attribute_of<std::tuple_element_t<Index, TupleType>, T, Attribute>)
-        return Index;
-    else
-        return type_attribute_index<T, Attribute, TupleType, Index + 1>();
+    return type_attribute_index_impl<T, Attribute, TupleType>(std::make_index_sequence<std::tuple_size_v<TupleType> >{});
 }
-template <typename T, auto Item, typename Attribute, typename TupleType, std::size_t Index = 0>
+template <typename T, auto Item, typename Attribute, typename TupleType, std::size_t... Indices>
+constexpr std::size_t item_attribute_index_impl(std::index_sequence<Indices...>)
+{
+    constexpr std::array<bool, sizeof...(Indices)> matches{
+        is_item_attribute_of<std::tuple_element_t<Indices, TupleType>, T, Item, Attribute>...
+    };
+    for (std::size_t index = 0; index < matches.size(); ++index)
+        if (matches[index])
+            return index;
+    return SIZE_MAX;
+}
+template <typename T, auto Item, typename Attribute, typename TupleType>
 constexpr std::size_t item_attribute_index()
 {
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return SIZE_MAX;
-    else if constexpr (is_item_attribute_of<std::tuple_element_t<Index, TupleType>, T, Item, Attribute>)
-        return Index;
-    else
-        return item_attribute_index<T, Item, Attribute, TupleType, Index + 1>();
+    return item_attribute_index_impl<T, Item, Attribute, TupleType>(std::make_index_sequence<std::tuple_size_v<TupleType> >{});
 }
-template <typename T, auto Field, typename Attribute, typename TupleType, std::size_t Index = 0>
+template <typename T, auto Field, typename Attribute, typename TupleType, std::size_t... Indices>
+constexpr std::size_t field_attribute_index_impl(std::index_sequence<Indices...>)
+{
+    constexpr std::array<bool, sizeof...(Indices)> matches{
+        is_field_attribute_of<std::tuple_element_t<Indices, TupleType>, T, Field, Attribute>...
+    };
+    for (std::size_t index = 0; index < matches.size(); ++index)
+        if (matches[index])
+            return index;
+    return SIZE_MAX;
+}
+template <typename T, auto Field, typename Attribute, typename TupleType>
 constexpr std::size_t field_attribute_index()
 {
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return SIZE_MAX;
-    else if constexpr (is_field_attribute_of<std::tuple_element_t<Index, TupleType>, T, Field, Attribute>)
-        return Index;
-    else
-        return field_attribute_index<T, Field, Attribute, TupleType, Index + 1>();
+    return field_attribute_index_impl<T, Field, Attribute, TupleType>(std::make_index_sequence<std::tuple_size_v<TupleType> >{});
 }
 // MARK: runtime detail
 template <typename T, typename Attribute, typename Entry>
@@ -151,18 +170,21 @@ constexpr const Attribute* item_attribute_at_entry(const Entry& entry, T item) n
     }
     return nullptr;
 }
-template <typename T, typename Attribute, std::size_t Index = 0, typename... Entries>
+template <typename T, typename Attribute, typename TupleType, std::size_t... Indices>
+constexpr const Attribute* item_attribute_in_tuple_impl(const TupleType& entries, T item, std::index_sequence<Indices...>)
+{
+    const std::array<const Attribute*, sizeof...(Indices)> values{
+        item_attribute_at_entry<T, Attribute>(std::get<Indices>(entries), item)...
+    };
+    for (std::size_t index = 0; index < values.size(); ++index)
+        if (values[index] != nullptr)
+            return values[index];
+    return nullptr;
+}
+template <typename T, typename Attribute, typename... Entries>
 constexpr const Attribute* item_attribute_in_tuple(const std::tuple<Entries...>& entries, T item) noexcept
 {
-    if constexpr (Index >= sizeof...(Entries))
-        return nullptr;
-    else
-    {
-        const Attribute* found = item_attribute_at_entry<T, Attribute>(std::get<Index>(entries), item);
-        if (found != nullptr)
-            return found;
-        return item_attribute_in_tuple<T, Attribute, Index + 1>(entries, item);
-    }
+    return item_attribute_in_tuple_impl<T, Attribute>(entries, item, std::make_index_sequence<sizeof...(Entries)>{});
 }
 template <typename T, typename Attribute, typename Field, typename Entry>
 constexpr const Attribute* field_attribute_at_entry(const Entry& entry, Field field) noexcept
@@ -177,18 +199,21 @@ constexpr const Attribute* field_attribute_at_entry(const Entry& entry, Field fi
     }
     return nullptr;
 }
-template <typename T, typename Attribute, typename Field, std::size_t Index = 0, typename... Entries>
+template <typename T, typename Attribute, typename Field, typename TupleType, std::size_t... Indices>
+constexpr const Attribute* field_attribute_in_tuple_impl(const TupleType& entries, Field field, std::index_sequence<Indices...>)
+{
+    const std::array<const Attribute*, sizeof...(Indices)> values{
+        field_attribute_at_entry<T, Attribute>(std::get<Indices>(entries), field)...
+    };
+    for (std::size_t index = 0; index < values.size(); ++index)
+        if (values[index] != nullptr)
+            return values[index];
+    return nullptr;
+}
+template <typename T, typename Attribute, typename Field, typename... Entries>
 constexpr const Attribute* field_attribute_in_tuple(const std::tuple<Entries...>& entries, Field field) noexcept
 {
-    if constexpr (Index >= sizeof...(Entries))
-        return nullptr;
-    else
-    {
-        const Attribute* found = field_attribute_at_entry<T, Attribute>(std::get<Index>(entries), field);
-        if (found != nullptr)
-            return found;
-        return field_attribute_in_tuple<T, Attribute, Field, Index + 1>(entries, field);
-    }
+    return field_attribute_in_tuple_impl<T, Attribute>(entries, field, std::make_index_sequence<sizeof...(Entries)>{});
 }
 }
 using namespace attribute_detail;
@@ -334,25 +359,38 @@ struct registry_traits<registry<Entries...> > final
 {
     using entries_type = std::tuple<Entries...>;
 };
-template <typename Result, typename TupleType, std::size_t Index = 0, typename Function>
-constexpr Result dispatch_key(std::size_t anchor, Function&& function)
+template <std::size_t Index, typename Result, typename TupleType, typename Function>
+constexpr Result dispatch_entry(std::size_t anchor, Function& function)
 {
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
+    if (anchor != Index)
+        return Result{};
+    using entry = std::tuple_element_t<Index, TupleType>;
+    if constexpr (is_item_entry<entry>)
+        return function(entry::item);
+    else if constexpr (is_field_entry<entry>)
+        return function(entry::field);
+    else
+        return Result{};
+}
+template <typename Result, typename TupleType, typename Function, std::size_t... Indices>
+constexpr Result dispatch_key_impl(std::size_t anchor, Function& function, std::index_sequence<Indices...>)
+{
+    if constexpr (sizeof...(Indices) == 0)
     {
         std::abort();
     }
     else
     {
-        using entry = std::tuple_element_t<Index, TupleType>;
-        if (anchor == Index)
-        {
-            if constexpr (is_item_entry<entry>)
-                return static_cast<Result>(function(entry::item));
-            else if constexpr (is_field_entry<entry>)
-                return static_cast<Result>(function(entry::field));
-        }
-        return dispatch_key<Result, TupleType, Index + 1>(anchor, std::forward<Function>(function));
+        const std::array<Result, sizeof...(Indices)> results{
+            dispatch_entry<Indices, Result, TupleType>(anchor, function)...
+        };
+        return results[anchor];
     }
+}
+template <typename Result, typename TupleType, typename Function>
+constexpr Result dispatch_key(std::size_t anchor, Function&& function)
+{
+    return dispatch_key_impl<Result, TupleType>(anchor, function, std::make_index_sequence<std::tuple_size_v<TupleType> >{});
 }
 }
 // MARK: iterator
@@ -388,10 +426,12 @@ public:
     {
         assert(m_registry != nullptr);
         using tuple_type = typename registry_traits<Registry>::entries_type;
-        return dispatch_key<const Attribute&, tuple_type>(m_anchor, [this](auto key) -> const Attribute&
+        const Attribute* found = dispatch_key<const Attribute*, tuple_type>(m_anchor, [this](auto key)
         {
-            return ::kawaii_internal::refl::get<key_owner_t<decltype(key)>, Attribute>(*m_registry, key);
+            return std::addressof(::kawaii_internal::refl::get<key_owner_t<decltype(key)>, Attribute>(*m_registry, key));
         });
+        assert(found != nullptr);
+        return *found;
     }
 };
 // MARK: query detail
@@ -426,28 +466,49 @@ struct field_query_match<field_attribute_entry<EntryOwner, EntryField, EntryAttr
         std::is_same_v<EntryAttribute, first_type_t<Attributes...> > &&
         ((field_attribute_index<T, EntryField, Attributes, TupleType>() != SIZE_MAX) && ...)
     > {};
-template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
+template <typename T, typename TupleType, typename... Attributes>
+struct item_query_counter final
+{
+    template <std::size_t Index>
+    static constexpr std::size_t one()
+    {
+        return item_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value
+            ? std::size_t{1}
+            : std::size_t{0};
+    }
+    template <std::size_t... Indices>
+    static constexpr std::size_t count(std::index_sequence<Indices...>)
+    {
+        return (std::size_t{0} + ... + one<Indices>());
+    }
+    static constexpr std::size_t value = count(std::make_index_sequence<std::tuple_size_v<TupleType> >{});
+};
+template <typename T, typename TupleType, typename... Attributes>
+struct field_query_counter final
+{
+    template <std::size_t Index>
+    static constexpr std::size_t one()
+    {
+        return field_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value
+            ? std::size_t{1}
+            : std::size_t{0};
+    }
+    template <std::size_t... Indices>
+    static constexpr std::size_t count(std::index_sequence<Indices...>)
+    {
+        return (std::size_t{0} + ... + one<Indices>());
+    }
+    static constexpr std::size_t value = count(std::make_index_sequence<std::tuple_size_v<TupleType> >{});
+};
+template <typename T, typename TupleType, typename... Attributes>
 constexpr std::size_t item_query_count()
 {
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return 0;
-    else
-        return (item_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value
-                ? std::size_t{1}
-                : std::size_t{0}) +
-            item_query_count<T, TupleType, Index + 1, Attributes...>();
+    return item_query_counter<T, TupleType, Attributes...>::value;
 }
-template <typename T, typename TupleType, std::size_t Index, typename... Attributes>
+template <typename T, typename TupleType, typename... Attributes>
 constexpr std::size_t field_query_count()
 {
-    if constexpr (Index >= std::tuple_size_v<TupleType>)
-        return 0;
-    else
-        return
-            (field_query_match<std::tuple_element_t<Index, TupleType>, T, TupleType, Attributes...>::value
-                ? std::size_t{1}
-                : std::size_t{0}) +
-            field_query_count<T, TupleType, Index + 1, Attributes...>();
+    return field_query_counter<T, TupleType, Attributes...>::value;
 }
 template <typename T, typename Registry, std::size_t Index, typename... Attributes>
 constexpr void item_query_push_iterator(iterator<Registry>* result, const Registry& registry, std::size_t& position)
@@ -474,7 +535,7 @@ constexpr auto query(const Registry& registry)
     if constexpr (std::is_enum_v<T>)
     {
         using tuple_type = typename registry_traits<Registry>::entries_type;
-        constexpr std::size_t count = item_query_count<T, tuple_type, 0, Attributes...>();
+        constexpr std::size_t count = item_query_count<T, tuple_type, Attributes...>();
         std::array<iterator<Registry>, count> result{};
         std::size_t position = 0;
         [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
@@ -486,7 +547,7 @@ constexpr auto query(const Registry& registry)
     else
     {
         using tuple_type = typename registry_traits<Registry>::entries_type;
-        constexpr std::size_t count = field_query_count<T, tuple_type, 0, Attributes...>();
+        constexpr std::size_t count = field_query_count<T, tuple_type, Attributes...>();
         std::array<iterator<Registry>, count> result{};
         std::size_t position = 0;
         [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
