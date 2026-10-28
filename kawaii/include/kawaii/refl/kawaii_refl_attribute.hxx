@@ -567,6 +567,5 @@ using ::kawaii_internal::refl::field;
 using ::kawaii_internal::refl::combine;
 using ::kawaii_internal::refl::has;
 using ::kawaii_internal::refl::get;
-using ::kawaii_internal::refl::iterator;
 using ::kawaii_internal::refl::query;
 }
