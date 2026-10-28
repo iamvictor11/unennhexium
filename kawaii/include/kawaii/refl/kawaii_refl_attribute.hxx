@@ -526,6 +526,19 @@ constexpr void field_query_push_iterator(iterator<Registry>* result, const Regis
     if constexpr (field_query_match<entry, T, tuple_type, Attributes...>::value)
         result[position++] = iterator<Registry>(registry, Index);
 }
+// MARK: apply detail
+template <typename Entry, typename T, typename TupleType, typename... Attributes>
+struct apply_entry_dispatch final
+{
+    template <typename Function>
+    static constexpr void run(Function& function)
+    {
+        if constexpr (item_query_match<Entry, T, TupleType, Attributes...>::value)
+            function(Entry::item);
+        else if constexpr (field_query_match<Entry, T, TupleType, Attributes...>::value)
+            function(Entry::field);
+    }
+};
 }
 // MARK: query
 template <typename T, typename... Attributes, typename Registry>
@@ -557,6 +570,25 @@ constexpr auto query(const Registry& registry)
         return result;
     }
 }
+// MARK: apply
+template <typename T, typename... Attributes, typename Registry, typename Function>
+requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T> || std::is_union_v<T>))
+constexpr void apply(const Registry&, Function&& function)
+{
+    using tuple_type = typename registry_traits<Registry>::entries_type;
+    [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
+    {
+        (
+            apply_entry_dispatch<
+                std::tuple_element_t<Indices, tuple_type>,
+                T,
+                tuple_type,
+                Attributes...
+            >::run(function),
+            ...
+        );
+    }(std::make_index_sequence<std::tuple_size_v<tuple_type> >{});
+}
 }
 namespace kawaii::refl
 {
@@ -568,4 +600,5 @@ using ::kawaii_internal::refl::combine;
 using ::kawaii_internal::refl::has;
 using ::kawaii_internal::refl::get;
 using ::kawaii_internal::refl::query;
+using ::kawaii_internal::refl::apply;
 }

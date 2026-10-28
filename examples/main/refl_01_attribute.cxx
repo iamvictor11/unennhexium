@@ -158,11 +158,10 @@ int main()
     if (refl::has<Colour, TypeSpecifier<uint8_t> >(registry))
         printf(" : uint8_t");
     printf("\n{\n");
-    for (auto item : refl::query<Colour, Name>(registry))
-    {
-        if (!item.has<Hidden>())
-            printf("    %s,\n", item.get<Name>().text);
-    }
+    refl::apply<Colour, Name>(registry, [](auto item) {
+        if (!refl::has<Colour, Hidden>(registry, item))
+            printf("    %s = %d,\n", refl::get<Colour, Name>(registry, item).text, static_cast<int>(item));
+    });
     printf("};\n");
 
     waitEnter();
