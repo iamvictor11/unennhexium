@@ -8,5 +8,4 @@ namespace kawaii_internal::refl
 }
 namespace kawaii::refl
 {
-// using ::kawaii_internal::refl::nameof;
 }

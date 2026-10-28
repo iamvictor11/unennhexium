@@ -17,11 +17,17 @@ struct Range final { T min; T max; };
 template <typename T>
 struct TypeSpecifier final {};
 struct FinalSpecifier final {};
+struct Scoped final {};
 
 struct Foo final
 {
     int flag;
     float number;
+};
+union Bar
+{
+    int i;
+    float f;
 };
 enum class Colour : uint8_t
 {
@@ -44,10 +50,22 @@ struct registry_partial<Foo> final
     );
 };
 template <>
+struct registry_partial<Bar> final
+{
+    static constexpr auto value = refl::combine(
+        refl::type<Bar>(Name{ "Bar" }),
+        refl::field<Bar, &Bar::i>(TypeSpecifier<int>{}, Name{ "i" }, Range<int>{ INT_MIN, INT_MAX }),
+        refl::field<Bar, &Bar::i>(Inspectable{}),
+        refl::field<Bar, &Bar::f>(TypeSpecifier<float>{}, Name{ "f" }),
+        refl::field<Bar, &Bar::f>(Range<float>{ 0.0f, 1.0f }),
+        refl::field<Bar, &Bar::f>(Inspectable{})
+    );
+};
+template <>
 struct registry_partial<Colour> final
 {
     static constexpr auto value = refl::combine(
-        refl::type<Colour>(Name{ "Colour" }, TypeSpecifier<uint8_t>{}),
+        refl::type<Colour>(Name{ "Colour" }, Scoped{}, TypeSpecifier<uint8_t>{}),
         refl::item<Colour, Colour::White>(Name{ "White" }, Hidden{}),
         refl::item<Colour, Colour::Red>(Name{ "Red" }),
         refl::item<Colour, Colour::Orange>(Name{ "Orange" }),
@@ -61,6 +79,7 @@ struct registry_partial<Colour> final
 };
 inline constexpr auto registry = refl::combine(
     registry_partial<Foo>::value,
+    registry_partial<Bar>::value,
     registry_partial<Colour>::value
 );
 }
@@ -80,6 +99,35 @@ int main()
         printf(" final");
     printf("\n{\n");
     for (auto field : refl::query<Foo, Inspectable, Name>(registry))
+    {
+        if (field.has<Range<int> >())
+        {
+            auto range = field.get<Range<int> >();
+            printf(
+                "    [[range{ %d, %d }]]\n",
+                range.min,
+                range.max
+            );
+        }
+        else if (field.has<Range<float> >())
+        {
+            auto range = field.get<Range<float> >();
+            printf(
+                "    [[range{ %f, %f }]]\n",
+                range.min,
+                range.max
+            );
+        }
+        if (field.has<TypeSpecifier<int> >())
+            printf("    int ");
+        else if (field.has<TypeSpecifier<float> >())
+            printf("    float ");
+        printf("%s;\n", field.get<Name>().text);
+    }
+    printf("};\n");
+    printf("union Bar");
+    printf("\n{\n");
+    for (auto field : refl::query<Bar, Inspectable, Name>(registry))
     {
         if (field.has<Range<int> >())
         {

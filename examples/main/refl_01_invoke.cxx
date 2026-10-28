@@ -1,5 +1,5 @@
 #include "kua.hxx"
-#include "kawaii/refl/kawaii_refl_nameof.hxx"
+#include "kawaii/refl/kawaii_refl_enum.hxx"
 
 namespace refl = kawaii::refl;
 

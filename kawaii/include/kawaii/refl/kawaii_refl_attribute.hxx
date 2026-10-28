@@ -529,7 +529,7 @@ constexpr void field_query_push_iterator(iterator<Registry>* result, const Regis
 }
 // MARK: query
 template <typename T, typename... Attributes, typename Registry>
-requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T>))
+requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T> || std::is_union_v<T>))
 constexpr auto query(const Registry& registry)
 {
     if constexpr (std::is_enum_v<T>)
