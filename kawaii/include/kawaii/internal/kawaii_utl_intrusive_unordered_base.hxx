@@ -19,31 +19,31 @@ struct intrusive_unordered_set_node_policy;
 template <typename Node>
 struct intrusive_unordered_map_node_policy;
 
-// MARK: intrusive_unordered_set_node_t
-class intrusive_unordered_set_node_t
+// MARK: intrusive_unordered_set_node_T
+class intrusive_unordered_set_node_T
 {
-public:
-    constexpr intrusive_unordered_set_node_t() noexcept = default;
-private:
-    intrusive_unordered_set_node_t* m_intrusiveUnorderedSetNext{ nullptr };
-    bool m_intrusiveUnorderedSetLinked{ false };
     template <typename> friend struct intrusive_unordered_set_node_policy;
-};
-
-using intrusive_unordered_multiset_node_t = intrusive_unordered_set_node_t;
-
-// MARK: intrusive_unordered_map_node_t
-class intrusive_unordered_map_node_t
-{
-public:
-    constexpr intrusive_unordered_map_node_t() noexcept = default;
 private:
-    intrusive_unordered_map_node_t* m_intrusiveUnorderedMapNext{ nullptr };
-    bool m_intrusiveUnorderedMapLinked{ false };
-    template <typename> friend struct intrusive_unordered_map_node_policy;
+    intrusive_unordered_set_node_T* m_intrusiveUnorderedSetNext { nullptr };
+    bool m_intrusiveUnorderedSetLinked { false };
+public:
+    constexpr intrusive_unordered_set_node_T() noexcept = default;
 };
 
-using intrusive_unordered_multimap_node_t = intrusive_unordered_map_node_t;
+using iintrusive_unordered_multiset_node_T = intrusive_unordered_set_node_T;
+
+// MARK: intrusive_unordered_map_node_T
+class intrusive_unordered_map_node_T
+{
+    template <typename> friend struct intrusive_unordered_map_node_policy;
+private:
+    intrusive_unordered_map_node_T* m_intrusiveUnorderedMapNext { nullptr };
+    bool m_intrusiveUnorderedMapLinked { false };
+public:
+    constexpr intrusive_unordered_map_node_T() noexcept = default;
+};
+
+using intrusive_unordered_multimap_node_T = intrusive_unordered_map_node_T;
 
 // MARK: intrusive_unordered_set_node_policy
 template <typename Node>
@@ -118,9 +118,9 @@ struct identity_key_of
     }
 };
 
-// MARK: iterator_t
+// MARK: iterator_T
 template <typename Container, bool Const>
-class iterator_t final
+class iterator_T final
 {
 public:
     using iterator_concept = std::forward_iterator_tag;
@@ -136,12 +136,12 @@ private:
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
     using container_pointer = std::conditional_t<Const, const Container*, Container*>;
 private:
-    node_pointer m_node{ nullptr };
-    container_pointer m_container{ nullptr };
-    size_type m_index{ 0 };
+    node_pointer m_node { nullptr };
+    container_pointer m_container { nullptr };
+    size_type m_index { 0 };
 public:
-    constexpr iterator_t() noexcept = default;
-    explicit constexpr iterator_t(
+    constexpr iterator_T() noexcept = default;
+    explicit constexpr iterator_T(
         node_pointer node,
         container_pointer container,
         const size_type index
@@ -149,12 +149,12 @@ public:
         m_node{ node }, m_container{ container }, m_index{ index } {}
     template <bool OtherConst>
     requires (Const && !OtherConst)
-    constexpr iterator_t(const iterator_t<Container, OtherConst>& other) noexcept :
+    constexpr iterator_T(const iterator_T<Container, OtherConst>& other) noexcept :
         m_node{ other.node() }, m_container{ other.container() }, m_index{ other.index() } {}
 public:
     constexpr reference operator*() const noexcept { return static_cast<reference>(*m_node); }
     constexpr pointer operator->() const noexcept { return static_cast<pointer>(m_node); }
-    constexpr iterator_t& operator++() noexcept
+    constexpr iterator_T& operator++() noexcept
     {
         if (m_node == nullptr)
             return *this;
@@ -178,9 +178,9 @@ public:
         m_index = index;
         return *this;
     }
-    constexpr iterator_t operator++(int) noexcept
+    constexpr iterator_T operator++(int) noexcept
     {
-        iterator_t temp = *this;
+        iterator_T temp = *this;
         ++(*this);
         return temp;
     }
@@ -191,14 +191,14 @@ public:
 
 template <typename Container, bool LhsConst, bool RhsConst>
 constexpr bool operator==(
-    const iterator_t<Container, LhsConst>& lhs,
-    const iterator_t<Container, RhsConst>& rhs
+    const iterator_T<Container, LhsConst>& lhs,
+    const iterator_T<Container, RhsConst>& rhs
 ) noexcept
 {
     return lhs.node() == rhs.node();
 }
 
-// MARK: bucket_base_t
+// MARK: bucket_base_T
 template <
     typename T,
     typename KeyOf,
@@ -210,7 +210,7 @@ template <
     typename Policy,
     bool Multi
 >
-class bucket_base_t
+class bucket_base_T
 {
     static_assert(std::derived_from<T, Node>, "intrusive_unordered_t: T must publicly derive from Node");
     static_assert(
@@ -233,28 +233,28 @@ public:
     using const_pointer = const value_type*;
     using node_type = Node;
     using policy_type = Policy;
-    using iterator = iterator_t<bucket_base_t, false>;
-    using const_iterator = iterator_t<bucket_base_t, true>;
+    using iterator = iterator_T<bucket_base_T, false>;
+    using const_iterator = iterator_T<bucket_base_T, true>;
 private:
     using element_equal = ElementEqual;
     using bucket_allocator_type = std::allocator<node_type*>;
     using bucket_allocator_traits = std::allocator_traits<bucket_allocator_type>;
-    static constexpr size_type s_initialBucketCount{ 16 };
+    static constexpr size_type s_initialBucketCount { 16 };
+    template <typename, bool> friend class iterator_T;
 private:
-    template <typename, bool> friend class iterator_t;
-    node_type** m_buckets{ nullptr };
-    size_type m_bucketCount{ 0 };
-    size_type m_size{ 0 };
-    [[no_unique_address]] hasher m_hash{};
-    [[no_unique_address]] key_equal m_eq{};
-    float m_maxLoadFactor{ 1.0f };
+    node_type** m_buckets { nullptr };
+    size_type m_bucketCount { 0 };
+    size_type m_size { 0 };
+    [[no_unique_address]] hasher m_hash {};
+    [[no_unique_address]] key_equal m_eq {};
+    float m_maxLoadFactor { 1.0f };
 protected:
-    constexpr bucket_base_t() { init_(); }
-    bucket_base_t(const bucket_base_t&) = delete;
-    bucket_base_t(bucket_base_t&&) = delete;
-    bucket_base_t& operator=(const bucket_base_t&) = delete;
-    bucket_base_t& operator=(bucket_base_t&&) = delete;
-    constexpr ~bucket_base_t() { deallocate_buckets_(m_buckets, m_bucketCount); }
+    constexpr bucket_base_T() { init_(); }
+    bucket_base_T(const bucket_base_T&) = delete;
+    bucket_base_T(bucket_base_T&&) = delete;
+    bucket_base_T& operator=(const bucket_base_T&) = delete;
+    bucket_base_T& operator=(bucket_base_T&&) = delete;
+    constexpr ~bucket_base_T() { deallocate_buckets_(m_buckets, m_bucketCount); }
 public:
     constexpr iterator begin() noexcept
     {
@@ -478,9 +478,8 @@ public:
         if (target > m_bucketCount)
             rehash(target);
     }
-    constexpr void swap(bucket_base_t& other) noexcept (
-        std::is_nothrow_swappable_v<hasher> && std::is_nothrow_swappable_v<key_equal>
-    )
+    constexpr void swap(bucket_base_T& other)
+    noexcept (std::is_nothrow_swappable_v<hasher> && std::is_nothrow_swappable_v<key_equal>)
     {
         if (this == &other)
             return;
@@ -493,7 +492,7 @@ public:
         swap(m_maxLoadFactor, other.m_maxLoadFactor);
     }
 public:
-    constexpr bool equals(const bucket_base_t& other) const
+    constexpr bool equals(const bucket_base_T& other) const
     {
         if (m_size != other.m_size)
             return false;
@@ -532,8 +531,8 @@ protected:
         const size_type target = bucket_of_(key);
         assert(is_free_(node) && "intrusive_unordered_t::insert: element is already linked");
         assert(
-            !contains_node_(m_buckets[target], node)
-            && "intrusive_unordered_t::insert: element is already linked"
+            !contains_node_(m_buckets[target], node) &&
+            "intrusive_unordered_t::insert: element is already linked"
         );
         policy_type::set_next(node, m_buckets[target]);
         policy_type::set_linked(node, true);
@@ -549,8 +548,8 @@ protected:
         const auto& key = key_of_(*node);
         const size_type index = bucket_of_(key);
         assert(
-            !contains_node_(m_buckets[index], node)
-            && "intrusive_unordered_t::insert: element is already linked"
+            !contains_node_(m_buckets[index], node) &&
+            "intrusive_unordered_t::insert: element is already linked"
         );
         grow_if_needed_();
         const size_type target = bucket_of_(key);
@@ -685,58 +684,58 @@ private:
     }
 };
 
-// MARK: set_base_t
+// MARK: set_base_T
 template <typename T, typename Hash, typename KeyEqual, typename Node>
-using set_base_t = bucket_base_t<
+using set_base_T = bucket_base_T<
     T,
     identity_key_of,
     Hash,
     KeyEqual,
     KeyEqual,
     Node,
-    intrusive_unordered_set_node_t,
+    intrusive_unordered_set_node_T,
     intrusive_unordered_set_node_policy<Node>,
     false
 >;
 
-// MARK: multiset_base_t
+// MARK: multiset_base_T
 template <typename T, typename Hash, typename KeyEqual, typename Node>
-using multiset_base_t = bucket_base_t<
+using multiset_base_T = bucket_base_T<
     T,
     identity_key_of,
     Hash,
     KeyEqual,
     KeyEqual,
     Node,
-    intrusive_unordered_set_node_t,
+    intrusive_unordered_set_node_T,
     intrusive_unordered_set_node_policy<Node>,
     true
 >;
 
-// MARK: map_base_t
+// MARK: map_base_T
 template <typename T, typename KeyOfValue, typename Hash, typename KeyEqual, typename Node>
-using map_base_t = bucket_base_t<
+using map_base_T = bucket_base_T<
     T,
     KeyOfValue,
     Hash,
     KeyEqual,
     std::equal_to<T>,
     Node,
-    intrusive_unordered_map_node_t,
+    intrusive_unordered_map_node_T,
     intrusive_unordered_map_node_policy<Node>,
     false
 >;
 
-// MARK: multimap_base_t
+// MARK: multimap_base_T
 template <typename T, typename KeyOfValue, typename Hash, typename KeyEqual, typename Node>
-using multimap_base_t = bucket_base_t<
+using multimap_base_T = bucket_base_T<
     T,
     KeyOfValue,
     Hash,
     KeyEqual,
     std::equal_to<T>,
     Node,
-    intrusive_unordered_map_node_t,
+    intrusive_unordered_map_node_T,
     intrusive_unordered_map_node_policy<Node>,
     true
 >;

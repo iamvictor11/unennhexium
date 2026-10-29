@@ -2,6 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include "kawaii/internal/kawaii_utl_unordered_base.hxx"
 #include <concepts>
 #include <cstddef>
 #include <functional>
@@ -12,11 +13,9 @@
 #include <type_traits>
 #include <utility>
 
-#include "kawaii/internal/kawaii_utl_unordered_base.hxx"
-
 namespace kawaii_internal::utl
 {
-// MARK: fixed_unordered_map_t
+// MARK: fixed_unordered_map_T
 template <
     typename Key,
     typename T,
@@ -24,7 +23,7 @@ template <
     typename Hash = std::hash<Key>,
     typename KeyEqual = std::equal_to<Key>
 >
-class fixed_unordered_map_t final : public unordered_detail::unordered_base_t<
+class fixed_unordered_map_T final : public unordered_detail::unordered_base_t<
     Key,
     std::pair<const Key, T>,
     unordered_detail::first_key_of,
@@ -43,15 +42,15 @@ class fixed_unordered_map_t final : public unordered_detail::unordered_base_t<
         KeyEqual,
         false
     >;
-    static_assert(Capacity > 0, "fixed_unordered_map_t capacity must be greater than 0");
+    static_assert(Capacity > 0, "fixed_unordered_map capacity must be greater than 0");
     static_assert(
         std::destructible<Key> && std::destructible<T>,
-        "fixed_unordered_map_t requires destructible key and mapped types"
+        "fixed_unordered_map requires destructible key and mapped types"
     );
-    static_assert(!std::is_const_v<Key>, "fixed_unordered_map_t requires a non-const key type");
+    static_assert(!std::is_const_v<Key>, "fixed_unordered_map requires a non-const key type");
     static_assert(
         !std::is_reference_v<Key> && !std::is_reference_v<T>,
-        "fixed_unordered_map_t requires object types"
+        "fixed_unordered_map requires object types"
     );
 public:
     using key_type = typename base_type::key_type;
@@ -71,9 +70,9 @@ private:
     using node_type = typename base_type::node_type;
     static constexpr bool s_nothrowMove = std::is_nothrow_move_constructible_v<value_type>;
 public:
-    constexpr fixed_unordered_map_t() noexcept = default;
+    constexpr fixed_unordered_map_T() noexcept = default;
     template <std::input_iterator InputIt>
-    constexpr fixed_unordered_map_t(InputIt first, InputIt last)
+    constexpr fixed_unordered_map_T(InputIt first, InputIt last)
     {
         try
         {
@@ -85,9 +84,9 @@ public:
             throw;
         }
     }
-    constexpr fixed_unordered_map_t(std::initializer_list<value_type> values)
-        : fixed_unordered_map_t(values.begin(), values.end()) {}
-    constexpr fixed_unordered_map_t(const fixed_unordered_map_t& other)
+    constexpr fixed_unordered_map_T(std::initializer_list<value_type> values) :
+        fixed_unordered_map_T(values.begin(), values.end()) {}
+    constexpr fixed_unordered_map_T(const fixed_unordered_map_T& other)
     requires (std::copy_constructible<value_type>)
     {
         try
@@ -100,7 +99,7 @@ public:
             throw;
         }
     }
-    constexpr fixed_unordered_map_t(fixed_unordered_map_t&& other) noexcept (s_nothrowMove)
+    constexpr fixed_unordered_map_T(fixed_unordered_map_T&& other) noexcept (s_nothrowMove)
     {
         if constexpr (!s_nothrowMove)
         {
@@ -119,13 +118,13 @@ public:
             move_from_(other);
         }
     }
-    constexpr ~fixed_unordered_map_t()
+    constexpr ~fixed_unordered_map_T()
     {
         if constexpr (!std::is_trivially_destructible_v<value_type>)
             this->release_all_();
     }
 public:
-    constexpr fixed_unordered_map_t& operator=(const fixed_unordered_map_t& other)
+    constexpr fixed_unordered_map_T& operator=(const fixed_unordered_map_T& other)
     requires (std::copy_constructible<value_type>)
     {
         if (this != &other)
@@ -143,7 +142,7 @@ public:
         }
         return *this;
     }
-    constexpr fixed_unordered_map_t& operator=(fixed_unordered_map_t&& other) noexcept (s_nothrowMove)
+    constexpr fixed_unordered_map_T& operator=(fixed_unordered_map_T&& other) noexcept (s_nothrowMove)
     {
         if (this != &other)
         {
@@ -172,7 +171,7 @@ public:
     {
         return this->insert_unique_(
             value.first,
-            "fixed_unordered_map_t::insert: capacity exceeded",
+            "fixed_unordered_map_T::insert: capacity exceeded",
             value
         );
     }
@@ -180,7 +179,7 @@ public:
     {
         return this->insert_unique_(
             value.first,
-            "fixed_unordered_map_t::insert: capacity exceeded",
+            "fixed_unordered_map_T::insert: capacity exceeded",
             std::move(value)
         );
     }
@@ -224,7 +223,7 @@ public:
     {
         const auto result = this->insert_unique_(
             key,
-            "fixed_unordered_map_t::operator[]: capacity exceeded",
+            "fixed_unordered_map_T::operator[]: capacity exceeded",
             std::piecewise_construct,
             std::forward_as_tuple(key),
             std::tuple<>{}
@@ -236,7 +235,7 @@ public:
     {
         const auto result = this->insert_unique_(
             key,
-            "fixed_unordered_map_t::operator[]: capacity exceeded",
+            "fixed_unordered_map_T::operator[]: capacity exceeded",
             std::piecewise_construct,
             std::forward_as_tuple(std::move(key)),
             std::tuple<>{}
@@ -249,7 +248,7 @@ public:
         node_type* node = this->find_in_bucket_(index, key);
         if (node != nullptr)
             return node->slot.value.second;
-        throw std::out_of_range("fixed_unordered_map_t::at: key not found");
+        throw std::out_of_range("fixed_unordered_map_T::at: key not found");
     }
     constexpr const mapped_type& at(const key_type& key) const
     {
@@ -257,13 +256,13 @@ public:
         node_type* node = this->find_in_bucket_(index, key);
         if (node != nullptr)
             return node->slot.value.second;
-        throw std::out_of_range("fixed_unordered_map_t::at: key not found");
+        throw std::out_of_range("fixed_unordered_map_T::at: key not found");
     }
-    constexpr void swap(fixed_unordered_map_t& other) noexcept (s_nothrowMove)
+    constexpr void swap(fixed_unordered_map_T& other) noexcept (s_nothrowMove)
     {
         if (this == &other)
             return;
-        fixed_unordered_map_t temp{ std::move(other) };
+        fixed_unordered_map_T temp{ std::move(other) };
         other = std::move(*this);
         *this = std::move(temp);
     }
@@ -273,7 +272,7 @@ private:
     {
         return this->insert_unique_(
             key,
-            "fixed_unordered_map_t::try_emplace: capacity exceeded",
+            "fixed_unordered_map_T::try_emplace: capacity exceeded",
             std::piecewise_construct,
             std::forward_as_tuple(std::forward<KeyArg>(key)),
             std::forward_as_tuple(std::forward<Args>(args)...)
@@ -292,14 +291,14 @@ private:
         }
         node = this->create_node_(
             index,
-            "fixed_unordered_map_t::insert_or_assign: capacity exceeded",
+            "fixed_unordered_map_T::insert_or_assign: capacity exceeded",
             std::piecewise_construct,
             std::forward_as_tuple(std::forward<KeyArg>(key)),
             std::forward_as_tuple(std::forward<M>(obj))
         );
         return { iterator{ node, this->m_buckets, index }, true };
     }
-    constexpr void move_from_(fixed_unordered_map_t& other)
+    constexpr void move_from_(fixed_unordered_map_T& other)
     {
         for (iterator it = other.begin(); it != other.end(); ++it)
             insert(std::move(*it));
@@ -309,8 +308,8 @@ private:
 
 template <typename Key, typename T, size_t Capacity, typename Hash, typename KeyEqual>
 constexpr bool operator==(
-    const fixed_unordered_map_t<Key, T, Capacity, Hash, KeyEqual>& lhs,
-    const fixed_unordered_map_t<Key, T, Capacity, Hash, KeyEqual>& rhs
+    const fixed_unordered_map_T<Key, T, Capacity, Hash, KeyEqual>& lhs,
+    const fixed_unordered_map_T<Key, T, Capacity, Hash, KeyEqual>& rhs
 )
 {
     if (lhs.size() != rhs.size())
@@ -326,8 +325,8 @@ constexpr bool operator==(
 
 template <typename Key, typename T, size_t Capacity, typename Hash, typename KeyEqual>
 constexpr void swap(
-    fixed_unordered_map_t<Key, T, Capacity, Hash, KeyEqual>& lhs,
-    fixed_unordered_map_t<Key, T, Capacity, Hash, KeyEqual>& rhs
+    fixed_unordered_map_T<Key, T, Capacity, Hash, KeyEqual>& lhs,
+    fixed_unordered_map_T<Key, T, Capacity, Hash, KeyEqual>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -343,5 +342,5 @@ template <
     typename Hash = std::hash<Key>,
     typename KeyEqual = std::equal_to<Key>
 >
-using fixed_unordered_map = ::kawaii_internal::utl::fixed_unordered_map_t<Key, T, Capacity, Hash, KeyEqual>;
+using fixed_unordered_map = ::kawaii_internal::utl::fixed_unordered_map_T<Key, T, Capacity, Hash, KeyEqual>;
 }

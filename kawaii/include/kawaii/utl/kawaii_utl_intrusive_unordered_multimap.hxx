@@ -2,25 +2,24 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include "kawaii/internal/kawaii_utl_intrusive_unordered_base.hxx"
 #include <functional>
 #include <utility>
 
-#include "kawaii/internal/kawaii_utl_intrusive_unordered_base.hxx"
-
 namespace kawaii_internal::utl
 {
-// MARK: intrusive_unordered_multimap_t
+// MARK: intrusive_unordered_multimap_T
 template <
     typename T,
     typename KeyOfValue,
     typename Hash = std::hash<intrusive_unordered_detail::key_of_value_key_t<KeyOfValue, T>>,
     typename KeyEqual = std::equal_to<intrusive_unordered_detail::key_of_value_key_t<KeyOfValue, T>>,
-    typename Node = intrusive_unordered_map_node_t
+    typename Node = intrusive_unordered_map_node_T
 >
-class intrusive_unordered_multimap_t final :
-    public intrusive_unordered_detail::multimap_base_t<T, KeyOfValue, Hash, KeyEqual, Node>
+class intrusive_unordered_multimap_T final :
+    public intrusive_unordered_detail::multimap_base_T<T, KeyOfValue, Hash, KeyEqual, Node>
 {
-    using base_type = intrusive_unordered_detail::multimap_base_t<T, KeyOfValue, Hash, KeyEqual, Node>;
+    using base_type = intrusive_unordered_detail::multimap_base_T<T, KeyOfValue, Hash, KeyEqual, Node>;
 public:
     using key_type = typename base_type::key_type;
     using value_type = typename base_type::value_type;
@@ -36,12 +35,12 @@ public:
     using iterator = typename base_type::iterator;
     using const_iterator = typename base_type::const_iterator;
 public:
-    constexpr intrusive_unordered_multimap_t() = default;
-    intrusive_unordered_multimap_t(const intrusive_unordered_multimap_t&) = delete;
-    intrusive_unordered_multimap_t(intrusive_unordered_multimap_t&&) = delete;
-    intrusive_unordered_multimap_t& operator=(const intrusive_unordered_multimap_t&) = delete;
-    intrusive_unordered_multimap_t& operator=(intrusive_unordered_multimap_t&&) = delete;
-    constexpr ~intrusive_unordered_multimap_t() = default;
+    constexpr intrusive_unordered_multimap_T() = default;
+    intrusive_unordered_multimap_T(const intrusive_unordered_multimap_T&) = delete;
+    intrusive_unordered_multimap_T(intrusive_unordered_multimap_T&&) = delete;
+    intrusive_unordered_multimap_T& operator=(const intrusive_unordered_multimap_T&) = delete;
+    intrusive_unordered_multimap_T& operator=(intrusive_unordered_multimap_T&&) = delete;
+    constexpr ~intrusive_unordered_multimap_T() = default;
 public:
     constexpr iterator insert(reference value)
     {
@@ -51,8 +50,8 @@ public:
 
 template <typename T, typename KeyOfValue, typename Hash, typename KeyEqual, typename Node>
 constexpr bool operator==(
-    const intrusive_unordered_multimap_t<T, KeyOfValue, Hash, KeyEqual, Node>& lhs,
-    const intrusive_unordered_multimap_t<T, KeyOfValue, Hash, KeyEqual, Node>& rhs
+    const intrusive_unordered_multimap_T<T, KeyOfValue, Hash, KeyEqual, Node>& lhs,
+    const intrusive_unordered_multimap_T<T, KeyOfValue, Hash, KeyEqual, Node>& rhs
 )
 {
     return lhs.equals(rhs);
@@ -60,8 +59,8 @@ constexpr bool operator==(
 
 template <typename T, typename KeyOfValue, typename Hash, typename KeyEqual, typename Node>
 constexpr void swap(
-    intrusive_unordered_multimap_t<T, KeyOfValue, Hash, KeyEqual, Node>& lhs,
-    intrusive_unordered_multimap_t<T, KeyOfValue, Hash, KeyEqual, Node>& rhs
+    intrusive_unordered_multimap_T<T, KeyOfValue, Hash, KeyEqual, Node>& lhs,
+    intrusive_unordered_multimap_T<T, KeyOfValue, Hash, KeyEqual, Node>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -70,7 +69,7 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-using intrusive_unordered_multimap_node = ::kawaii_internal::utl::intrusive_unordered_multimap_node_t;
+using intrusive_unordered_multimap_node = ::kawaii_internal::utl::intrusive_unordered_multimap_node_T;
 template <
     typename T,
     typename KeyOfValue,
@@ -80,8 +79,8 @@ template <
     typename KeyEqual = std::equal_to<
         ::kawaii_internal::utl::intrusive_unordered_detail::key_of_value_key_t<KeyOfValue, T>
     >,
-    typename Node = ::kawaii_internal::utl::intrusive_unordered_map_node_t
+    typename Node = ::kawaii_internal::utl::intrusive_unordered_map_node_T
 >
 using intrusive_unordered_multimap =
-    ::kawaii_internal::utl::intrusive_unordered_multimap_t<T, KeyOfValue, Hash, KeyEqual, Node>;
+    ::kawaii_internal::utl::intrusive_unordered_multimap_T<T, KeyOfValue, Hash, KeyEqual, Node>;
 }

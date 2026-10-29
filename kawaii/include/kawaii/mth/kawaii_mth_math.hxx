@@ -9,9 +9,9 @@
 
 namespace kawaii_internal::mth
 {
-struct half_t;
+struct half_T;
 
-template <typename T> inline constexpr bool is_half_v = std::is_same_v<std::remove_cv_t<T>, half_t>;
+template <typename T> inline constexpr bool is_half_v = std::is_same_v<std::remove_cv_t<T>, half_T>;
 
 template <typename T>
 concept arithmetic =
@@ -60,7 +60,7 @@ struct unify final
     static constexpr bool all_half = (is_half_v<std::remove_cv_t<Ts>> && ...);
     using type = std::conditional_t<
         all_half,
-        half_t,
+        half_T,
         std::common_type_t<half_to_float_t<Ts>...>
     >;
 };

@@ -15,33 +15,33 @@
 namespace kawaii_internal::utl
 {
 template <typename Signature, std::size_t Capacity, std::size_t Alignment = alignof(std::max_align_t)>
-class fixed_function_t;
+class fixed_function_T;
 
-// MARK: fixed_function_type_id_t
-class fixed_function_type_id_t final
+// MARK: fixed_function_type_id_T
+class fixed_function_type_id_T final
 {
+private:
+    const void* m_tag { nullptr };
 public:
-    constexpr fixed_function_type_id_t() noexcept = default;
-    constexpr explicit fixed_function_type_id_t(const void* tag) noexcept : m_tag{ tag } {}
+    constexpr fixed_function_type_id_T() noexcept = default;
+    constexpr explicit fixed_function_type_id_T(const void* tag) noexcept : m_tag{ tag } {}
 public:
     constexpr const void* tag() const noexcept { return m_tag; }
     constexpr bool valid() const noexcept { return m_tag != nullptr; }
-    friend constexpr bool operator==(const fixed_function_type_id_t lhs, const fixed_function_type_id_t rhs) noexcept
+    friend constexpr bool operator==(const fixed_function_type_id_T lhs, const fixed_function_type_id_T rhs) noexcept
     {
         return lhs.m_tag == rhs.m_tag;
     }
-    friend constexpr bool operator!=(const fixed_function_type_id_t lhs, const fixed_function_type_id_t rhs) noexcept
+    friend constexpr bool operator!=(const fixed_function_type_id_T lhs, const fixed_function_type_id_T rhs) noexcept
     {
         return lhs.m_tag != rhs.m_tag;
     }
-private:
-    const void* m_tag{ nullptr };
 };
 // MARK: detail
 namespace fixed_function_detail
 {
 template <typename T>
-struct type_tag_t final
+struct type_tag_T final
 {
     inline static constexpr char token = 0;
     static constexpr const void* get() noexcept { return static_cast<const void*>(&token); }
@@ -51,14 +51,14 @@ template <typename T>
 struct is_fixed_function_t final : std::false_type {};
 
 template <typename Signature, std::size_t Capacity, std::size_t Alignment>
-struct is_fixed_function_t<fixed_function_t<Signature, Capacity, Alignment> > final : std::true_type {};
+struct is_fixed_function_t<fixed_function_T<Signature, Capacity, Alignment> > final : std::true_type {};
 
 template <typename T>
 inline constexpr bool is_fixed_function_v = is_fixed_function_t<T>::value;
 
 template <typename F, typename Ret, std::size_t Capacity, std::size_t Alignment, typename... Args>
 concept storable_callable =
-    (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_t<Ret(Args...), Capacity, Alignment> >) &&
+    (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T<Ret(Args...), Capacity, Alignment> >) &&
     (!is_fixed_function_v<std::remove_cvref_t<F> >) &&
     std::is_object_v<F> &&
     std::is_copy_constructible_v<F> &&
@@ -87,32 +87,32 @@ const T* const_object_at(const std::byte* storage) noexcept
 }
 }
 
-// MARK: fixed_function_t
+// MARK: fixed_function_T
 template <typename Ret, typename... Args, std::size_t Capacity, std::size_t Alignment>
-class fixed_function_t<Ret(Args...), Capacity, Alignment>
+class fixed_function_T<Ret(Args...), Capacity, Alignment>
 {
-    static_assert(Capacity > 0, "fixed_function_t: Capacity must be greater than 0");
-    static_assert(Alignment >= 1, "fixed_function_t: Alignment must be greater than 0");
-    static_assert((Alignment & (Alignment - 1)) == 0, "fixed_function_t: Alignment must be a power of two");
+    static_assert(Capacity > 0, "fixed_function: Capacity must be greater than 0");
+    static_assert(Alignment >= 1, "fixed_function: Alignment must be greater than 0");
+    static_assert((Alignment & (Alignment - 1)) == 0, "fixed_function: Alignment must be a power of two");
 public:
     using signature_type = Ret(Args...);
 private:
-    using invoke_fn = Ret (*)(std::byte*, Args&&...);
-    using copy_fn = void (*)(std::byte*, const std::byte*);
-    using move_fn = void (*)(std::byte*, std::byte*) noexcept;
-    using destroy_fn = void (*)(std::byte*) noexcept;
-    struct ops_t final
+    using invoke_function = Ret (*)(std::byte*, Args&&...);
+    using copy_function = void (*)(std::byte*, const std::byte*);
+    using move_function = void (*)(std::byte*, std::byte*) noexcept;
+    using destroy_function = void (*)(std::byte*) noexcept;
+    struct ops_T final
     {
-        invoke_fn invoke;
-        invoke_fn invokeConst;
-        copy_fn copy;
-        move_fn move;
-        destroy_fn destroy;
+        invoke_function invoke;
+        invoke_function invokeConst;
+        copy_function copy;
+        move_function move;
+        destroy_function destroy;
         const void* tag;
         bool nothrow;
     };
     template <typename F>
-    struct model_t final
+    struct model_T final
     {
         static Ret invoke(std::byte* storage, Args&&... args)
         {
@@ -155,27 +155,27 @@ private:
         }
     };
     template <typename F>
-    inline static constexpr ops_t s_ops{
-        &model_t<F>::invoke,
-        &model_t<F>::invoke_const,
-        &model_t<F>::copy,
-        &model_t<F>::move,
-        &model_t<F>::destroy,
-        fixed_function_detail::type_tag_t<F>::get(),
+    inline static constexpr ops_T s_ops{
+        &model_T<F>::invoke,
+        &model_T<F>::invoke_const,
+        &model_T<F>::copy,
+        &model_T<F>::move,
+        &model_T<F>::destroy,
+        fixed_function_detail::type_tag_T<F>::get(),
         std::is_nothrow_invocable_r_v<Ret, F&, Args...>
     };
 private:
     alignas(Alignment) mutable std::byte m_storage[Capacity]{};
-    const ops_t* m_ops { nullptr };
+    const ops_T* m_ops { nullptr };
 public:
-    constexpr fixed_function_t() noexcept = default;
-    constexpr fixed_function_t(std::nullptr_t) noexcept {}
-    constexpr fixed_function_t(const fixed_function_t& other) : m_ops{ other.m_ops }
+    constexpr fixed_function_T() noexcept = default;
+    constexpr fixed_function_T(std::nullptr_t) noexcept {}
+    constexpr fixed_function_T(const fixed_function_T& other) : m_ops{ other.m_ops }
     {
         if (m_ops != nullptr)
             m_ops->copy(m_storage, other.m_storage);
     }
-    constexpr fixed_function_t(fixed_function_t&& other) noexcept : m_ops{ other.m_ops }
+    constexpr fixed_function_T(fixed_function_T&& other) noexcept : m_ops{ other.m_ops }
     {
         if (m_ops != nullptr)
         {
@@ -186,48 +186,48 @@ public:
     }
     template <typename F>
     requires (
-        (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_t>) &&
+        (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T>) &&
         fixed_function_detail::storable_callable<std::decay_t<F>, Ret, Capacity, Alignment, Args...>
     )
-    constexpr fixed_function_t(F&& function)
+    constexpr fixed_function_T(F&& function)
     {
         emplace_<std::decay_t<F> >(std::forward<F>(function));
     }
     template <typename T, typename... CArgs>
     requires (
-        (!std::is_same_v<std::remove_cvref_t<T>, fixed_function_t>) &&
+        (!std::is_same_v<std::remove_cvref_t<T>, fixed_function_T>) &&
         fixed_function_detail::storable_callable<T, Ret, Capacity, Alignment, Args...> &&
         std::constructible_from<T, CArgs...>
     )
-    explicit fixed_function_t(std::in_place_type_t<T>, CArgs&&... args)
+    explicit fixed_function_T(std::in_place_type_t<T>, CArgs&&... args)
     {
         emplace_<T>(std::forward<CArgs>(args)...);
     }
     template <typename T, typename U, typename... CArgs>
     requires (
-        (!std::is_same_v<std::remove_cvref_t<T>, fixed_function_t>) &&
+        (!std::is_same_v<std::remove_cvref_t<T>, fixed_function_T>) &&
         fixed_function_detail::storable_callable<T, Ret, Capacity, Alignment, Args...> &&
         std::constructible_from<T, std::initializer_list<U>&, CArgs...>
     )
-    explicit fixed_function_t(std::in_place_type_t<T>, std::initializer_list<U> values, CArgs&&... args)
+    explicit fixed_function_T(std::in_place_type_t<T>, std::initializer_list<U> values, CArgs&&... args)
     {
         emplace_<T>(values, std::forward<CArgs>(args)...);
     }
-    constexpr ~fixed_function_t()
+    constexpr ~fixed_function_T()
     {
         reset();
     }
 public:
-    constexpr fixed_function_t& operator=(const fixed_function_t& other)
+    constexpr fixed_function_T& operator=(const fixed_function_T& other)
     {
         if (this != &other)
         {
-            fixed_function_t temporary{ other };
+            fixed_function_T temporary{ other };
             swap(temporary);
         }
         return *this;
     }
-    constexpr fixed_function_t& operator=(fixed_function_t&& other) noexcept
+    constexpr fixed_function_T& operator=(fixed_function_T&& other) noexcept
     {
         if (this != &other)
         {
@@ -242,19 +242,19 @@ public:
         }
         return *this;
     }
-    constexpr fixed_function_t& operator=(std::nullptr_t) noexcept
+    constexpr fixed_function_T& operator=(std::nullptr_t) noexcept
     {
         reset();
         return *this;
     }
     template <typename F>
     requires (
-        (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_t>) &&
+        (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T>) &&
         fixed_function_detail::storable_callable<std::decay_t<F>, Ret, Capacity, Alignment, Args...>
     )
-    constexpr fixed_function_t& operator=(F&& function)
+    constexpr fixed_function_T& operator=(F&& function)
     {
-        fixed_function_t temporary{ std::forward<F>(function) };
+        fixed_function_T temporary{ std::forward<F>(function) };
         swap(temporary);
         return *this;
     }
@@ -288,25 +288,25 @@ public:
             m_ops = nullptr;
         }
     }
-    constexpr void swap(fixed_function_t& other) noexcept
+    constexpr void swap(fixed_function_T& other) noexcept
     {
         if (this == &other)
             return;
-        fixed_function_t temporary{ std::move(other) };
+        fixed_function_T temporary{ std::move(other) };
         other = std::move(*this);
         *this = std::move(temporary);
     }
 public:
-    constexpr fixed_function_type_id_t target_type() const noexcept
+    constexpr fixed_function_type_id_T target_type() const noexcept
     {
-        return fixed_function_type_id_t{ m_ops != nullptr ? m_ops->tag : nullptr };
+        return fixed_function_type_id_T{ m_ops != nullptr ? m_ops->tag : nullptr };
     }
     template <typename T>
     requires (std::is_object_v<T>)
     constexpr T* target() noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || m_ops->tag != fixed_function_detail::type_tag_t<target_object_type>::get())
+        if (m_ops == nullptr || m_ops->tag != fixed_function_detail::type_tag_T<target_object_type>::get())
             return nullptr;
         return fixed_function_detail::object_at<target_object_type>(m_storage);
     }
@@ -315,7 +315,7 @@ public:
     constexpr const T* target() const noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || m_ops->tag != fixed_function_detail::type_tag_t<target_object_type>::get())
+        if (m_ops == nullptr || m_ops->tag != fixed_function_detail::type_tag_T<target_object_type>::get())
             return nullptr;
         return fixed_function_detail::const_object_at<target_object_type>(m_storage);
     }
@@ -323,41 +323,41 @@ private:
     template <typename F, typename... CArgs>
     void emplace_(CArgs&&... args)
     {
-        static_assert(!fixed_function_detail::is_fixed_function_v<std::remove_cvref_t<F> >, "fixed_function_t: a fixed_function cannot be stored as a target");
-        static_assert(std::is_object_v<F>, "fixed_function_t: callable object must be an object type");
-        static_assert(std::is_copy_constructible_v<F>, "fixed_function_t: callable object must be copy constructible");
-        static_assert(std::is_nothrow_move_constructible_v<F>, "fixed_function_t: callable object must be nothrow move constructible");
-        static_assert(std::is_nothrow_destructible_v<F>, "fixed_function_t: callable object must be nothrow destructible");
-        static_assert(sizeof(F) <= Capacity, "fixed_function_t: callable object is larger than Capacity");
-        static_assert(alignof(F) <= Alignment, "fixed_function_t: callable object alignment exceeds Alignment");
-        static_assert(std::is_invocable_r_v<Ret, F&, Args...>, "fixed_function_t: callable object does not match the signature");
+        static_assert(!fixed_function_detail::is_fixed_function_v<std::remove_cvref_t<F> >, "fixed_function: a fixed_function cannot be stored as a target");
+        static_assert(std::is_object_v<F>, "fixed_function: callable object must be an object type");
+        static_assert(std::is_copy_constructible_v<F>, "fixed_function: callable object must be copy constructible");
+        static_assert(std::is_nothrow_move_constructible_v<F>, "fixed_function: callable object must be nothrow move constructible");
+        static_assert(std::is_nothrow_destructible_v<F>, "fixed_function: callable object must be nothrow destructible");
+        static_assert(sizeof(F) <= Capacity, "fixed_function: callable object is larger than Capacity");
+        static_assert(alignof(F) <= Alignment, "fixed_function: callable object alignment exceeds Alignment");
+        static_assert(std::is_invocable_r_v<Ret, F&, Args...>, "fixed_function: callable object does not match the signature");
 
-        assert(m_ops == nullptr && "fixed_function_t::emplace_: a target is already stored");
+        assert(m_ops == nullptr && "fixed_function::emplace_: a target is already stored");
 
         std::construct_at(fixed_function_detail::storage_as<F>(m_storage), std::forward<CArgs>(args)...);
         m_ops = &s_ops<F>;
     }
 };
 template <typename Signature, std::size_t Capacity, std::size_t Alignment>
-constexpr bool operator==(const fixed_function_t<Signature, Capacity, Alignment>& function, std::nullptr_t) noexcept
+constexpr bool operator==(const fixed_function_T<Signature, Capacity, Alignment>& function, std::nullptr_t) noexcept
 {
     return !static_cast<bool>(function);
 }
 
 template <typename Signature, std::size_t Capacity, std::size_t Alignment>
-constexpr bool operator==(std::nullptr_t, const fixed_function_t<Signature, Capacity, Alignment>& function) noexcept
+constexpr bool operator==(std::nullptr_t, const fixed_function_T<Signature, Capacity, Alignment>& function) noexcept
 {
     return !static_cast<bool>(function);
 }
 
 template <typename Signature, std::size_t Capacity, std::size_t Alignment>
-constexpr bool operator!=(const fixed_function_t<Signature, Capacity, Alignment>& function, std::nullptr_t) noexcept
+constexpr bool operator!=(const fixed_function_T<Signature, Capacity, Alignment>& function, std::nullptr_t) noexcept
 {
     return static_cast<bool>(function);
 }
 
 template <typename Signature, std::size_t Capacity, std::size_t Alignment>
-constexpr bool operator!=(std::nullptr_t, const fixed_function_t<Signature, Capacity, Alignment>& function) noexcept
+constexpr bool operator!=(std::nullptr_t, const fixed_function_T<Signature, Capacity, Alignment>& function) noexcept
 {
     return static_cast<bool>(function);
 }
@@ -365,8 +365,8 @@ constexpr bool operator!=(std::nullptr_t, const fixed_function_t<Signature, Capa
 // MARK: swap
 template <typename Signature, std::size_t Capacity, std::size_t Alignment>
 constexpr void swap(
-    fixed_function_t<Signature, Capacity, Alignment>& lhs,
-    fixed_function_t<Signature, Capacity, Alignment>& rhs
+    fixed_function_T<Signature, Capacity, Alignment>& lhs,
+    fixed_function_T<Signature, Capacity, Alignment>& rhs
 ) noexcept
 {
     lhs.swap(rhs);
@@ -376,6 +376,6 @@ constexpr void swap(
 namespace kawaii::utl
 {
 template <std::size_t Capacity, typename Signature, std::size_t Alignment = alignof(std::max_align_t)>
-using fixed_function = ::kawaii_internal::utl::fixed_function_t<Signature, Capacity, Alignment>;
-using fixed_function_type_id = ::kawaii_internal::utl::fixed_function_type_id_t;
+using fixed_function = ::kawaii_internal::utl::fixed_function_T<Signature, Capacity, Alignment>;
+using fixed_function_type_id = ::kawaii_internal::utl::fixed_function_type_id_T;
 }

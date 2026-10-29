@@ -349,7 +349,7 @@ constexpr const Attribute& get(const registry<Entries...>& registries, Field fie
     assert(found != nullptr && "kawaii::refl: field attribute not registered");
     return *found;
 }
-// MARK: iterator detail
+// MARK: iterator_T detail
 namespace attribute_detail
 {
 template <typename Registry>
@@ -393,16 +393,16 @@ constexpr Result dispatch_key(std::size_t anchor, Function&& function)
     return dispatch_key_impl<Result, TupleType>(anchor, function, std::make_index_sequence<std::tuple_size_v<TupleType> >{});
 }
 }
-// MARK: iterator
+// MARK: iterator_T
 template <typename Registry>
-class iterator final
+class iterator_T final
 {
 private:
-    const Registry* m_registry = nullptr;
-    std::size_t m_anchor = SIZE_MAX;
+    const Registry* m_registry { nullptr };
+    std::size_t m_anchor { SIZE_MAX };
 public:
-    constexpr iterator() noexcept = default;
-    constexpr iterator(const Registry& registry, std::size_t anchor) noexcept :
+    constexpr iterator_T() noexcept = default;
+    constexpr iterator_T(const Registry& registry, std::size_t anchor) noexcept :
         m_registry(&registry), m_anchor(anchor) {}
 public:
     constexpr explicit operator bool() const noexcept
@@ -511,20 +511,20 @@ constexpr std::size_t field_query_count()
     return field_query_counter<T, TupleType, Attributes...>::value;
 }
 template <typename T, typename Registry, std::size_t Index, typename... Attributes>
-constexpr void item_query_push_iterator(iterator<Registry>* result, const Registry& registry, std::size_t& position)
+constexpr void item_query_push_iterator(iterator_T<Registry>* result, const Registry& registry, std::size_t& position)
 {
     using tuple_type = typename registry_traits<Registry>::entries_type;
     using entry = std::tuple_element_t<Index, tuple_type>;
     if constexpr (item_query_match<entry, T, tuple_type, Attributes...>::value)
-        result[position++] = iterator<Registry>(registry, Index);
+        result[position++] = iterator_T<Registry>(registry, Index);
 }
 template <typename T, typename Registry, std::size_t Index, typename... Attributes>
-constexpr void field_query_push_iterator(iterator<Registry>* result, const Registry& registry, std::size_t& position)
+constexpr void field_query_push_iterator(iterator_T<Registry>* result, const Registry& registry, std::size_t& position)
 {
     using tuple_type = typename registry_traits<Registry>::entries_type;
     using entry = std::tuple_element_t<Index, tuple_type>;
     if constexpr (field_query_match<entry, T, tuple_type, Attributes...>::value)
-        result[position++] = iterator<Registry>(registry, Index);
+        result[position++] = iterator_T<Registry>(registry, Index);
 }
 // MARK: apply detail
 template <typename Entry, typename T, typename TupleType, typename... Attributes>
@@ -549,7 +549,7 @@ constexpr auto query(const Registry& registry)
     {
         using tuple_type = typename registry_traits<Registry>::entries_type;
         constexpr std::size_t count = item_query_count<T, tuple_type, Attributes...>();
-        std::array<iterator<Registry>, count> result{};
+        std::array<iterator_T<Registry>, count> result{};
         std::size_t position = 0;
         [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
         {
@@ -561,7 +561,7 @@ constexpr auto query(const Registry& registry)
     {
         using tuple_type = typename registry_traits<Registry>::entries_type;
         constexpr std::size_t count = field_query_count<T, tuple_type, Attributes...>();
-        std::array<iterator<Registry>, count> result{};
+        std::array<iterator_T<Registry>, count> result{};
         std::size_t position = 0;
         [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
         {
@@ -592,7 +592,6 @@ constexpr void apply(const Registry&, Function&& function)
 }
 namespace kawaii::refl
 {
-using ::kawaii_internal::refl::registry;
 using ::kawaii_internal::refl::type;
 using ::kawaii_internal::refl::item;
 using ::kawaii_internal::refl::field;

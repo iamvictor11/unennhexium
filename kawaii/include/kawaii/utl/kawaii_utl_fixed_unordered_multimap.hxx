@@ -2,6 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include "kawaii/internal/kawaii_utl_unordered_base.hxx"
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
@@ -11,11 +12,9 @@
 #include <type_traits>
 #include <utility>
 
-#include "kawaii/internal/kawaii_utl_unordered_base.hxx"
-
 namespace kawaii_internal::utl
 {
-// MARK: fixed_unordered_multimap_t
+// MARK: fixed_unordered_multimap_T
 template <
     typename Key,
     typename T,
@@ -23,7 +22,7 @@ template <
     typename Hash = std::hash<Key>,
     typename KeyEqual = std::equal_to<Key>
 >
-class fixed_unordered_multimap_t final : public unordered_detail::unordered_base_t<
+class fixed_unordered_multimap_T final : public unordered_detail::unordered_base_t<
     Key,
     std::pair<const Key, T>,
     unordered_detail::first_key_of,
@@ -42,15 +41,15 @@ class fixed_unordered_multimap_t final : public unordered_detail::unordered_base
         KeyEqual,
         true
     >;
-    static_assert(Capacity > 0, "fixed_unordered_multimap_t capacity must be greater than 0");
+    static_assert(Capacity > 0, "fixed_unordered_multimap capacity must be greater than 0");
     static_assert(
         std::destructible<Key> && std::destructible<T>,
-        "fixed_unordered_multimap_t requires destructible key and mapped types"
+        "fixed_unordered_multimap requires destructible key and mapped types"
     );
-    static_assert(!std::is_const_v<Key>, "fixed_unordered_multimap_t requires a non-const key type");
+    static_assert(!std::is_const_v<Key>, "fixed_unordered_multimap requires a non-const key type");
     static_assert(
         !std::is_reference_v<Key> && !std::is_reference_v<T>,
-        "fixed_unordered_multimap_t requires object types"
+        "fixed_unordered_multimap requires object types"
     );
 public:
     using key_type = typename base_type::key_type;
@@ -69,9 +68,9 @@ public:
 private:
     static constexpr bool s_nothrowMove = std::is_nothrow_move_constructible_v<value_type>;
 public:
-    constexpr fixed_unordered_multimap_t() noexcept = default;
+    constexpr fixed_unordered_multimap_T() noexcept = default;
     template <std::input_iterator InputIt>
-    constexpr fixed_unordered_multimap_t(InputIt first, InputIt last)
+    constexpr fixed_unordered_multimap_T(InputIt first, InputIt last)
     {
         try
         {
@@ -83,9 +82,9 @@ public:
             throw;
         }
     }
-    constexpr fixed_unordered_multimap_t(std::initializer_list<value_type> values)
-        : fixed_unordered_multimap_t(values.begin(), values.end()) {}
-    constexpr fixed_unordered_multimap_t(const fixed_unordered_multimap_t& other)
+    constexpr fixed_unordered_multimap_T(std::initializer_list<value_type> values) :
+        fixed_unordered_multimap_T(values.begin(), values.end()) {}
+    constexpr fixed_unordered_multimap_T(const fixed_unordered_multimap_T& other)
     requires (std::copy_constructible<value_type>)
     {
         try
@@ -98,7 +97,7 @@ public:
             throw;
         }
     }
-    constexpr fixed_unordered_multimap_t(fixed_unordered_multimap_t&& other) noexcept (s_nothrowMove)
+    constexpr fixed_unordered_multimap_T(fixed_unordered_multimap_T&& other) noexcept (s_nothrowMove)
     {
         if constexpr (!s_nothrowMove)
         {
@@ -117,13 +116,13 @@ public:
             move_from_(other);
         }
     }
-    constexpr ~fixed_unordered_multimap_t()
+    constexpr ~fixed_unordered_multimap_T()
     {
         if constexpr (!std::is_trivially_destructible_v<value_type>)
             this->release_all_();
     }
 public:
-    constexpr fixed_unordered_multimap_t& operator=(const fixed_unordered_multimap_t& other)
+    constexpr fixed_unordered_multimap_T& operator=(const fixed_unordered_multimap_T& other)
     requires (std::copy_constructible<value_type>)
     {
         if (this != &other)
@@ -141,7 +140,7 @@ public:
         }
         return *this;
     }
-    constexpr fixed_unordered_multimap_t& operator=(fixed_unordered_multimap_t&& other) noexcept (s_nothrowMove)
+    constexpr fixed_unordered_multimap_T& operator=(fixed_unordered_multimap_T&& other) noexcept (s_nothrowMove)
     {
         if (this != &other)
         {
@@ -170,7 +169,7 @@ public:
     {
         return this->insert_multi_(
             value.first,
-            "fixed_unordered_multimap_t::insert: capacity exceeded",
+            "fixed_unordered_multimap_T::insert: capacity exceeded",
             value
         );
     }
@@ -178,7 +177,7 @@ public:
     {
         return this->insert_multi_(
             value.first,
-            "fixed_unordered_multimap_t::insert: capacity exceeded",
+            "fixed_unordered_multimap_T::insert: capacity exceeded",
             std::move(value)
         );
     }
@@ -195,16 +194,16 @@ public:
         auto value = value_type(std::forward<Args>(args)...);
         return insert(std::move(value));
     }
-    constexpr void swap(fixed_unordered_multimap_t& other) noexcept (s_nothrowMove)
+    constexpr void swap(fixed_unordered_multimap_T& other) noexcept (s_nothrowMove)
     {
         if (this == &other)
             return;
-        fixed_unordered_multimap_t temp{ std::move(other) };
+        fixed_unordered_multimap_T temp{ std::move(other) };
         other = std::move(*this);
         *this = std::move(temp);
     }
 private:
-    constexpr void move_from_(fixed_unordered_multimap_t& other)
+    constexpr void move_from_(fixed_unordered_multimap_T& other)
     {
         for (iterator it = other.begin(); it != other.end(); ++it)
             insert(std::move(*it));
@@ -214,8 +213,8 @@ private:
 
 template <typename Key, typename T, size_t Capacity, typename Hash, typename KeyEqual>
 constexpr bool operator==(
-    const fixed_unordered_multimap_t<Key, T, Capacity, Hash, KeyEqual>& lhs,
-    const fixed_unordered_multimap_t<Key, T, Capacity, Hash, KeyEqual>& rhs
+    const fixed_unordered_multimap_T<Key, T, Capacity, Hash, KeyEqual>& lhs,
+    const fixed_unordered_multimap_T<Key, T, Capacity, Hash, KeyEqual>& rhs
 )
 {
     if (lhs.size() != rhs.size())
@@ -225,8 +224,8 @@ constexpr bool operator==(
 
 template <typename Key, typename T, size_t Capacity, typename Hash, typename KeyEqual>
 constexpr void swap(
-    fixed_unordered_multimap_t<Key, T, Capacity, Hash, KeyEqual>& lhs,
-    fixed_unordered_multimap_t<Key, T, Capacity, Hash, KeyEqual>& rhs
+    fixed_unordered_multimap_T<Key, T, Capacity, Hash, KeyEqual>& lhs,
+    fixed_unordered_multimap_T<Key, T, Capacity, Hash, KeyEqual>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -243,5 +242,5 @@ template <
     typename KeyEqual = std::equal_to<Key>
 >
 using fixed_unordered_multimap =
-    ::kawaii_internal::utl::fixed_unordered_multimap_t<Key, T, Capacity, Hash, KeyEqual>;
+    ::kawaii_internal::utl::fixed_unordered_multimap_T<Key, T, Capacity, Hash, KeyEqual>;
 }

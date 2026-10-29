@@ -2,6 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include "kawaii/internal/kawaii_utl_fixed_tree_base.hxx"
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -15,22 +16,20 @@
 #include <type_traits>
 #include <utility>
 
-#include "kawaii/internal/kawaii_utl_fixed_tree_base.hxx"
-
 namespace kawaii_internal::utl
 {
-// MARK: fixed_map_t
+// MARK: fixed_map_T
 template <typename Key, typename T, size_t Capacity, typename Compare = std::less<Key> >
-class fixed_map_t final : private fixed_tree_detail::map_tree_t<Key, T, Capacity, Compare>
+class fixed_map_T final : private fixed_tree_detail::map_tree_T<Key, T, Capacity, Compare>
 {
-    using base_type = fixed_tree_detail::map_tree_t<Key, T, Capacity, Compare>;
-    static_assert(Capacity > 0, "fixed_map_t capacity must be greater than 0");
+    using base_type = fixed_tree_detail::map_tree_T<Key, T, Capacity, Compare>;
+    static_assert(Capacity > 0, "fixed_map capacity must be greater than 0");
     static_assert(
         std::destructible<Key> && std::destructible<T>,
-        "fixed_map_t requires destructible key and mapped types"
+        "fixed_map requires destructible key and mapped types"
     );
-    static_assert(!std::is_const_v<Key>, "fixed_map_t requires a non-const key type");
-    static_assert(!std::is_reference_v<Key> && !std::is_reference_v<T>, "fixed_map_t requires object types");
+    static_assert(!std::is_const_v<Key>, "fixed_map requires a non-const key type");
+    static_assert(!std::is_reference_v<Key> && !std::is_reference_v<T>, "fixed_map requires object types");
 public:
     using key_type = Key;
     using mapped_type = T;
@@ -48,7 +47,7 @@ public:
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
     class value_compare
     {
-        friend class fixed_map_t;
+        friend class fixed_map_T;
     private:
         Compare m_comp;
         explicit constexpr value_compare(const Compare& comp) : m_comp{ comp } {}
@@ -62,10 +61,10 @@ private:
     using node_type = typename base_type::node_type;
     static constexpr bool s_nothrowMove = std::is_nothrow_move_constructible_v<value_type>;
 public:
-    constexpr fixed_map_t() noexcept = default;
-    explicit constexpr fixed_map_t(const Compare& comp) : base_type{ comp } {}
+    constexpr fixed_map_T() noexcept = default;
+    explicit constexpr fixed_map_T(const Compare& comp) : base_type{ comp } {}
     template <std::input_iterator InputIt>
-    constexpr fixed_map_t(InputIt first, InputIt last)
+    constexpr fixed_map_T(InputIt first, InputIt last)
     {
         try
         {
@@ -78,7 +77,7 @@ public:
         }
     }
     template <std::input_iterator InputIt>
-    constexpr fixed_map_t(InputIt first, InputIt last, const Compare& comp) : base_type{ comp }
+    constexpr fixed_map_T(InputIt first, InputIt last, const Compare& comp) : base_type{ comp }
     {
         try
         {
@@ -90,10 +89,10 @@ public:
             throw;
         }
     }
-    constexpr fixed_map_t(std::initializer_list<value_type> values) : fixed_map_t(values.begin(), values.end()) {}
-    constexpr fixed_map_t(std::initializer_list<value_type> values, const Compare& comp)
-        : fixed_map_t(values.begin(), values.end(), comp) {}
-    constexpr fixed_map_t(const fixed_map_t& other)
+    constexpr fixed_map_T(std::initializer_list<value_type> values) : fixed_map_T(values.begin(), values.end()) {}
+    constexpr fixed_map_T(std::initializer_list<value_type> values, const Compare& comp) :
+        fixed_map_T(values.begin(), values.end(), comp) {}
+    constexpr fixed_map_T(const fixed_map_T& other)
     requires (std::copy_constructible<value_type>) : base_type{ other.m_comp }
     {
         try
@@ -106,7 +105,7 @@ public:
             throw;
         }
     }
-    constexpr fixed_map_t(fixed_map_t&& other) noexcept (s_nothrowMove) : base_type{ other.m_comp }
+    constexpr fixed_map_T(fixed_map_T&& other) noexcept (s_nothrowMove) : base_type{ other.m_comp }
     {
         if constexpr (!s_nothrowMove)
         {
@@ -125,13 +124,13 @@ public:
             move_from_(other);
         }
     }
-    constexpr ~fixed_map_t()
+    constexpr ~fixed_map_T()
     {
         if constexpr (!std::is_trivially_destructible_v<value_type>)
             this->clear_();
     }
 public:
-    constexpr fixed_map_t& operator=(const fixed_map_t& other)
+    constexpr fixed_map_T& operator=(const fixed_map_T& other)
     requires (std::copy_constructible<value_type>)
     {
         if (this != &other)
@@ -150,7 +149,7 @@ public:
         }
         return *this;
     }
-    constexpr fixed_map_t& operator=(fixed_map_t&& other) noexcept (s_nothrowMove)
+    constexpr fixed_map_T& operator=(fixed_map_T&& other) noexcept (s_nothrowMove)
     {
         if (this != &other)
         {
@@ -274,20 +273,20 @@ public:
     {
         node_type* node = this->find_node_(key);
         if (node == nullptr)
-            throw std::out_of_range("fixed_map_t::at: key not found");
+            throw std::out_of_range("fixed_map_T::at: key not found");
         return node->slot.value.second;
     }
     constexpr const mapped_type& at(const key_type& key) const
     {
         node_type* node = this->find_node_(key);
         if (node == nullptr)
-            throw std::out_of_range("fixed_map_t::at: key not found");
+            throw std::out_of_range("fixed_map_T::at: key not found");
         return node->slot.value.second;
     }
     constexpr iterator erase(const_iterator position)
     {
         node_type* node = this->node_of_(position);
-        assert(node != nullptr && "fixed_map_t::erase: invalid position");
+        assert(node != nullptr && "fixed_map::erase: invalid position");
         node_type* next = fixed_tree_detail::successor_node_(node);
         this->erase_(node);
         return this->make_iterator_(next);
@@ -337,11 +336,11 @@ public:
         };
     }
 public:
-    constexpr void swap(fixed_map_t& other) noexcept (s_nothrowMove)
+    constexpr void swap(fixed_map_T& other) noexcept (s_nothrowMove)
     {
         if (this == &other)
             return;
-        fixed_map_t temp{ std::move(other) };
+        fixed_map_T temp{ std::move(other) };
         other = std::move(*this);
         *this = std::move(temp);
     }
@@ -377,7 +376,7 @@ private:
         );
         return { this->make_iterator_(result.first), result.second };
     }
-    constexpr void move_from_(fixed_map_t& other)
+    constexpr void move_from_(fixed_map_T& other)
     {
         for (iterator it = other.begin(); it != other.end(); ++it)
             insert(std::move(*it));
@@ -387,8 +386,8 @@ private:
 
 template <typename Key, typename T, size_t Capacity, typename Compare>
 constexpr bool operator==(
-    const fixed_map_t<Key, T, Capacity, Compare>& lhs,
-    const fixed_map_t<Key, T, Capacity, Compare>& rhs
+    const fixed_map_T<Key, T, Capacity, Compare>& lhs,
+    const fixed_map_T<Key, T, Capacity, Compare>& rhs
 )
 {
     if (lhs.size() != rhs.size())
@@ -399,8 +398,8 @@ constexpr bool operator==(
 template <typename Key, typename T, size_t Capacity, typename Compare>
 requires (requires (const std::pair<const Key, T>& a, const std::pair<const Key, T>& b) { a <=> b; })
 constexpr auto operator<=>(
-    const fixed_map_t<Key, T, Capacity, Compare>& lhs,
-    const fixed_map_t<Key, T, Capacity, Compare>& rhs
+    const fixed_map_T<Key, T, Capacity, Compare>& lhs,
+    const fixed_map_T<Key, T, Capacity, Compare>& rhs
 )
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
@@ -408,8 +407,8 @@ constexpr auto operator<=>(
 
 template <typename Key, typename T, size_t Capacity, typename Compare>
 constexpr void swap(
-    fixed_map_t<Key, T, Capacity, Compare>& lhs,
-    fixed_map_t<Key, T, Capacity, Compare>& rhs
+    fixed_map_T<Key, T, Capacity, Compare>& lhs,
+    fixed_map_T<Key, T, Capacity, Compare>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -419,5 +418,5 @@ constexpr void swap(
 namespace kawaii::utl
 {
 template <typename Key, typename T, size_t Capacity, typename Compare = std::less<Key> >
-using fixed_map = ::kawaii_internal::utl::fixed_map_t<Key, T, Capacity, Compare>;
+using fixed_map = ::kawaii_internal::utl::fixed_map_T<Key, T, Capacity, Compare>;
 }

@@ -20,20 +20,20 @@ namespace kawaii_internal::utl
 namespace fixed_list_detail
 {
 template <typename T>
-struct node_t
+struct node_T
 {
-    node_t* prev{ nullptr };
-    node_t* next{ nullptr };
-    union value_storage_t
+    node_T* prev { nullptr };
+    node_T* next { nullptr };
+    union value_storage_T
     {
         T value;
-        constexpr value_storage_t() {}
-        constexpr ~value_storage_t() {}
+        constexpr value_storage_T() {}
+        constexpr ~value_storage_T() {}
     } value;
 };
 
 template <typename T, bool Const>
-class iterator_t final
+class iterator_T final
 {
 public:
     using iterator_concept = std::bidirectional_iterator_tag;
@@ -43,38 +43,38 @@ public:
     using pointer = std::conditional_t<Const, const T*, T*>;
     using reference = std::conditional_t<Const, const T&, T&>;
 private:
-    using node_type = node_t<T>;
+    using node_type = node_T<T>;
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
 private:
-    node_pointer m_node{ nullptr };
+    node_pointer m_node { nullptr };
 public:
-    constexpr iterator_t() noexcept = default;
-    explicit constexpr iterator_t(node_pointer node) noexcept : m_node{ node } {}
+    constexpr iterator_T() noexcept = default;
+    explicit constexpr iterator_T(node_pointer node) noexcept : m_node{ node } {}
     template <bool OtherConst>
     requires (Const && !OtherConst)
-    constexpr iterator_t(const iterator_t<T, OtherConst>& other) noexcept : m_node{ other.node() } {}
+    constexpr iterator_T(const iterator_T<T, OtherConst>& other) noexcept : m_node{ other.node() } {}
 public:
     constexpr reference operator*() const noexcept { return m_node->value.value; }
     constexpr pointer operator->() const noexcept { return std::addressof(m_node->value.value); }
-    constexpr iterator_t& operator++() noexcept
+    constexpr iterator_T& operator++() noexcept
     {
         m_node = m_node->next;
         return *this;
     }
-    constexpr iterator_t operator++(int) noexcept
+    constexpr iterator_T operator++(int) noexcept
     {
-        iterator_t temp = *this;
+        iterator_T temp = *this;
         ++(*this);
         return temp;
     }
-    constexpr iterator_t& operator--() noexcept
+    constexpr iterator_T& operator--() noexcept
     {
         m_node = m_node->prev;
         return *this;
     }
-    constexpr iterator_t operator--(int) noexcept
+    constexpr iterator_T operator--(int) noexcept
     {
-        iterator_t temp = *this;
+        iterator_T temp = *this;
         --(*this);
         return temp;
     }
@@ -82,20 +82,20 @@ public:
 };
 
 template <typename T, bool LhsConst, bool RhsConst>
-constexpr bool operator==(const iterator_t<T, LhsConst>& lhs, const iterator_t<T, RhsConst>& rhs) noexcept
+constexpr bool operator==(const iterator_T<T, LhsConst>& lhs, const iterator_T<T, RhsConst>& rhs) noexcept
 {
     return lhs.node() == rhs.node();
 }
 }
 
-// MARK: fixed_list_t
+// MARK: fixed_list_T
 template <typename T, size_t Capacity>
-class fixed_list_t final
+class fixed_list_T final
 {
-    static_assert(Capacity > 0, "fixed_list_t capacity must be greater than 0");
-    static_assert(std::destructible<T>, "fixed_list_t requires a destructible element type");
-    static_assert(!std::is_const_v<T>, "fixed_list_t requires a non-const element type");
-    static_assert(!std::is_reference_v<T>, "fixed_list_t requires an object type");
+    static_assert(Capacity > 0, "fixed_list capacity must be greater than 0");
+    static_assert(std::destructible<T>, "fixed_list requires a destructible element type");
+    static_assert(!std::is_const_v<T>, "fixed_list requires a non-const element type");
+    static_assert(!std::is_reference_v<T>, "fixed_list requires an object type");
 public:
     using value_type = T;
     using size_type = size_t;
@@ -104,26 +104,26 @@ public:
     using const_reference = const value_type&;
     using pointer = value_type*;
     using const_pointer = const value_type*;
-    using iterator = fixed_list_detail::iterator_t<value_type, false>;
-    using const_iterator = fixed_list_detail::iterator_t<value_type, true>;
+    using iterator = fixed_list_detail::iterator_T<value_type, false>;
+    using const_iterator = fixed_list_detail::iterator_T<value_type, true>;
     using reverse_iterator = std::reverse_iterator<iterator>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
     using allocator_type = std::allocator<value_type>;
 private:
-    using node_type = fixed_list_detail::node_t<value_type>;
+    using node_type = fixed_list_detail::node_T<value_type>;
     static constexpr bool s_trivialDtor = std::is_trivially_destructible_v<value_type>;
 private:
     node_type m_nodes[Capacity];
     node_type m_head;
-    size_type m_size{ 0 };
-    node_type* m_free{ nullptr };
+    size_type m_size { 0 };
+    node_type* m_free { nullptr };
 public:
-    constexpr fixed_list_t() noexcept { init_(); }
-    explicit constexpr fixed_list_t(const size_type count)
+    constexpr fixed_list_T() noexcept { init_(); }
+    explicit constexpr fixed_list_T(const size_type count)
     requires (std::default_initializable<value_type>)
     {
         init_();
-        assert(count <= Capacity && "fixed_list_t: count exceeds capacity");
+        assert(count <= Capacity && "fixed_list: count exceeds capacity");
         try
         {
             for (size_type i = 0; i < count; ++i)
@@ -135,11 +135,11 @@ public:
             throw;
         }
     }
-    constexpr fixed_list_t(const size_type count, const_reference value)
+    constexpr fixed_list_T(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
         init_();
-        assert(count <= Capacity && "fixed_list_t: count exceeds capacity");
+        assert(count <= Capacity && "fixed_list: count exceeds capacity");
         try
         {
             for (size_type i = 0; i < count; ++i)
@@ -152,14 +152,14 @@ public:
         }
     }
     template <std::input_iterator InputIt>
-    constexpr fixed_list_t(InputIt first, InputIt last)
+    constexpr fixed_list_T(InputIt first, InputIt last)
     {
         init_();
         try
         {
             for (; first != last; ++first)
             {
-                assert(m_size < Capacity && "fixed_list_t: range exceeds capacity");
+                assert(m_size < Capacity && "fixed_list: range exceeds capacity");
                 emplace_back(*first);
             }
         }
@@ -169,8 +169,8 @@ public:
             throw;
         }
     }
-    constexpr fixed_list_t(std::initializer_list<value_type> values) : fixed_list_t(values.begin(), values.end()) {}
-    constexpr fixed_list_t(const fixed_list_t& other)
+    constexpr fixed_list_T(std::initializer_list<value_type> values) : fixed_list_T(values.begin(), values.end()) {}
+    constexpr fixed_list_T(const fixed_list_T& other)
     requires (std::copy_constructible<value_type>)
     {
         init_();
@@ -184,7 +184,7 @@ public:
             throw;
         }
     }
-    constexpr fixed_list_t(fixed_list_t&& other) noexcept (std::is_nothrow_move_constructible_v<value_type>)
+    constexpr fixed_list_T(fixed_list_T&& other) noexcept (std::is_nothrow_move_constructible_v<value_type>)
     {
         init_();
         if constexpr (!std::is_nothrow_move_constructible_v<value_type>)
@@ -204,13 +204,13 @@ public:
             move_from_(other);
         }
     }
-    constexpr ~fixed_list_t()
+    constexpr ~fixed_list_T()
     {
         if constexpr (!s_trivialDtor)
             destroy_all_();
     }
 public:
-    constexpr fixed_list_t& operator=(const fixed_list_t& other)
+    constexpr fixed_list_T& operator=(const fixed_list_T& other)
     requires (std::copy_constructible<value_type>)
     {
         if (this != &other)
@@ -220,7 +220,7 @@ public:
         }
         return *this;
     }
-    constexpr fixed_list_t& operator=(fixed_list_t&& other)
+    constexpr fixed_list_T& operator=(fixed_list_T&& other)
     noexcept (std::is_nothrow_move_constructible_v<value_type>)
     {
         if (this != &other)
@@ -230,7 +230,7 @@ public:
         }
         return *this;
     }
-    constexpr fixed_list_t& operator=(std::initializer_list<value_type> values)
+    constexpr fixed_list_T& operator=(std::initializer_list<value_type> values)
     requires (std::copy_constructible<value_type>)
     {
         assign(values);
@@ -240,7 +240,7 @@ public:
     constexpr void assign(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_list_t::assign: count exceeds capacity");
+        assert(count <= Capacity && "fixed_list::assign: count exceeds capacity");
         clear();
         for (size_type i = 0; i < count; ++i)
             emplace_back(value);
@@ -248,7 +248,7 @@ public:
     template <std::input_iterator InputIt>
     constexpr void assign(InputIt first, InputIt last)
     {
-        fixed_list_t temp{ first, last };
+        fixed_list_T temp{ first, last };
         swap(temp);
     }
     constexpr void assign(std::initializer_list<value_type> values)
@@ -258,22 +258,22 @@ public:
 public:
     constexpr reference front() noexcept
     {
-        assert(m_size > 0 && "fixed_list_t::front: empty container");
+        assert(m_size > 0 && "fixed_list::front: empty container");
         return m_head.next->value.value;
     }
     constexpr const_reference front() const noexcept
     {
-        assert(m_size > 0 && "fixed_list_t::front: empty container");
+        assert(m_size > 0 && "fixed_list::front: empty container");
         return m_head.next->value.value;
     }
     constexpr reference back() noexcept
     {
-        assert(m_size > 0 && "fixed_list_t::back: empty container");
+        assert(m_size > 0 && "fixed_list::back: empty container");
         return m_head.prev->value.value;
     }
     constexpr const_reference back() const noexcept
     {
-        assert(m_size > 0 && "fixed_list_t::back: empty container");
+        assert(m_size > 0 && "fixed_list::back: empty container");
         return m_head.prev->value.value;
     }
 public:
@@ -299,7 +299,7 @@ public:
     constexpr void resize(const size_type count)
     requires (std::default_initializable<value_type>)
     {
-        assert(count <= Capacity && "fixed_list_t::resize: count exceeds capacity");
+        assert(count <= Capacity && "fixed_list::resize: count exceeds capacity");
         while (m_size > count)
             pop_back();
         while (m_size < count)
@@ -308,7 +308,7 @@ public:
     constexpr void resize(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_list_t::resize: count exceeds capacity");
+        assert(count <= Capacity && "fixed_list::resize: count exceeds capacity");
         while (m_size > count)
             pop_back();
         while (m_size < count)
@@ -332,7 +332,7 @@ public:
     template <typename... Args>
     constexpr iterator emplace(const_iterator position, Args&&... args)
     {
-        assert(m_size < Capacity && "fixed_list_t::emplace: capacity exceeded");
+        assert(m_size < Capacity && "fixed_list::emplace: capacity exceeded");
         node_type* pos = node_of_(position);
         node_type* node = take_node_();
         try
@@ -364,12 +364,12 @@ public:
     constexpr void push_back(value_type&& value) { emplace(cend(), std::move(value)); }
     constexpr void pop_front() noexcept
     {
-        assert(m_size > 0 && "fixed_list_t::pop_front: empty container");
+        assert(m_size > 0 && "fixed_list::pop_front: empty container");
         remove_node_(m_head.next);
     }
     constexpr void pop_back() noexcept
     {
-        assert(m_size > 0 && "fixed_list_t::pop_back: empty container");
+        assert(m_size > 0 && "fixed_list::pop_back: empty container");
         remove_node_(m_head.prev);
     }
     constexpr iterator insert(const_iterator position, const_reference value)
@@ -382,7 +382,7 @@ public:
     }
     constexpr iterator insert(const_iterator position, const size_type count, const_reference value)
     {
-        assert(count <= Capacity - m_size && "fixed_list_t::insert: capacity exceeded");
+        assert(count <= Capacity - m_size && "fixed_list::insert: capacity exceeded");
         iterator result = iterator{ node_of_(position) };
         for (size_type i = 0; i < count; ++i)
         {
@@ -415,7 +415,7 @@ public:
     constexpr iterator erase(const_iterator position)
     {
         node_type* node = node_of_(position);
-        assert(node != &m_head && "fixed_list_t::erase: invalid position");
+        assert(node != &m_head && "fixed_list::erase: invalid position");
         node_type* next = node->next;
         remove_node_(node);
         return iterator{ next };
@@ -432,7 +432,7 @@ public:
         }
         return iterator{ stop };
     }
-    constexpr void swap(fixed_list_t& other)
+    constexpr void swap(fixed_list_T& other)
     noexcept (std::is_nothrow_swappable_v<value_type> && std::is_nothrow_move_constructible_v<value_type>)
     {
         if (this == &other)
@@ -520,44 +520,44 @@ public:
     template <typename Compare>
     constexpr void sort(Compare cmp) { sort_by_(cmp); }
 public:
-    constexpr void splice(const_iterator position, fixed_list_t& other) noexcept
+    constexpr void splice(const_iterator position, fixed_list_T& other) noexcept
     {
         const bool same_pool = same_pool_(*this, other);
         (void)position;
-        assert(same_pool && "fixed_list_t::splice: containers must share the same node pool");
+        assert(same_pool && "fixed_list::splice: containers must share the same node pool");
         if (!same_pool)
             return;
     }
-    constexpr void splice(const_iterator position, fixed_list_t& other, const_iterator it) noexcept
+    constexpr void splice(const_iterator position, fixed_list_T& other, const_iterator it) noexcept
     {
         const bool same_pool = same_pool_(*this, other);
-        assert(same_pool && "fixed_list_t::splice: containers must share the same node pool");
+        assert(same_pool && "fixed_list::splice: containers must share the same node pool");
         if (!same_pool)
             return;
         node_type* node = node_of_(it);
-        assert(node != &m_head && "fixed_list_t::splice: invalid iterator");
+        assert(node != &m_head && "fixed_list::splice: invalid iterator");
         node_type* position_node = node_of_(position);
         if (position_node == node || position_node == node->next)
             return;
         unlink_(node);
         link_before_(position_node, node);
     }
-    constexpr void splice(const_iterator position, fixed_list_t& other, const_iterator first, const_iterator last) noexcept
+    constexpr void splice(const_iterator position, fixed_list_T& other, const_iterator first, const_iterator last) noexcept
     {
         const bool same_pool = same_pool_(*this, other);
-        assert(same_pool && "fixed_list_t::splice: containers must share the same node pool");
+        assert(same_pool && "fixed_list::splice: containers must share the same node pool");
         if (!same_pool)
             return;
         node_type* first_node = node_of_(first);
         node_type* last_node = node_of_(last);
         if (first_node == last_node)
             return;
-        assert(first_node != &m_head && "fixed_list_t::splice: invalid range");
+        assert(first_node != &m_head && "fixed_list::splice: invalid range");
         node_type* position_node = node_of_(position);
         if (position_node == first_node || position_node == last_node)
             return;
         for (node_type* node = first_node; node != last_node; node = node->next)
-            assert(node != position_node && "fixed_list_t::splice: position inside the spliced range");
+            assert(node != position_node && "fixed_list::splice: position inside the spliced range");
         node_type* tail = last_node->prev;
         first_node->prev->next = last_node;
         last_node->prev = first_node->prev;
@@ -567,15 +567,15 @@ public:
         tail->next = position_node;
         position_node->prev = tail;
     }
-    constexpr void merge(fixed_list_t& other) noexcept
+    constexpr void merge(fixed_list_T& other) noexcept
     {
         merge(other, std::less<value_type>{});
     }
     template <typename Compare>
-    constexpr void merge(fixed_list_t& other, Compare cmp)
+    constexpr void merge(fixed_list_T& other, Compare cmp)
     noexcept (std::is_nothrow_invocable_v<Compare&, const_reference, const_reference>)
     {
-        assert(same_pool_(*this, other) && "fixed_list_t::merge: containers must share the same node pool");
+        assert(same_pool_(*this, other) && "fixed_list::merge: containers must share the same node pool");
         if (this == &other)
             return;
         iterator first = begin();
@@ -668,16 +668,16 @@ private:
     {
         return const_cast<node_type*>(position.node());
     }
-    static constexpr bool same_pool_(const fixed_list_t& lhs, const fixed_list_t& rhs) noexcept
+    static constexpr bool same_pool_(const fixed_list_T& lhs, const fixed_list_T& rhs) noexcept
     {
         return std::addressof(lhs) == std::addressof(rhs);
     }
-    constexpr void copy_from_(const fixed_list_t& other)
+    constexpr void copy_from_(const fixed_list_T& other)
     {
         for (const_reference value : other)
             emplace_back(value);
     }
-    constexpr void move_from_(fixed_list_t& other)
+    constexpr void move_from_(fixed_list_T& other)
     {
         for (iterator it = other.begin(); it != other.end(); ++it)
             emplace_back(std::move(*it));
@@ -783,7 +783,7 @@ private:
 };
 
 template <typename T, size_t Capacity>
-constexpr bool operator==(const fixed_list_t<T, Capacity>& lhs, const fixed_list_t<T, Capacity>& rhs)
+constexpr bool operator==(const fixed_list_T<T, Capacity>& lhs, const fixed_list_T<T, Capacity>& rhs)
 {
     if (lhs.size() != rhs.size())
         return false;
@@ -799,13 +799,13 @@ constexpr bool operator==(const fixed_list_t<T, Capacity>& lhs, const fixed_list
 
 template <typename T, size_t Capacity>
 requires (requires (const T& a, const T& b) { a <=> b; })
-constexpr auto operator<=>(const fixed_list_t<T, Capacity>& lhs, const fixed_list_t<T, Capacity>& rhs)
+constexpr auto operator<=>(const fixed_list_T<T, Capacity>& lhs, const fixed_list_T<T, Capacity>& rhs)
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
 }
 
 template <typename T, size_t Capacity>
-constexpr void swap(fixed_list_t<T, Capacity>& lhs, fixed_list_t<T, Capacity>& rhs)
+constexpr void swap(fixed_list_T<T, Capacity>& lhs, fixed_list_T<T, Capacity>& rhs)
 noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -814,5 +814,5 @@ noexcept (noexcept (lhs.swap(rhs)))
 
 namespace kawaii::utl
 {
-template <typename T, size_t Capacity> using fixed_list = ::kawaii_internal::utl::fixed_list_t<T, Capacity>;
+template <typename T, size_t Capacity> using fixed_list = ::kawaii_internal::utl::fixed_list_T<T, Capacity>;
 }

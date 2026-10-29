@@ -31,12 +31,12 @@ constexpr std::strong_ordering ordering_from_compare(const int result) noexcept
 }
 }
 
-// MARK: basic_fixed_string_t
+// MARK: basic_fixed_string_T
 template <typename CharT, std::size_t N, typename Traits = std::char_traits<CharT> >
-class basic_fixed_string_t final
+class basic_fixed_string_T final
 {
-    static_assert(std::is_same_v<typename Traits::char_type, CharT>, "basic_fixed_string_t requires Traits::char_type to be CharT");
-    static_assert(std::is_trivially_copyable_v<CharT>, "basic_fixed_string_t requires a trivially copyable character type");
+    static_assert(std::is_same_v<typename Traits::char_type, CharT>, "basic_fixed_string requires Traits::char_type to be CharT");
+    static_assert(std::is_trivially_copyable_v<CharT>, "basic_fixed_string requires a trivially copyable character type");
 public:
     using traits_type = Traits;
     using value_type = CharT;
@@ -55,78 +55,78 @@ public:
 public:
     static constexpr size_type npos = static_cast<size_type>(-1);
 private:
-    value_type m_data[N + 1]{};
-    size_type m_size{ 0 };
+    value_type m_data[N + 1] {};
+    size_type m_size { 0 };
 public:
-    constexpr basic_fixed_string_t() noexcept = default;
-    constexpr basic_fixed_string_t(const basic_fixed_string_t&) noexcept = default;
-    constexpr basic_fixed_string_t(basic_fixed_string_t&&) noexcept = default;
-    constexpr basic_fixed_string_t(const CharT* s) { assign(s); }
-    constexpr basic_fixed_string_t(const CharT* s, const size_type count) { assign(s, count); }
-    constexpr basic_fixed_string_t(const size_type count, const value_type ch) { assign(count, ch); }
-    constexpr basic_fixed_string_t(std::initializer_list<value_type> values)
+    constexpr basic_fixed_string_T() noexcept = default;
+    constexpr basic_fixed_string_T(const basic_fixed_string_T&) noexcept = default;
+    constexpr basic_fixed_string_T(basic_fixed_string_T&&) noexcept = default;
+    constexpr basic_fixed_string_T(const CharT* s) { assign(s); }
+    constexpr basic_fixed_string_T(const CharT* s, const size_type count) { assign(s, count); }
+    constexpr basic_fixed_string_T(const size_type count, const value_type ch) { assign(count, ch); }
+    constexpr basic_fixed_string_T(std::initializer_list<value_type> values)
     {
         assign(values.begin(), values.end());
     }
-    explicit constexpr basic_fixed_string_t(const string_view_type sv) { assign(sv); }
+    explicit constexpr basic_fixed_string_T(const string_view_type sv) { assign(sv); }
     template <std::input_iterator InputIt>
-    constexpr basic_fixed_string_t(InputIt first, InputIt last) { assign_range_(first, last); }
-    constexpr ~basic_fixed_string_t() = default;
+    constexpr basic_fixed_string_T(InputIt first, InputIt last) { assign_range_(first, last); }
+    constexpr ~basic_fixed_string_T() = default;
 public:
-    constexpr basic_fixed_string_t& operator=(const basic_fixed_string_t&) noexcept = default;
-    constexpr basic_fixed_string_t& operator=(basic_fixed_string_t&&) noexcept = default;
-    constexpr basic_fixed_string_t& operator=(const CharT* s) { return assign(s); }
-    constexpr basic_fixed_string_t& operator=(const value_type ch) { return assign(1, ch); }
-    constexpr basic_fixed_string_t& operator=(const string_view_type sv) { return assign(sv); }
-    constexpr basic_fixed_string_t& operator=(std::initializer_list<value_type> values)
+    constexpr basic_fixed_string_T& operator=(const basic_fixed_string_T&) noexcept = default;
+    constexpr basic_fixed_string_T& operator=(basic_fixed_string_T&&) noexcept = default;
+    constexpr basic_fixed_string_T& operator=(const CharT* s) { return assign(s); }
+    constexpr basic_fixed_string_T& operator=(const value_type ch) { return assign(1, ch); }
+    constexpr basic_fixed_string_T& operator=(const string_view_type sv) { return assign(sv); }
+    constexpr basic_fixed_string_T& operator=(std::initializer_list<value_type> values)
     {
         return assign(values.begin(), values.end());
     }
 public:
-    constexpr basic_fixed_string_t& assign(const size_type count, const value_type ch)
+    constexpr basic_fixed_string_T& assign(const size_type count, const value_type ch)
     {
-        assert(count <= N && "basic_fixed_string_t::assign: capacity exceeded");
+        assert(count <= N && "basic_fixed_string::assign: capacity exceeded");
         assign_chars_(m_data, count, ch);
         m_size = count;
         terminate_();
         return *this;
     }
-    constexpr basic_fixed_string_t& assign(const basic_fixed_string_t& str)
+    constexpr basic_fixed_string_T& assign(const basic_fixed_string_T& str)
     {
         if (this != &str)
             assign(str.m_data, str.m_size);
         return *this;
     }
-    constexpr basic_fixed_string_t& assign(const basic_fixed_string_t& str, const size_type pos,
+    constexpr basic_fixed_string_T& assign(const basic_fixed_string_T& str, const size_type pos,
         const size_type count = npos)
     {
-        assert(pos <= str.m_size && "basic_fixed_string_t::assign: position out of range");
+        assert(pos <= str.m_size && "basic_fixed_string::assign: position out of range");
         return assign(str.m_data + pos, min_(count, str.m_size - pos));
     }
-    constexpr basic_fixed_string_t& assign(const CharT* s, const size_type count)
+    constexpr basic_fixed_string_T& assign(const CharT* s, const size_type count)
     {
-        assert(count <= N && "basic_fixed_string_t::assign: capacity exceeded");
+        assert(count <= N && "basic_fixed_string::assign: capacity exceeded");
         copy_chars_(m_data, s, count);
         m_size = count;
         terminate_();
         return *this;
     }
-    constexpr basic_fixed_string_t& assign(const CharT* s) { return assign(s, length_of_(s)); }
-    constexpr basic_fixed_string_t& assign(const string_view_type sv) { return assign(sv.data(), sv.size()); }
+    constexpr basic_fixed_string_T& assign(const CharT* s) { return assign(s, length_of_(s)); }
+    constexpr basic_fixed_string_T& assign(const string_view_type sv) { return assign(sv.data(), sv.size()); }
     template <std::input_iterator InputIt>
-    constexpr basic_fixed_string_t& assign(InputIt first, InputIt last)
+    constexpr basic_fixed_string_T& assign(InputIt first, InputIt last)
     {
-        basic_fixed_string_t temp(first, last);
+        basic_fixed_string_T temp(first, last);
         swap(temp);
         return *this;
     }
-    constexpr basic_fixed_string_t& assign(std::initializer_list<value_type> values)
+    constexpr basic_fixed_string_T& assign(std::initializer_list<value_type> values)
     {
         return assign(values.begin(), values.end());
     }
     template <std::ranges::input_range Range>
     requires (std::convertible_to<std::ranges::range_reference_t<Range>, CharT>)
-    constexpr basic_fixed_string_t& assign_range(Range&& range)
+    constexpr basic_fixed_string_T& assign_range(Range&& range)
     {
         return assign(std::ranges::begin(range), std::ranges::end(range));
     }
@@ -163,7 +163,7 @@ public:
     constexpr size_type max_size() const noexcept { return N; }
     constexpr void reserve(const size_type new_capacity)
     {
-        assert(new_capacity <= N && "basic_fixed_string_t::reserve: capacity exceeded");
+        assert(new_capacity <= N && "basic_fixed_string::reserve: capacity exceeded");
     }
     constexpr void shrink_to_fit() noexcept {}
     constexpr allocator_type get_allocator() const noexcept { return allocator_type{}; }
@@ -174,41 +174,41 @@ public:
         terminate_();
     }
 public:
-    constexpr basic_fixed_string_t& insert(const size_type pos, const string_view_type sv)
+    constexpr basic_fixed_string_T& insert(const size_type pos, const string_view_type sv)
     {
-        assert(pos <= m_size && "basic_fixed_string_t::insert: position out of range");
-        assert(sv.size() <= N - m_size && "basic_fixed_string_t::insert: capacity exceeded");
+        assert(pos <= m_size && "basic_fixed_string::insert: position out of range");
+        assert(sv.size() <= N - m_size && "basic_fixed_string::insert: capacity exceeded");
         if (sv.empty())
             return *this;
-        const basic_fixed_string_t temp(sv);
+        const basic_fixed_string_T temp(sv);
         move_chars_right_(m_data + pos + sv.size(), m_data + pos, m_size - pos);
         copy_chars_(m_data + pos, temp.m_data, sv.size());
         m_size += sv.size();
         terminate_();
         return *this;
     }
-    constexpr basic_fixed_string_t& insert(const size_type pos, const basic_fixed_string_t& str)
+    constexpr basic_fixed_string_T& insert(const size_type pos, const basic_fixed_string_T& str)
     {
         return insert(pos, str.view());
     }
-    constexpr basic_fixed_string_t& insert(const size_type pos, const basic_fixed_string_t& str,
+    constexpr basic_fixed_string_T& insert(const size_type pos, const basic_fixed_string_T& str,
         const size_type pos2, const size_type count = npos)
     {
-        assert(pos2 <= str.m_size && "basic_fixed_string_t::insert: position out of range");
+        assert(pos2 <= str.m_size && "basic_fixed_string::insert: position out of range");
         return insert(pos, str.view().substr(pos2, count));
     }
-    constexpr basic_fixed_string_t& insert(const size_type pos, const CharT* s, const size_type count)
+    constexpr basic_fixed_string_T& insert(const size_type pos, const CharT* s, const size_type count)
     {
         return insert(pos, string_view_type(s, count));
     }
-    constexpr basic_fixed_string_t& insert(const size_type pos, const CharT* s)
+    constexpr basic_fixed_string_T& insert(const size_type pos, const CharT* s)
     {
         return insert(pos, string_view_type(s));
     }
-    constexpr basic_fixed_string_t& insert(const size_type pos, const size_type count, const value_type ch)
+    constexpr basic_fixed_string_T& insert(const size_type pos, const size_type count, const value_type ch)
     {
-        assert(pos <= m_size && "basic_fixed_string_t::insert: position out of range");
-        assert(count <= N - m_size && "basic_fixed_string_t::insert: capacity exceeded");
+        assert(pos <= m_size && "basic_fixed_string::insert: position out of range");
+        assert(count <= N - m_size && "basic_fixed_string::insert: capacity exceeded");
         if (count == 0)
             return *this;
         move_chars_right_(m_data + pos + count, m_data + pos, m_size - pos);
@@ -218,10 +218,10 @@ public:
         return *this;
     }
     template <std::input_iterator InputIt>
-    constexpr basic_fixed_string_t& insert(const size_type pos, InputIt first, InputIt last)
+    constexpr basic_fixed_string_T& insert(const size_type pos, InputIt first, InputIt last)
     {
-        assert(pos <= m_size && "basic_fixed_string_t::insert: position out of range");
-        const basic_fixed_string_t temp(first, last);
+        assert(pos <= m_size && "basic_fixed_string::insert: position out of range");
+        const basic_fixed_string_T temp(first, last);
         return insert(pos, temp.view());
     }
     constexpr iterator insert(const_iterator position, const value_type ch)
@@ -254,16 +254,16 @@ public:
         return insert(position, std::ranges::begin(range), std::ranges::end(range));
     }
 public:
-    constexpr basic_fixed_string_t& erase(const size_type index = 0, const size_type count = npos)
+    constexpr basic_fixed_string_T& erase(const size_type index = 0, const size_type count = npos)
     {
-        assert(index <= m_size && "basic_fixed_string_t::erase: position out of range");
+        assert(index <= m_size && "basic_fixed_string::erase: position out of range");
         erase_chars_(index, min_(count, m_size - index));
         return *this;
     }
     constexpr iterator erase(const_iterator position)
     {
         const size_type index = position_index_(position);
-        assert(index < m_size && "basic_fixed_string_t::erase: position out of range");
+        assert(index < m_size && "basic_fixed_string::erase: position out of range");
         erase_chars_(index, size_type{ 1 });
         return begin() + index;
     }
@@ -273,7 +273,7 @@ public:
         const size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "basic_fixed_string_t::erase: invalid range"
+            "basic_fixed_string::erase: invalid range"
         );
         erase_chars_(index, last_index - index);
         return begin() + index;
@@ -281,122 +281,122 @@ public:
 public:
     constexpr void push_back(const value_type ch)
     {
-        assert(m_size < N && "basic_fixed_string_t::push_back: capacity exceeded");
+        assert(m_size < N && "basic_fixed_string::push_back: capacity exceeded");
         m_data[m_size] = ch;
         ++m_size;
         terminate_();
     }
     constexpr void pop_back()
     {
-        assert(m_size > 0 && "basic_fixed_string_t::pop_back: empty string");
+        assert(m_size > 0 && "basic_fixed_string::pop_back: empty string");
         --m_size;
         terminate_();
     }
-    constexpr basic_fixed_string_t& append(const size_type count, const value_type ch)
+    constexpr basic_fixed_string_T& append(const size_type count, const value_type ch)
     {
-        assert(count <= N - m_size && "basic_fixed_string_t::append: capacity exceeded");
+        assert(count <= N - m_size && "basic_fixed_string::append: capacity exceeded");
         assign_chars_(m_data + m_size, count, ch);
         m_size += count;
         terminate_();
         return *this;
     }
-    constexpr basic_fixed_string_t& append(const basic_fixed_string_t& str) { return append(str.view()); }
-    constexpr basic_fixed_string_t& append(const basic_fixed_string_t& str, const size_type pos,
+    constexpr basic_fixed_string_T& append(const basic_fixed_string_T& str) { return append(str.view()); }
+    constexpr basic_fixed_string_T& append(const basic_fixed_string_T& str, const size_type pos,
         const size_type count = npos)
     {
-        assert(pos <= str.m_size && "basic_fixed_string_t::append: position out of range");
+        assert(pos <= str.m_size && "basic_fixed_string::append: position out of range");
         return append(str.view().substr(pos, count));
     }
-    constexpr basic_fixed_string_t& append(const CharT* s, const size_type count)
+    constexpr basic_fixed_string_T& append(const CharT* s, const size_type count)
     {
-        assert(count <= N - m_size && "basic_fixed_string_t::append: capacity exceeded");
+        assert(count <= N - m_size && "basic_fixed_string::append: capacity exceeded");
         move_chars_right_(m_data + m_size, s, count);
         m_size += count;
         terminate_();
         return *this;
     }
-    constexpr basic_fixed_string_t& append(const CharT* s) { return append(s, length_of_(s)); }
-    constexpr basic_fixed_string_t& append(const string_view_type sv) { return append(sv.data(), sv.size()); }
+    constexpr basic_fixed_string_T& append(const CharT* s) { return append(s, length_of_(s)); }
+    constexpr basic_fixed_string_T& append(const string_view_type sv) { return append(sv.data(), sv.size()); }
     template <std::input_iterator InputIt>
-    constexpr basic_fixed_string_t& append(InputIt first, InputIt last)
+    constexpr basic_fixed_string_T& append(InputIt first, InputIt last)
     {
-        const basic_fixed_string_t temp(first, last);
+        const basic_fixed_string_T temp(first, last);
         return append(temp.view());
     }
     template <std::ranges::input_range Range>
     requires (std::convertible_to<std::ranges::range_reference_t<Range>, CharT>)
-    constexpr basic_fixed_string_t& append_range(Range&& range)
+    constexpr basic_fixed_string_T& append_range(Range&& range)
     {
         return append(std::ranges::begin(range), std::ranges::end(range));
     }
 public:
-    constexpr basic_fixed_string_t& operator+=(const basic_fixed_string_t& str) { return append(str); }
-    constexpr basic_fixed_string_t& operator+=(const value_type ch)
+    constexpr basic_fixed_string_T& operator+=(const basic_fixed_string_T& str) { return append(str); }
+    constexpr basic_fixed_string_T& operator+=(const value_type ch)
     {
         push_back(ch);
         return *this;
     }
-    constexpr basic_fixed_string_t& operator+=(const CharT* s) { return append(s); }
-    constexpr basic_fixed_string_t& operator+=(const string_view_type sv) { return append(sv); }
+    constexpr basic_fixed_string_T& operator+=(const CharT* s) { return append(s); }
+    constexpr basic_fixed_string_T& operator+=(const string_view_type sv) { return append(sv); }
 public:
-    constexpr basic_fixed_string_t& replace(const size_type pos, const size_type count, const basic_fixed_string_t& str)
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const basic_fixed_string_T& str)
     {
         return replace(pos, count, str.view());
     }
-    constexpr basic_fixed_string_t& replace(const size_type pos, const size_type count, const string_view_type sv)
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const string_view_type sv)
     {
-        const basic_fixed_string_t text(sv);
+        const basic_fixed_string_T text(sv);
         return replace_at_(pos, count, text);
     }
-    constexpr basic_fixed_string_t& replace(const size_type pos, const size_type count,
-        const basic_fixed_string_t& str, const size_type pos2, const size_type count2 = npos)
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count,
+        const basic_fixed_string_T& str, const size_type pos2, const size_type count2 = npos)
     {
-        assert(pos2 <= str.m_size && "basic_fixed_string_t::replace: position out of range");
+        assert(pos2 <= str.m_size && "basic_fixed_string::replace: position out of range");
         return replace(pos, count, str.view().substr(pos2, count2));
     }
-    constexpr basic_fixed_string_t& replace(const size_type pos, const size_type count,
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count,
         const CharT* s, const size_type count2)
     {
         return replace(pos, count, string_view_type(s, count2));
     }
-    constexpr basic_fixed_string_t& replace(const size_type pos, const size_type count, const CharT* s)
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const CharT* s)
     {
         return replace(pos, count, string_view_type(s));
     }
-    constexpr basic_fixed_string_t& replace(const size_type pos, const size_type count, const size_type count2, const value_type ch)
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const size_type count2, const value_type ch)
     {
-        const basic_fixed_string_t text(count2, ch);
+        const basic_fixed_string_T text(count2, ch);
         return replace_at_(pos, count, text);
     }
-    constexpr basic_fixed_string_t& replace(const_iterator first, const_iterator last, const basic_fixed_string_t& str)
+    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const basic_fixed_string_T& str)
     {
         return replace(first, last, str.view());
     }
-    constexpr basic_fixed_string_t& replace(const_iterator first, const_iterator last, const string_view_type sv)
+    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const string_view_type sv)
     {
-        const basic_fixed_string_t text(sv);
+        const basic_fixed_string_T text(sv);
         return replace_range_(first, last, text);
     }
-    constexpr basic_fixed_string_t& replace(const_iterator first, const_iterator last, const CharT* s, const size_type count2)
+    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const CharT* s, const size_type count2)
     {
         return replace(first, last, string_view_type(s, count2));
     }
-    constexpr basic_fixed_string_t& replace(const_iterator first, const_iterator last, const CharT* s)
+    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const CharT* s)
     {
         return replace(first, last, string_view_type(s));
     }
-    constexpr basic_fixed_string_t& replace(const_iterator first, const_iterator last, const size_type count2, const value_type ch)
+    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const size_type count2, const value_type ch)
     {
-        const basic_fixed_string_t text(count2, ch);
+        const basic_fixed_string_T text(count2, ch);
         return replace_range_(first, last, text);
     }
     template <std::input_iterator InputIt>
-    constexpr basic_fixed_string_t& replace(const_iterator first, const_iterator last, InputIt first2, InputIt last2)
+    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, InputIt first2, InputIt last2)
     {
-        const basic_fixed_string_t text(first2, last2);
+        const basic_fixed_string_T text(first2, last2);
         return replace_range_(first, last, text);
     }
-    constexpr basic_fixed_string_t& replace(const_iterator first, const_iterator last, std::initializer_list<value_type> values)
+    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, std::initializer_list<value_type> values)
     {
         return replace(first, last, values.begin(), values.end());
     }
@@ -404,7 +404,7 @@ public:
     constexpr int compare(const string_view_type sv) const noexcept { return view().compare(sv); }
     constexpr int compare(const size_type pos1, const size_type count1, const string_view_type sv) const
     {
-        assert(pos1 <= m_size && "basic_fixed_string_t::compare: position out of range");
+        assert(pos1 <= m_size && "basic_fixed_string::compare: position out of range");
         return view().substr(pos1, count1).compare(sv);
     }
     template <typename S>
@@ -416,18 +416,18 @@ public:
     ) const
     {
         const string_view_type sv = t;
-        assert(pos1 <= m_size && "basic_fixed_string_t::compare: position out of range");
-        assert(pos2 <= sv.size() && "basic_fixed_string_t::compare: position out of range");
+        assert(pos1 <= m_size && "basic_fixed_string::compare: position out of range");
+        assert(pos2 <= sv.size() && "basic_fixed_string::compare: position out of range");
         return view().substr(pos1, count1).compare(sv.substr(pos2, count2));
     }
-    constexpr int compare(const basic_fixed_string_t& str) const noexcept { return compare(str.view()); }
-    constexpr int compare(const size_type pos1, const size_type count1, const basic_fixed_string_t& str) const
+    constexpr int compare(const basic_fixed_string_T& str) const noexcept { return compare(str.view()); }
+    constexpr int compare(const size_type pos1, const size_type count1, const basic_fixed_string_T& str) const
     {
         return compare(pos1, count1, str.view());
     }
     constexpr int compare(
         const size_type pos1, const size_type count1,
-        const basic_fixed_string_t& str,
+        const basic_fixed_string_T& str,
         const size_type pos2, const size_type count2 = npos
     ) const
     {
@@ -465,14 +465,14 @@ public:
     constexpr bool contains(const value_type ch) const noexcept { return find(ch) != npos; }
     constexpr bool contains(const CharT* s) const { return contains(string_view_type(s)); }
 public:
-    constexpr basic_fixed_string_t substr(const size_type pos = 0, const size_type count = npos) const
+    constexpr basic_fixed_string_T substr(const size_type pos = 0, const size_type count = npos) const
     {
-        assert(pos <= m_size && "basic_fixed_string_t::substr: position out of range");
-        return basic_fixed_string_t(m_data + pos, min_(count, m_size - pos));
+        assert(pos <= m_size && "basic_fixed_string::substr: position out of range");
+        return basic_fixed_string_T(m_data + pos, min_(count, m_size - pos));
     }
     constexpr size_type copy(CharT* dest, const size_type count, const size_type pos = 0) const
     {
-        assert(pos <= m_size && "basic_fixed_string_t::copy: position out of range");
+        assert(pos <= m_size && "basic_fixed_string::copy: position out of range");
         const size_type len = min_(count, m_size - pos);
         copy_chars_(dest, m_data + pos, len);
         return len;
@@ -486,7 +486,7 @@ public:
     {
         return view().find(ch, pos);
     }
-    constexpr size_type find(const basic_fixed_string_t& str, const size_type pos = 0) const noexcept
+    constexpr size_type find(const basic_fixed_string_T& str, const size_type pos = 0) const noexcept
     {
         return find(str.view(), pos);
     }
@@ -506,7 +506,7 @@ public:
     {
         return view().rfind(ch, pos);
     }
-    constexpr size_type rfind(const basic_fixed_string_t& str, const size_type pos = npos) const noexcept
+    constexpr size_type rfind(const basic_fixed_string_T& str, const size_type pos = npos) const noexcept
     {
         return rfind(str.view(), pos);
     }
@@ -526,7 +526,7 @@ public:
     {
         return view().find_first_of(ch, pos);
     }
-    constexpr size_type find_first_of(const basic_fixed_string_t& str, const size_type pos = 0) const noexcept
+    constexpr size_type find_first_of(const basic_fixed_string_T& str, const size_type pos = 0) const noexcept
     {
         return find_first_of(str.view(), pos);
     }
@@ -546,7 +546,7 @@ public:
     {
         return view().find_last_of(ch, pos);
     }
-    constexpr size_type find_last_of(const basic_fixed_string_t& str, const size_type pos = npos) const noexcept
+    constexpr size_type find_last_of(const basic_fixed_string_T& str, const size_type pos = npos) const noexcept
     {
         return find_last_of(str.view(), pos);
     }
@@ -566,7 +566,7 @@ public:
     {
         return view().find_first_not_of(ch, pos);
     }
-    constexpr size_type find_first_not_of(const basic_fixed_string_t& str, const size_type pos = 0) const noexcept
+    constexpr size_type find_first_not_of(const basic_fixed_string_T& str, const size_type pos = 0) const noexcept
     {
         return find_first_not_of(str.view(), pos);
     }
@@ -586,7 +586,7 @@ public:
     {
         return view().find_last_not_of(ch, pos);
     }
-    constexpr size_type find_last_not_of(const basic_fixed_string_t& str, const size_type pos = npos) const noexcept
+    constexpr size_type find_last_not_of(const basic_fixed_string_T& str, const size_type pos = npos) const noexcept
     {
         return find_last_not_of(str.view(), pos);
     }
@@ -601,7 +601,7 @@ public:
 public:
     constexpr void resize(const size_type count)
     {
-        assert(count <= N && "basic_fixed_string_t::resize: count exceeds capacity");
+        assert(count <= N && "basic_fixed_string::resize: count exceeds capacity");
         if (count > m_size)
             assign_chars_(m_data + m_size, count - m_size, CharT{});
         m_size = count;
@@ -609,7 +609,7 @@ public:
     }
     constexpr void resize(const size_type count, const value_type ch)
     {
-        assert(count <= N && "basic_fixed_string_t::resize: count exceeds capacity");
+        assert(count <= N && "basic_fixed_string::resize: count exceeds capacity");
         if (count > m_size)
             assign_chars_(m_data + m_size, count - m_size, ch);
         m_size = count;
@@ -618,17 +618,17 @@ public:
     template <typename Operation>
     constexpr void resize_and_overwrite(const size_type count, Operation op)
     {
-        assert(count <= N && "basic_fixed_string_t::resize_and_overwrite: count exceeds capacity");
+        assert(count <= N && "basic_fixed_string::resize_and_overwrite: count exceeds capacity");
         if (count > m_size)
             assign_chars_(m_data + m_size, count - m_size, value_type{});
         m_size = count;
         terminate_();
         const size_type written = static_cast<size_type>(op(m_data, count));
-        assert(written <= count && "basic_fixed_string_t::resize_and_overwrite: op returned too large a size");
+        assert(written <= count && "basic_fixed_string::resize_and_overwrite: op returned too large a size");
         m_size = written;
         terminate_();
     }
-    constexpr void swap(basic_fixed_string_t& other) noexcept
+    constexpr void swap(basic_fixed_string_T& other) noexcept
     {
         if (this == &other)
             return;
@@ -659,7 +659,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range("basic_fixed_string_t::at: index out of range");
+            throw std::out_of_range("basic_fixed_string::at: index out of range");
         return index;
     }
     static constexpr void assign_chars_(pointer dest, const size_type count, const value_type ch) noexcept
@@ -720,10 +720,10 @@ private:
         m_size -= removed;
         terminate_();
     }
-    constexpr basic_fixed_string_t& replace_at_(const size_type pos, const size_type count, const basic_fixed_string_t& text) noexcept
+    constexpr basic_fixed_string_T& replace_at_(const size_type pos, const size_type count, const basic_fixed_string_T& text) noexcept
     {
-        assert(pos <= m_size && "basic_fixed_string_t::replace: position out of range");
-        assert(text.m_size <= N - (m_size - min_(count, m_size - pos)) && "basic_fixed_string_t::replace: capacity exceeded");
+        assert(pos <= m_size && "basic_fixed_string::replace: position out of range");
+        assert(text.m_size <= N - (m_size - min_(count, m_size - pos)) && "basic_fixed_string::replace: capacity exceeded");
         const size_type removed = min_(count, m_size - pos);
         shift_tail_(pos, removed, text.m_size);
         copy_chars_(m_data + pos, text.m_data, text.m_size);
@@ -731,17 +731,17 @@ private:
         terminate_();
         return *this;
     }
-    constexpr basic_fixed_string_t& replace_range_(const_iterator first, const_iterator last,
-        const basic_fixed_string_t& text) noexcept
+    constexpr basic_fixed_string_T& replace_range_(const_iterator first, const_iterator last,
+        const basic_fixed_string_T& text) noexcept
     {
         const size_type index = position_index_(first);
         const size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "basic_fixed_string_t::replace: invalid range"
+            "basic_fixed_string::replace: invalid range"
         );
         const size_type removed = last_index - index;
-        assert(text.m_size <= N - (m_size - removed) && "basic_fixed_string_t::replace: capacity exceeded");
+        assert(text.m_size <= N - (m_size - removed) && "basic_fixed_string::replace: capacity exceeded");
         shift_tail_(index, removed, text.m_size);
         copy_chars_(m_data + index, text.m_data, text.m_size);
         m_size = m_size - removed + text.m_size;
@@ -763,7 +763,7 @@ private:
     {
         for (; first != last; ++first)
         {
-            assert(m_size < N && "basic_fixed_string_t: range exceeds capacity");
+            assert(m_size < N && "basic_fixed_string: range exceeds capacity");
             m_data[m_size] = static_cast<value_type>(*first);
             ++m_size;
         }
@@ -773,8 +773,8 @@ private:
 
 template <typename CharT, std::size_t N1, std::size_t N2, typename Traits>
 constexpr bool operator==(
-    const basic_fixed_string_t<CharT, N1, Traits>& lhs,
-    const basic_fixed_string_t<CharT, N2, Traits>& rhs
+    const basic_fixed_string_T<CharT, N1, Traits>& lhs,
+    const basic_fixed_string_T<CharT, N2, Traits>& rhs
 ) noexcept
 {
     return lhs.view() == rhs.view();
@@ -782,40 +782,40 @@ constexpr bool operator==(
 
 template <typename CharT, std::size_t N1, std::size_t N2, typename Traits>
 constexpr std::strong_ordering operator<=>(
-    const basic_fixed_string_t<CharT, N1, Traits>& lhs,
-    const basic_fixed_string_t<CharT, N2, Traits>& rhs
+    const basic_fixed_string_T<CharT, N1, Traits>& lhs,
+    const basic_fixed_string_T<CharT, N2, Traits>& rhs
 ) noexcept
 {
     return fixed_string_detail::ordering_from_compare(lhs.view().compare(rhs.view()));
 }
 
 template <typename CharT, std::size_t N, typename Traits>
-constexpr bool operator==(const basic_fixed_string_t<CharT, N, Traits>& lhs, const CharT* rhs) noexcept
+constexpr bool operator==(const basic_fixed_string_T<CharT, N, Traits>& lhs, const CharT* rhs) noexcept
 {
     return lhs.view() == std::basic_string_view<CharT, Traits>(rhs);
 }
 
 template <typename CharT, std::size_t N, typename Traits>
-constexpr bool operator==(const CharT* lhs, const basic_fixed_string_t<CharT, N, Traits>& rhs) noexcept
+constexpr bool operator==(const CharT* lhs, const basic_fixed_string_T<CharT, N, Traits>& rhs) noexcept
 {
     return std::basic_string_view<CharT, Traits>(lhs) == rhs.view();
 }
 
 template <typename CharT, std::size_t N, typename Traits>
-constexpr std::strong_ordering operator<=>(const basic_fixed_string_t<CharT, N, Traits>& lhs, const CharT* rhs) noexcept
+constexpr std::strong_ordering operator<=>(const basic_fixed_string_T<CharT, N, Traits>& lhs, const CharT* rhs) noexcept
 {
     return fixed_string_detail::ordering_from_compare(lhs.view().compare(std::basic_string_view<CharT, Traits>(rhs)));
 }
 
 template <typename CharT, std::size_t N, typename Traits>
-constexpr std::strong_ordering operator<=>(const CharT* lhs, const basic_fixed_string_t<CharT, N, Traits>& rhs) noexcept
+constexpr std::strong_ordering operator<=>(const CharT* lhs, const basic_fixed_string_T<CharT, N, Traits>& rhs) noexcept
 {
     return fixed_string_detail::ordering_from_compare(std::basic_string_view<CharT, Traits>(lhs).compare(rhs.view()));
 }
 
 template <typename CharT, std::size_t N, typename Traits>
 constexpr bool operator==(
-    const basic_fixed_string_t<CharT, N, Traits>& lhs,
+    const basic_fixed_string_T<CharT, N, Traits>& lhs,
     const std::basic_string_view<CharT, Traits> rhs
 ) noexcept
 {
@@ -825,7 +825,7 @@ constexpr bool operator==(
 template <typename CharT, std::size_t N, typename Traits>
 constexpr bool operator==(
     const std::basic_string_view<CharT, Traits> lhs,
-    const basic_fixed_string_t<CharT, N, Traits>& rhs
+    const basic_fixed_string_T<CharT, N, Traits>& rhs
 ) noexcept
 {
     return lhs == rhs.view();
@@ -833,7 +833,7 @@ constexpr bool operator==(
 
 template <typename CharT, std::size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(
-    const basic_fixed_string_t<CharT, N, Traits>& lhs,
+    const basic_fixed_string_T<CharT, N, Traits>& lhs,
     const std::basic_string_view<CharT, Traits> rhs
 ) noexcept
 {
@@ -843,26 +843,26 @@ constexpr std::strong_ordering operator<=>(
 template <typename CharT, std::size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(
     const std::basic_string_view<CharT, Traits> lhs,
-    const basic_fixed_string_t<CharT, N, Traits>& rhs
+    const basic_fixed_string_T<CharT, N, Traits>& rhs
 ) noexcept
 {
     return fixed_string_detail::ordering_from_compare(lhs.compare(rhs.view()));
 }
 
 template <typename CharT, std::size_t N1, std::size_t N2, typename Traits>
-constexpr basic_fixed_string_t<CharT, N1 + N2, Traits> operator+(
-    const basic_fixed_string_t<CharT, N1, Traits>& lhs,
-    const basic_fixed_string_t<CharT, N2, Traits>& rhs
+constexpr basic_fixed_string_T<CharT, N1 + N2, Traits> operator+(
+    const basic_fixed_string_T<CharT, N1, Traits>& lhs,
+    const basic_fixed_string_T<CharT, N2, Traits>& rhs
 )
 {
-    basic_fixed_string_t<CharT, N1 + N2, Traits> result;
+    basic_fixed_string_T<CharT, N1 + N2, Traits> result;
     result.append(lhs.view());
     result.append(rhs.view());
     return result;
 }
 
 template <typename CharT, std::size_t N, typename Traits>
-constexpr std::basic_string<CharT, Traits> operator+(const basic_fixed_string_t<CharT, N, Traits>& lhs, const CharT* rhs)
+constexpr std::basic_string<CharT, Traits> operator+(const basic_fixed_string_T<CharT, N, Traits>& lhs, const CharT* rhs)
 {
     std::basic_string<CharT, Traits> result(lhs.data(), lhs.size());
     result.append(rhs);
@@ -870,7 +870,7 @@ constexpr std::basic_string<CharT, Traits> operator+(const basic_fixed_string_t<
 }
 
 template <typename CharT, std::size_t N, typename Traits>
-constexpr std::basic_string<CharT, Traits> operator+(const CharT* lhs, const basic_fixed_string_t<CharT, N, Traits>& rhs)
+constexpr std::basic_string<CharT, Traits> operator+(const CharT* lhs, const basic_fixed_string_T<CharT, N, Traits>& rhs)
 {
     std::basic_string<CharT, Traits> result(lhs);
     result.append(rhs.data(), rhs.size());
@@ -879,8 +879,8 @@ constexpr std::basic_string<CharT, Traits> operator+(const CharT* lhs, const bas
 
 template <typename CharT, std::size_t N, typename Traits>
 constexpr void swap(
-    basic_fixed_string_t<CharT, N, Traits>& lhs,
-    basic_fixed_string_t<CharT, N, Traits>& rhs
+    basic_fixed_string_T<CharT, N, Traits>& lhs,
+    basic_fixed_string_T<CharT, N, Traits>& rhs
 ) noexcept
 {
     lhs.swap(rhs);
@@ -890,20 +890,20 @@ constexpr void swap(
 // MARK: fixed_string aliases
 namespace kawaii::utl
 {
-template <std::size_t N> using fixed_string = ::kawaii_internal::utl::basic_fixed_string_t<char, N>;
-template <std::size_t N> using fixed_wstring = ::kawaii_internal::utl::basic_fixed_string_t<wchar_t, N>;
-template <std::size_t N> using fixed_u8string = ::kawaii_internal::utl::basic_fixed_string_t<char8_t, N>;
-template <std::size_t N> using fixed_u16string = ::kawaii_internal::utl::basic_fixed_string_t<char16_t, N>;
-template <std::size_t N> using fixed_u32string = ::kawaii_internal::utl::basic_fixed_string_t<char32_t, N>;
+template <std::size_t N> using fixed_string = ::kawaii_internal::utl::basic_fixed_string_T<char, N>;
+template <std::size_t N> using fixed_wstring = ::kawaii_internal::utl::basic_fixed_string_T<wchar_t, N>;
+template <std::size_t N> using fixed_u8string = ::kawaii_internal::utl::basic_fixed_string_T<char8_t, N>;
+template <std::size_t N> using fixed_u16string = ::kawaii_internal::utl::basic_fixed_string_T<char16_t, N>;
+template <std::size_t N> using fixed_u32string = ::kawaii_internal::utl::basic_fixed_string_T<char32_t, N>;
 }
 
 // MARK: hash
 namespace std
 {
 template <typename CharT, std::size_t N, typename Traits>
-struct hash<::kawaii_internal::utl::basic_fixed_string_t<CharT, N, Traits> >
+struct hash<::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits> >
 {
-    size_t operator()(const ::kawaii_internal::utl::basic_fixed_string_t<CharT, N, Traits>& value) const noexcept
+    size_t operator()(const ::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits>& value) const noexcept
     {
         return std::hash<basic_string_view<CharT, Traits> >{}(value.view());
     }

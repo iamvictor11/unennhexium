@@ -6,18 +6,18 @@
 
 namespace kawaii_internal::mth
 {
-// MARK: tex_t
+// MARK: tex_T
 template <arithmetic T>
-struct tex_t final
+struct tex_T final
 {
 private:
-    vec4_t<T> m_data;
+    vec4_T<T> m_data;
 public:
-    constexpr tex_t() : m_data(T{0}, T{0}, T{0}, T{0}) {}
-    constexpr tex_t(T s, T t, T p, T q) : m_data(s, t, p, q) {}
-    explicit constexpr tex_t(const vec3_t<T>& v, T q) : m_data(v[0], v[1], v[2], q) {}
+    constexpr tex_T() : m_data(T{0}, T{0}, T{0}, T{0}) {}
+    constexpr tex_T(T s, T t, T p, T q) : m_data(s, t, p, q) {}
+    explicit constexpr tex_T(const vec3_T<T>& v, T q) : m_data(v[0], v[1], v[2], q) {}
     template <arithmetic U>
-    explicit constexpr tex_t(const tex_t<U>& other) :
+    explicit constexpr tex_T(const tex_T<U>& other) :
         m_data(static_cast<T>(other[0]), static_cast<T>(other[1]),
                static_cast<T>(other[2]), static_cast<T>(other[3])) {}
 public:
@@ -39,22 +39,22 @@ public:
     constexpr auto q() const -> const T& { return m_data[3]; }
 public:
     template <size_t... Idxs>
-    constexpr auto swizzle() -> typename vec4_t<T>::template swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() -> typename vec4_T<T>::template swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
     template <size_t... Idxs>
-    constexpr auto swizzle() const -> typename vec4_t<T>::template const_swizzle_ref_t<Idxs...>
+    constexpr auto swizzle() const -> typename vec4_T<T>::template const_swizzle_ref_t<Idxs...>
     {
         return m_data.template swizzle<Idxs...>();
     }
 public:
-    constexpr auto st() -> typename vec4_t<T>::template swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
-    constexpr auto st() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
-    constexpr auto stp() -> typename vec4_t<T>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
-    constexpr auto stp() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
-    constexpr auto stpq() -> typename vec4_t<T>::template swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
-    constexpr auto stpq() const -> typename vec4_t<T>::template const_swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
+    constexpr auto st() -> typename vec4_T<T>::template swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
+    constexpr auto st() const -> typename vec4_T<T>::template const_swizzle_ref_t<0, 1> { return m_data.template swizzle<0, 1>(); }
+    constexpr auto stp() -> typename vec4_T<T>::template swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto stp() const -> typename vec4_T<T>::template const_swizzle_ref_t<0, 1, 2> { return m_data.template swizzle<0, 1, 2>(); }
+    constexpr auto stpq() -> typename vec4_T<T>::template swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
+    constexpr auto stpq() const -> typename vec4_T<T>::template const_swizzle_ref_t<0, 1, 2, 3> { return m_data.template swizzle<0, 1, 2, 3>(); }
 public:
     constexpr auto begin() { return m_data.begin(); }
     constexpr auto end() { return m_data.end(); }
@@ -69,75 +69,75 @@ public:
     constexpr auto crbegin() const { return m_data.crbegin(); }
     constexpr auto crend() const { return m_data.crend(); }
 public:
-    static constexpr auto zero() -> tex_t { return {}; }
+    static constexpr auto zero() -> tex_T { return {}; }
 public:
-    constexpr friend bool operator==(const tex_t& a, const tex_t& b) { return a.m_data == b.m_data; }
-    constexpr friend bool operator!=(const tex_t& a, const tex_t& b) { return !(a == b); }
+    constexpr friend bool operator==(const tex_T& a, const tex_T& b) { return a.m_data == b.m_data; }
+    constexpr friend bool operator!=(const tex_T& a, const tex_T& b) { return !(a == b); }
 public:
-    constexpr friend tex_t operator+(const tex_t& a, const tex_t& b)
+    constexpr friend tex_T operator+(const tex_T& a, const tex_T& b)
     {
-        return tex_t{a.s() + b.s(), a.t() + b.t(), a.p() + b.p(), a.q() + b.q()};
+        return tex_T{a.s() + b.s(), a.t() + b.t(), a.p() + b.p(), a.q() + b.q()};
     }
-    constexpr friend tex_t operator-(const tex_t& a, const tex_t& b)
+    constexpr friend tex_T operator-(const tex_T& a, const tex_T& b)
     {
-        return tex_t{a.s() - b.s(), a.t() - b.t(), a.p() - b.p(), a.q() - b.q()};
+        return tex_T{a.s() - b.s(), a.t() - b.t(), a.p() - b.p(), a.q() - b.q()};
     }
-    constexpr friend tex_t operator*(const tex_t& a, T scalar)
+    constexpr friend tex_T operator*(const tex_T& a, T scalar)
     {
-        return tex_t{a.s() * scalar, a.t() * scalar, a.p() * scalar, a.q() * scalar};
+        return tex_T{a.s() * scalar, a.t() * scalar, a.p() * scalar, a.q() * scalar};
     }
-    constexpr friend tex_t operator*(T scalar, const tex_t& a) { return a * scalar; }
-    constexpr friend tex_t operator/(const tex_t& a, T scalar)
+    constexpr friend tex_T operator*(T scalar, const tex_T& a) { return a * scalar; }
+    constexpr friend tex_T operator/(const tex_T& a, T scalar)
     {
-        return tex_t{a.s() / scalar, a.t() / scalar, a.p() / scalar, a.q() / scalar};
+        return tex_T{a.s() / scalar, a.t() / scalar, a.p() / scalar, a.q() / scalar};
     }
-    constexpr friend tex_t operator/(T scalar, const tex_t& a)
+    constexpr friend tex_T operator/(T scalar, const tex_T& a)
     {
-        return tex_t{scalar / a.s(), scalar / a.t(), scalar / a.p(), scalar / a.q()};
+        return tex_T{scalar / a.s(), scalar / a.t(), scalar / a.p(), scalar / a.q()};
     }
-    constexpr friend tex_t operator%(const tex_t& a, const tex_t& b)
+    constexpr friend tex_T operator%(const tex_T& a, const tex_T& b)
     {
-        return tex_t{a.m_data % b.m_data};
+        return tex_T{a.m_data % b.m_data};
     }
-    constexpr friend tex_t operator%(const tex_t& a, T scalar)
+    constexpr friend tex_T operator%(const tex_T& a, T scalar)
     {
-        return tex_t{a.m_data % scalar};
+        return tex_T{a.m_data % scalar};
     }
-    constexpr friend tex_t operator%(T scalar, const tex_t& a)
+    constexpr friend tex_T operator%(T scalar, const tex_T& a)
     {
-        return tex_t{scalar % a.m_data};
+        return tex_T{scalar % a.m_data};
     }
-    constexpr friend tex_t operator-(const tex_t& a)
+    constexpr friend tex_T operator-(const tex_T& a)
     {
-        return tex_t{-a.s(), -a.t(), -a.p(), -a.q()};
+        return tex_T{-a.s(), -a.t(), -a.p(), -a.q()};
     }
-    constexpr friend tex_t operator+(const tex_t& a) { return a; }
-    constexpr tex_t& operator+=(const tex_t& other)
+    constexpr friend tex_T operator+(const tex_T& a) { return a; }
+    constexpr tex_T& operator+=(const tex_T& other)
     {
         s() += other.s(); t() += other.t(); p() += other.p(); q() += other.q();
         return *this;
     }
-    constexpr tex_t& operator-=(const tex_t& other)
+    constexpr tex_T& operator-=(const tex_T& other)
     {
         s() -= other.s(); t() -= other.t(); p() -= other.p(); q() -= other.q();
         return *this;
     }
-    constexpr tex_t& operator*=(T scalar)
+    constexpr tex_T& operator*=(T scalar)
     {
         s() *= scalar; t() *= scalar; p() *= scalar; q() *= scalar;
         return *this;
     }
-    constexpr tex_t& operator/=(T scalar)
+    constexpr tex_T& operator/=(T scalar)
     {
         s() /= scalar; t() /= scalar; p() /= scalar; q() /= scalar;
         return *this;
     }
-    constexpr tex_t& operator%=(const tex_t& other)
+    constexpr tex_T& operator%=(const tex_T& other)
     {
         m_data %= other.m_data;
         return *this;
     }
-    constexpr tex_t& operator%=(T scalar)
+    constexpr tex_T& operator%=(T scalar)
     {
         m_data %= scalar;
         return *this;
@@ -147,5 +147,5 @@ public:
 namespace kawaii::mth
 {
 template <arithmetic T>
-using tex = ::kawaii_internal::mth::tex_t<T>;
+using tex = ::kawaii_internal::mth::tex_T<T>;
 }

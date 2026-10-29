@@ -41,16 +41,16 @@ using behavior_function_pointer = typename behavior_trait_t<Behavior>::function_
 template <typename T, typename... Behaviors>
 struct vtable_holder;
 template <typename... Behaviors>
-class vtable_t final
+class vtable_T final
 {
 private:
     std::tuple<behavior_function_pointer<Behaviors>...> m_pBehaviorFunctions;
 public:
-    constexpr explicit vtable_t(behavior_function_pointer<Behaviors>... pointers) noexcept :
+    constexpr explicit vtable_T(behavior_function_pointer<Behaviors>... pointers) noexcept :
         m_pBehaviorFunctions{ pointers... } {}
 public:
     template <typename T>
-    static constexpr const vtable_t* pointer() noexcept
+    static constexpr const vtable_T* pointer() noexcept
     {
         return &vtable_holder<T, Behaviors...>::value;
     }
@@ -72,38 +72,38 @@ public:
 template <typename T, typename... Behaviors>
 struct vtable_holder final
 {
-    static constexpr vtable_t<Behaviors...> value { behavior_trait_t<Behaviors>::template invoker<T>()... };
+    static constexpr vtable_T<Behaviors...> value { behavior_trait_t<Behaviors>::template invoker<T>()... };
 };
 // MARK: interface
 template <typename... Behaviors>
-class interface_t;
+class interface_T;
 template <typename T>
 struct is_interface : std::false_type {};
 template <typename... Behaviors>
-struct is_interface<interface_t<Behaviors...> > : std::true_type {};
+struct is_interface<interface_T<Behaviors...> > : std::true_type {};
 template <typename T>
 constexpr auto is_interface_v = is_interface<T>::value;
 template <typename T>
 concept interface_concept = is_interface_v<std::decay_t<T> >;
 template <typename... Behaviors>
-class interface_t final
+class interface_T final
 {
-    static_assert(!mpl::has_duplicates_v<Behaviors...>, "interface_t: duplicate Behaviors are not allowed");
-    static_assert(sizeof...(Behaviors) > 0, "interface_t: at least one Behavior is required");
+    static_assert(!mpl::has_duplicates_v<Behaviors...>, "interface_T: duplicate Behaviors are not allowed");
+    static_assert(sizeof...(Behaviors) > 0, "interface_T: at least one Behavior is required");
 private:
     static constexpr bool s_isConst = (behavior_trait_t<Behaviors>::is_const && ...);
-    using vtable_type = vtable_t<Behaviors...>;
+    using vtable_type = vtable_T<Behaviors...>;
 private:
     std::conditional_t<s_isConst, const void*, void*> m_pSelf;
     const vtable_type* m_pVtable;
 public:
     template <typename T>
     requires (!std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
-    constexpr explicit interface_t(T& object) noexcept :
+    constexpr explicit interface_T(T& object) noexcept :
         m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
     template <typename T>
     requires (s_isConst && std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
-    constexpr explicit interface_t(T& object) noexcept :
+    constexpr explicit interface_T(T& object) noexcept :
         m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
 public:
     template <typename Behavior, typename... Args>
@@ -135,5 +135,5 @@ public:
 namespace kawaii::oop
 {
 template <typename... Behaviors>
-using interface = ::kawaii_internal::oop::interface_t<Behaviors...>;
+using interface = ::kawaii_internal::oop::interface_T<Behaviors...>;
 }

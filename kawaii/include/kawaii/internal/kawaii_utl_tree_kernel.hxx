@@ -210,15 +210,15 @@ constexpr void link_node(
 }
 
 template <typename Node>
-struct insert_location_t
+struct insert_location_T final
 {
-    Node* parent{ nullptr };
-    Node* duplicate{ nullptr };
-    bool go_left{ false };
+    Node* parent { nullptr };
+    Node* duplicate { nullptr };
+    bool goLeft { false };
 };
 
 template <bool Unique, typename Policy, typename Key, typename Compare, typename KeyOf>
-constexpr insert_location_t<typename Policy::node_type> locate(
+constexpr insert_location_T<typename Policy::node_type> locate(
     Policy policy,
     typename Policy::node_type* root,
     const Key& key,
@@ -227,21 +227,21 @@ constexpr insert_location_t<typename Policy::node_type> locate(
 )
 {
     using node_type = typename Policy::node_type;
-    insert_location_t<node_type> result{};
+    insert_location_T<node_type> result{};
     node_type* position = root;
     while (position != nullptr)
     {
         result.parent = position;
         if (comp(key, key_of(position)))
         {
-            result.go_left = true;
+            result.goLeft = true;
             position = policy.left(position);
         }
         else if constexpr (Unique)
         {
             if (comp(key_of(position), key))
             {
-                result.go_left = false;
+                result.goLeft = false;
                 position = policy.right(position);
             }
             else
@@ -252,7 +252,7 @@ constexpr insert_location_t<typename Policy::node_type> locate(
         }
         else
         {
-            result.go_left = false;
+            result.goLeft = false;
             position = policy.right(position);
         }
     }

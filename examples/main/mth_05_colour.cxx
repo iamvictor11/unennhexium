@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// mth_05_colour —— 检验 kawaii::mth::colour_t / color_t 的颜色运算
+// mth_05_colour —— 检验 kawaii::mth::colour_T / color_T 的颜色运算
 //
 //   1. 构造 / 访问 / swizzle / 跨精度转换 / 与 vec 互转 / traits
 //   2. 逐元素工具：abs / invert / min / max / clamp / lerp / saturate / approx_equal / any_nan / all_finite
@@ -14,7 +14,7 @@
 //   8. gamma：to_linear / to_srgb / to_linear_approx / to_srgb_approx
 //   9. 调整：brighten / darken / adjust_saturation / adjust_contrast / adjust_exposure
 //   10. 色空间与色差：to_xyz / from_xyz / to_lab / from_lab / difference / difference_cie76
-//   11. color_t 的静态颜色构造：CSS 命名色（red / lime / green / orange / purple / gray 等 148 个）
+//   11. color_T 的静态颜色构造：CSS 命名色（red / lime / green / orange / purple / gray 等 148 个）
 
 #include "kua.hxx"
 #include "kawaii/etc/kawaii_etc_ansi.hxx"
@@ -448,7 +448,7 @@ void test_gamma()
 
     check_color_near("to_linear_approx(0.5) == 0.5^2.2", mth::to_linear_approx(color<float> { 0.5f, 0.5f, 0.5f }), color<float> { 0.21763764f, 0.21763764f, 0.21763764f }, 1e-5);
     check_color("to_srgb(0) == 0", mth::to_srgb(color<float> { 0.0f, 0.0f, 0.0f }), color<float> { 0.0f, 0.0f, 0.0f });
-    check_double("to_linear 不动 colour_t 的 α", double{ mth::to_linear(colour<float> { 0.5f, 0.5f, 0.5f, 0.5f }).a() }, 0.5, 0.0);
+    check_double("to_linear 不动 colour_T 的 α", double{ mth::to_linear(colour<float> { 0.5f, 0.5f, 0.5f, 0.5f }).a() }, 0.5, 0.0);
 }
 
 // MARK: 9. 调整
@@ -470,10 +470,10 @@ void test_adjust()
     check_color("adjust_exposure(c, -1) 曝光 -1 档", mth::adjust_exposure(c, -1.0f), color<float> { 0.125f, 0.25f, 0.375f });
     check_color("adjust_exposure(白, -2) == 0.25", mth::adjust_exposure(color<float> { 1.0f, 1.0f, 1.0f }, -2.0f), color<float> { 0.25f, 0.25f, 0.25f });
 
-    check_double("brighten 不动 colour_t 的 α", double{ mth::brighten(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 0.5f).a() }, 0.125, 0.0);
-    check_double("darken 不动 colour_t 的 α", double{ mth::darken(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 0.5f).a() }, 0.125, 0.0);
-    check_double("adjust_contrast 不动 colour_t 的 α", double{ mth::adjust_contrast(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 2.0f).a() }, 0.125, 0.0);
-    check_double("adjust_exposure 不动 colour_t 的 α", double{ mth::adjust_exposure(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 2.0f).a() }, 0.125, 0.0);
+    check_double("brighten 不动 colour_T 的 α", double{ mth::brighten(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 0.5f).a() }, 0.125, 0.0);
+    check_double("darken 不动 colour_T 的 α", double{ mth::darken(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 0.5f).a() }, 0.125, 0.0);
+    check_double("adjust_contrast 不动 colour_T 的 α", double{ mth::adjust_contrast(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 2.0f).a() }, 0.125, 0.0);
+    check_double("adjust_exposure 不动 colour_T 的 α", double{ mth::adjust_exposure(colour<float> { 0.25f, 0.5f, 0.75f, 0.125f }, 2.0f).a() }, 0.125, 0.0);
 }
 
 // MARK: 10. 色空间与色差
@@ -512,10 +512,10 @@ void test_space()
         mth::difference_cie76(color<float> { 0.0f, 0.0f, 1.0f }, color<float> { 1.0f, 0.0f, 0.0f }), 1e-4f));
 }
 
-// MARK: 11. color_t 的静态颜色构造
+// MARK: 11. color_T 的静态颜色构造
 void test_palette()
 {
-    section("11. color_t 的静态颜色构造");
+    section("11. color_T 的静态颜色构造");
 
     check_color("color<float>::red()", color<float>::red(), color<float> { 1.0f, 0.0f, 0.0f });
     check_color("color<float>::lime()", color<float>::lime(), color<float> { 0.0f, 1.0f, 0.0f });
@@ -555,11 +555,11 @@ int main()
     useUTF8();
 
     printf(
-        "%s%s mth_05_colour: 颜色（colour_t / color_t）的模型、打包、合成与调整检验 %s\n",
+        "%s%s mth_05_colour: 颜色（colour_T / color_T）的模型、打包、合成与调整检验 %s\n",
         ansi::bold.data(), ansi::fg_cyan.data(), kReset
     );
     printf(
-        "  sizeof(colour<float>) = %zu, sizeof(color<float>) = %zu, colour_t 分量顺序 (r, g, b, a)\n",
+        "  sizeof(colour<float>) = %zu, sizeof(color<float>) = %zu, colour_T 分量顺序 (r, g, b, a)\n",
         sizeof(colour<float>), sizeof(color<float>)
     );
 

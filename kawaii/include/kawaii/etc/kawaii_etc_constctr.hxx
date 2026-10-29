@@ -28,7 +28,7 @@ namespace kawaii_internal::etc
 namespace
 {
 template <typename Context = void, int Start = 0, int Step = 1>
-class constctr_t final
+class constctr_T final
 {
 public:
     template <int Unique>
@@ -88,7 +88,7 @@ private:
 namespace kawaii::etc
 {
 template <typename Context = void, int Start = 0, int Step = 1>
-using constctr = ::kawaii_internal::etc::constctr_t<Context, Start, Step>;
+using constctr = ::kawaii_internal::etc::constctr_T<Context, Start, Step>;
 }
 
 #undef KAWAII_FRIEND_RETURN_TYPE

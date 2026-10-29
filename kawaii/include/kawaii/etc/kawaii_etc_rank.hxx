@@ -7,7 +7,7 @@
 
 namespace kawaii_internal::etc
 {
-class rank_t final
+class rank_T final
 {
 private:
     uint32_t m_abs = 0;
@@ -66,5 +66,5 @@ public:
 }
 namespace kawaii::etc
 {
-using rank = ::kawaii_internal::etc::rank_t;
+using rank = ::kawaii_internal::etc::rank_T;
 }

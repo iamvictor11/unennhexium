@@ -16,19 +16,19 @@ namespace kawaii_internal::utl
 namespace unordered_detail
 {
 template <typename T>
-struct node_t
+struct node_T
 {
-    node_t* next{ nullptr };
-    union slot_t
+    node_T* next{ nullptr };
+    union slot_T
     {
         T value;
-        constexpr slot_t() {}
-        constexpr ~slot_t() {}
+        constexpr slot_T() {}
+        constexpr ~slot_T() {}
     } slot;
 };
 
 template <typename T, size_t Capacity, bool Const>
-class iterator_t final
+class iterator_T final
 {
 public:
     using iterator_concept = std::forward_iterator_tag;
@@ -38,25 +38,25 @@ public:
     using pointer = std::conditional_t<Const, const T*, T*>;
     using reference = std::conditional_t<Const, const T&, T&>;
 private:
-    using node_type = node_t<T>;
+    using node_type = node_T<T>;
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
     using bucket_pointer = std::conditional_t<Const, const node_type* const*, node_type* const*>;
 private:
-    node_pointer m_node{ nullptr };
-    bucket_pointer m_buckets{ nullptr };
-    size_t m_index{ 0 };
+    node_pointer m_node { nullptr };
+    bucket_pointer m_buckets { nullptr };
+    size_t m_index { 0 };
 public:
-    constexpr iterator_t() noexcept = default;
-    explicit constexpr iterator_t(node_pointer node, bucket_pointer buckets, const size_t index) noexcept :
+    constexpr iterator_T() noexcept = default;
+    explicit constexpr iterator_T(node_pointer node, bucket_pointer buckets, const size_t index) noexcept :
         m_node{ node }, m_buckets{ buckets }, m_index{ index } {}
     template <bool OtherConst>
     requires (Const && !OtherConst)
-    constexpr iterator_t(const iterator_t<T, Capacity, OtherConst>& other) noexcept :
+    constexpr iterator_T(const iterator_T<T, Capacity, OtherConst>& other) noexcept :
         m_node{ other.node() }, m_buckets{ other.buckets() }, m_index{ other.index() } {}
 public:
     constexpr reference operator*() const noexcept { return m_node->slot.value; }
     constexpr pointer operator->() const noexcept { return std::addressof(m_node->slot.value); }
-    constexpr iterator_t& operator++() noexcept
+    constexpr iterator_T& operator++() noexcept
     {
         m_node = m_node->next;
         while (m_node == nullptr && m_index + 1 < Capacity)
@@ -68,9 +68,9 @@ public:
             m_index = Capacity;
         return *this;
     }
-    constexpr iterator_t operator++(int) noexcept
+    constexpr iterator_T operator++(int) noexcept
     {
-        iterator_t temp = *this;
+        iterator_T temp = *this;
         ++(*this);
         return temp;
     }
@@ -81,8 +81,8 @@ public:
 
 template <typename T, size_t Capacity, bool LhsConst, bool RhsConst>
 constexpr bool operator==(
-    const iterator_t<T, Capacity, LhsConst>& lhs,
-    const iterator_t<T, Capacity, RhsConst>& rhs
+    const iterator_T<T, Capacity, LhsConst>& lhs,
+    const iterator_T<T, Capacity, RhsConst>& rhs
 ) noexcept
 {
     return lhs.node() == rhs.node();
@@ -123,18 +123,18 @@ public:
     using const_reference = const value_type&;
     using pointer = value_type*;
     using const_pointer = const value_type*;
-    using node_type = node_t<value_type>;
-    using iterator = iterator_t<value_type, Capacity, false>;
-    using const_iterator = iterator_t<value_type, Capacity, true>;
+    using node_type = node_T<value_type>;
+    using iterator = iterator_T<value_type, Capacity, false>;
+    using const_iterator = iterator_T<value_type, Capacity, true>;
 protected:
     static constexpr bool s_trivialDtor = std::is_trivially_destructible_v<value_type>;
 protected:
     node_type m_nodes[Capacity];
-    node_type* m_buckets[Capacity]{};
-    node_type* m_free{ nullptr };
-    size_type m_size{ 0 };
-    [[no_unique_address]] hasher m_hash{};
-    [[no_unique_address]] key_equal m_eq{};
+    node_type* m_buckets[Capacity] {};
+    node_type* m_free { nullptr };
+    size_type m_size { 0 };
+    [[no_unique_address]] hasher m_hash {};
+    [[no_unique_address]] key_equal m_eq {};
 protected:
     constexpr unordered_base_t() noexcept { init_(); }
     unordered_base_t(const unordered_base_t&) = delete;

@@ -20,32 +20,32 @@ namespace kawaii_internal::utl
 {
 namespace trie_detail
 {
-// MARK: trie_base_t
-class trie_base_t
+// MARK: trie_base_T
+class trie_base_T
 {
 protected:
-    static constexpr int32_t s_initialCapacity{ 64 };
-    static constexpr int32_t s_noNode{ -1 };
-    static constexpr int32_t s_noSlot{ -1 };
-    static constexpr size_t s_noPending{ std::string_view::npos };
-    static constexpr int32_t s_maxCapacity{ std::numeric_limits<int32_t>::max() / 2 };
-    static constexpr int32_t s_maxAttempts{ 24 };
-    static constexpr int32_t s_wordBits{ 64 };
-    static constexpr int32_t s_compressFloor{ 64 };
-    static constexpr std::uint64_t s_allFreeBits{ std::numeric_limits<std::uint64_t>::max() };
-    static constexpr std::uint64_t s_oneBit{ 1 };
     using int_allocator = std::allocator<int32_t>;
     using terminal_allocator = std::allocator<std::uint8_t>;
     using word_allocator = std::allocator<std::uint64_t>;
+    static constexpr int32_t s_initialCapacity { 64 };
+    static constexpr int32_t s_noNode { -1 };
+    static constexpr int32_t s_noSlot { -1 };
+    static constexpr size_t s_noPending { std::string_view::npos };
+    static constexpr int32_t s_maxCapacity { std::numeric_limits<int32_t>::max() / 2 };
+    static constexpr int32_t s_maxAttempts { 24 };
+    static constexpr int32_t s_wordBits { 64 };
+    static constexpr int32_t s_compressFloor { 64 };
+    static constexpr std::uint64_t s_allFreeBits { std::numeric_limits<std::uint64_t>::max() };
+    static constexpr std::uint64_t s_oneBit { 1 };
 protected:
-    int32_t* m_base{ nullptr };
-    int32_t* m_check{ nullptr };
-    std::uint8_t* m_terminal{ nullptr };
-    std::uint64_t* m_freeBits{ nullptr };
-    int32_t m_firstFree{ s_noSlot };
-    int32_t m_capacity{ 0 };
-    int32_t m_used{ 0 };
-    int32_t m_keyCount{ 0 };
+    int32_t* m_base { nullptr };
+    int32_t* m_check { nullptr };
+    std::uint8_t* m_terminal { nullptr };
+    std::uint64_t* m_freeBits { nullptr };
+    int32_t m_firstFree { s_noSlot };
+    int32_t m_capacity { 0 };
+    int32_t m_used { 0 };
+    int32_t m_keyCount { 0 };
 private:
     static constexpr int32_t words_for_(const int32_t capacity) noexcept
     {
@@ -152,13 +152,17 @@ private:
             m_firstFree = slot;
     }
 private:
-    struct array_owner
+    struct array_owner_T final
     {
-        int32_t* base{ nullptr };
-        int32_t* check{ nullptr };
-        std::uint8_t* terminal{ nullptr };
-        std::uint64_t* freeBits{ nullptr };
-        int32_t capacity{ 0 };
+    public:
+        int32_t* base { nullptr };
+        int32_t* check { nullptr };
+        std::uint8_t* terminal { nullptr };
+        std::uint64_t* freeBits { nullptr };
+        int32_t capacity { 0 };
+    public:
+        constexpr ~array_owner_T() { reset(); }
+    public:
         constexpr void reset() noexcept
         {
             deallocate_terminals_(terminal, capacity);
@@ -171,21 +175,22 @@ private:
             freeBits = nullptr;
             capacity = 0;
         }
-        constexpr ~array_owner() { reset(); }
     };
-    struct int_array_owner
+    struct int_array_owner_T final
     {
-        int32_t* data{ nullptr };
-        int32_t count{ 0 };
-        constexpr ~int_array_owner() { deallocate_ints_(data, count); }
+    public:
+        int32_t* data { nullptr };
+        int32_t count { 0 };
+    public:
+        constexpr ~int_array_owner_T() { deallocate_ints_(data, count); }
     };
 protected:
-    constexpr trie_base_t() = default;
-    trie_base_t(const trie_base_t&) = delete;
-    trie_base_t(trie_base_t&&) = delete;
-    trie_base_t& operator=(const trie_base_t&) = delete;
-    trie_base_t& operator=(trie_base_t&&) = delete;
-    constexpr ~trie_base_t() { release_arrays_(); }
+    constexpr trie_base_T() = default;
+    trie_base_T(const trie_base_T&) = delete;
+    trie_base_T(trie_base_T&&) = delete;
+    trie_base_T& operator=(const trie_base_T&) = delete;
+    trie_base_T& operator=(trie_base_T&&) = delete;
+    constexpr ~trie_base_T() { release_arrays_(); }
 public:
     constexpr bool search(const std::string_view key) const noexcept
     {
@@ -309,7 +314,7 @@ protected:
         }
         return best == std::string_view::npos ? std::string_view{} : text.substr(0, best);
     }
-    constexpr void swap_members_(trie_base_t& other) noexcept
+    constexpr void swap_members_(trie_base_T& other) noexcept
     {
         int32_t* base = m_base;
         int32_t* check = m_check;
@@ -336,7 +341,7 @@ protected:
         other.m_used = used;
         other.m_keyCount = keyCount;
     }
-    constexpr void steal_members_(trie_base_t& other) noexcept
+    constexpr void steal_members_(trie_base_T& other) noexcept
     {
         m_base = other.m_base;
         m_check = other.m_check;
@@ -439,7 +444,7 @@ protected:
         m_used = 0;
         m_keyCount = 0;
     }
-    constexpr void copy_from_(const trie_base_t& other)
+    constexpr void copy_from_(const trie_base_T& other)
     {
         const int32_t sourceCapacity = other.m_capacity;
         const int32_t capacity = sourceCapacity == 0
@@ -697,10 +702,10 @@ private:
         const int32_t pendingNodes = pending.size() > static_cast<size_t>(s_maxCapacity)
             ? s_maxCapacity
             : static_cast<int32_t>(pending.size());
-        int_array_owner mapping{};
+        int_array_owner_T mapping{};
         mapping.data = allocate_ints_(oldCapacity);
         mapping.count = oldCapacity;
-        array_owner owner{};
+        array_owner_T owner{};
         int32_t target = requested > 0 ? requested : oldCapacity;
         if (target < 1)
             target = s_initialCapacity;
@@ -869,7 +874,7 @@ private:
     constexpr void acquire_arrays_(const int32_t capacity)
     {
         assert(capacity > 0 && "trie: capacity must be positive");
-        array_owner owner{};
+        array_owner_T owner{};
         owner.capacity = capacity;
         owner.base = allocate_ints_(capacity);
         owner.check = allocate_ints_(capacity);
@@ -892,13 +897,13 @@ private:
 };
 }
 
-// MARK: trie_t<T>
+// MARK: trie_T<T>
 template <typename T>
-class trie_t final : public trie_detail::trie_base_t
+class trie_T final : public trie_detail::trie_base_T
 {
-    static_assert(std::destructible<T>, "trie_t requires a destructible element type");
-    static_assert(!std::is_const_v<T>, "trie_t requires a non-const element type");
-    static_assert(!std::is_reference_v<T>, "trie_t requires an object type");
+    static_assert(std::destructible<T>, "trie requires a destructible element type");
+    static_assert(!std::is_const_v<T>, "trie requires a non-const element type");
+    static_assert(!std::is_reference_v<T>, "trie requires an object type");
 private:
     static constexpr T* allocate_values_(const int32_t count)
     {
@@ -915,7 +920,7 @@ private:
 private:
     struct value_policy
     {
-        trie_t* self{ nullptr };
+        trie_T* self{ nullptr };
         T* oldValues{ nullptr };
         T* newValues{ nullptr };
         int32_t oldCapacity{ 0 };
@@ -957,7 +962,7 @@ private:
     };
     struct value_copy_guard
     {
-        trie_t* self{ nullptr };
+        trie_T* self{ nullptr };
         int32_t constructed{ 0 };
         bool release{ true };
         constexpr ~value_copy_guard()
@@ -980,43 +985,43 @@ private:
 private:
     T* m_values{ nullptr };
 public:
-    constexpr trie_t() { ensure_storage_(); }
-    constexpr trie_t(const trie_t& other)
+    constexpr trie_T() { ensure_storage_(); }
+    constexpr trie_T(const trie_T& other)
     {
         this->copy_from_(other);
         copy_values_from_(other);
     }
-    constexpr trie_t(trie_t&& other) noexcept
+    constexpr trie_T(trie_T&& other) noexcept
     {
         this->steal_members_(other);
         m_values = other.m_values;
         other.m_values = nullptr;
     }
-    constexpr ~trie_t()
+    constexpr ~trie_T()
     {
         release_values_();
         this->release_arrays_();
     }
 public:
-    constexpr trie_t& operator=(const trie_t& other)
+    constexpr trie_T& operator=(const trie_T& other)
     {
         if (this != &other)
         {
-            trie_t temp{ other };
+            trie_T temp{ other };
             swap(temp);
         }
         return *this;
     }
-    constexpr trie_t& operator=(trie_t&& other) noexcept
+    constexpr trie_T& operator=(trie_T&& other) noexcept
     {
         if (this != &other)
         {
-            trie_t temp{ std::move(other) };
+            trie_T temp{ std::move(other) };
             swap(temp);
         }
         return *this;
     }
-    constexpr void swap(trie_t& other) noexcept
+    constexpr void swap(trie_T& other) noexcept
     {
         this->swap_members_(other);
         T* values = m_values;
@@ -1048,15 +1053,15 @@ public:
     constexpr T& get(const std::string_view key) noexcept
     {
         const int32_t node = this->find_node_(key);
-        assert(node != trie_detail::trie_base_t::s_noNode && "trie_t::get: key not found");
-        assert(this->m_terminal[node] && "trie_t::get: key not found");
+        assert(node != trie_detail::trie_base_T::s_noNode && "trie::get: key not found");
+        assert(this->m_terminal[node] && "trie::get: key not found");
         return m_values[node];
     }
     constexpr const T& get(const std::string_view key) const noexcept
     {
         const int32_t node = this->find_node_(key);
-        assert(node != trie_detail::trie_base_t::s_noNode && "trie_t::get: key not found");
-        assert(this->m_terminal[node] && "trie_t::get: key not found");
+        assert(node != trie_detail::trie_base_T::s_noNode && "trie::get: key not found");
+        assert(this->m_terminal[node] && "trie::get: key not found");
         return m_values[node];
     }
     constexpr void set(const std::string_view key, const T& value)
@@ -1092,7 +1097,7 @@ public:
     constexpr void erase(const std::string_view key)
     {
         const int32_t node = this->find_node_(key);
-        if (node == trie_detail::trie_base_t::s_noNode || !this->m_terminal[node])
+        if (node == trie_detail::trie_base_T::s_noNode || !this->m_terminal[node])
             return;
         std::destroy_at(m_values + node);
         this->reset_terminal_(node);
@@ -1101,14 +1106,14 @@ public:
     constexpr void clear()
     {
         destroy_values_();
-        trie_detail::trie_base_t::clear();
+        trie_detail::trie_base_T::clear();
     }
 public:
     template <typename Fn>
     constexpr void for_each_with_prefix(const std::string_view prefix, Fn&& fn)
     {
         const int32_t node = this->find_node_(prefix);
-        if (node == trie_detail::trie_base_t::s_noNode)
+        if (node == trie_detail::trie_base_T::s_noNode)
             return;
         std::string buffer{ prefix };
         this->for_each_terminal_below_(node, buffer, [&](const int32_t current, const std::string_view key) {
@@ -1119,7 +1124,7 @@ public:
     constexpr void for_each_with_prefix(const std::string_view prefix, Fn&& fn) const
     {
         const int32_t node = this->find_node_(prefix);
-        if (node == trie_detail::trie_base_t::s_noNode)
+        if (node == trie_detail::trie_base_T::s_noNode)
             return;
         std::string buffer{ prefix };
         this->for_each_terminal_below_(node, buffer, [&](const int32_t current, const std::string_view key) {
@@ -1133,7 +1138,7 @@ public:
     constexpr size_t erase_with_prefix(const std::string_view prefix)
     {
         const int32_t node = this->find_node_(prefix);
-        if (node == trie_detail::trie_base_t::s_noNode)
+        if (node == trie_detail::trie_base_T::s_noNode)
             return 0;
         std::vector<int32_t> nodes;
         this->collect_terminals_below_(node, nodes);
@@ -1162,9 +1167,9 @@ public:
         return result;
     }
 public:
-    friend constexpr bool operator==(const trie_t& lhs, const trie_t& rhs) { return lhs.equals_(rhs); }
-    friend constexpr bool operator!=(const trie_t& lhs, const trie_t& rhs) { return !lhs.equals_(rhs); }
-    friend constexpr std::strong_ordering operator<=>(const trie_t& lhs, const trie_t& rhs)
+    friend constexpr bool operator==(const trie_T& lhs, const trie_T& rhs) { return lhs.equals_(rhs); }
+    friend constexpr bool operator!=(const trie_T& lhs, const trie_T& rhs) { return !lhs.equals_(rhs); }
+    friend constexpr std::strong_ordering operator<=>(const trie_T& lhs, const trie_T& rhs)
     {
         return lhs.keys() <=> rhs.keys();
     }
@@ -1185,7 +1190,7 @@ private:
         policy.newCapacity = 0;
         return policy;
     }
-    constexpr bool equals_(const trie_t& other) const
+    constexpr bool equals_(const trie_T& other) const
     {
         if (this->m_keyCount != other.m_keyCount)
             return false;
@@ -1194,7 +1199,7 @@ private:
             if (!same)
                 return;
             const int32_t node = other.find_node_(key);
-            if (node == trie_detail::trie_base_t::s_noNode || !other.m_terminal[node] ||
+            if (node == trie_detail::trie_base_T::s_noNode || !other.m_terminal[node] ||
                 !(value == other.m_values[node]))
             {
                 same = false;
@@ -1202,7 +1207,7 @@ private:
         });
         return same;
     }
-    constexpr void copy_values_from_(const trie_t& other)
+    constexpr void copy_values_from_(const trie_T& other)
     {
         m_values = allocate_values_(this->m_capacity);
         value_copy_guard guard{ this, 0, true };
@@ -1237,9 +1242,9 @@ private:
     }
 };
 
-// MARK: trie_t<void>
+// MARK: trie_T<void>
 template <>
-class trie_t<void> final : public trie_detail::trie_base_t
+class trie_T<void> final : public trie_detail::trie_base_T
 {
 private:
     struct empty_policy
@@ -1252,30 +1257,30 @@ private:
         constexpr void finish() noexcept {}
     };
 public:
-    constexpr trie_t() { ensure_arrays_(); }
-    constexpr trie_t(const trie_t& other) { this->copy_from_(other); }
-    constexpr trie_t(trie_t&& other) noexcept { this->steal_members_(other); }
-    constexpr ~trie_t() { this->release_arrays_(); }
+    constexpr trie_T() { ensure_arrays_(); }
+    constexpr trie_T(const trie_T& other) { this->copy_from_(other); }
+    constexpr trie_T(trie_T&& other) noexcept { this->steal_members_(other); }
+    constexpr ~trie_T() { this->release_arrays_(); }
 public:
-    constexpr trie_t& operator=(const trie_t& other)
+    constexpr trie_T& operator=(const trie_T& other)
     {
         if (this != &other)
         {
-            trie_t temp{ other };
+            trie_T temp{ other };
             swap(temp);
         }
         return *this;
     }
-    constexpr trie_t& operator=(trie_t&& other) noexcept
+    constexpr trie_T& operator=(trie_T&& other) noexcept
     {
         if (this != &other)
         {
-            trie_t temp{ std::move(other) };
+            trie_T temp{ std::move(other) };
             swap(temp);
         }
         return *this;
     }
-    constexpr void swap(trie_t& other) noexcept { this->swap_members_(other); }
+    constexpr void swap(trie_T& other) noexcept { this->swap_members_(other); }
 public:
     constexpr bool compress()
     {
@@ -1296,18 +1301,18 @@ public:
     constexpr void erase(const std::string_view key)
     {
         const int32_t node = this->find_node_(key);
-        if (node == trie_detail::trie_base_t::s_noNode || !this->m_terminal[node])
+        if (node == trie_detail::trie_base_T::s_noNode || !this->m_terminal[node])
             return;
         this->reset_terminal_(node);
         this->prune_from_(node);
     }
-    constexpr void clear() { trie_detail::trie_base_t::clear(); }
+    constexpr void clear() { trie_detail::trie_base_T::clear(); }
 public:
     template <typename Fn>
     constexpr void for_each_with_prefix(const std::string_view prefix, Fn&& fn) const
     {
         const int32_t node = this->find_node_(prefix);
-        if (node == trie_detail::trie_base_t::s_noNode)
+        if (node == trie_detail::trie_base_T::s_noNode)
             return;
         std::string buffer{ prefix };
         this->for_each_terminal_below_(node, buffer, [&](const int32_t, const std::string_view key) {
@@ -1321,7 +1326,7 @@ public:
     constexpr size_t erase_with_prefix(const std::string_view prefix)
     {
         const int32_t node = this->find_node_(prefix);
-        if (node == trie_detail::trie_base_t::s_noNode)
+        if (node == trie_detail::trie_base_T::s_noNode)
             return 0;
         std::vector<int32_t> nodes;
         this->collect_terminals_below_(node, nodes);
@@ -1348,14 +1353,14 @@ public:
         return result;
     }
 public:
-    friend constexpr bool operator==(const trie_t& lhs, const trie_t& rhs) { return lhs.equals_(rhs); }
-    friend constexpr bool operator!=(const trie_t& lhs, const trie_t& rhs) { return !lhs.equals_(rhs); }
-    friend constexpr std::strong_ordering operator<=>(const trie_t& lhs, const trie_t& rhs)
+    friend constexpr bool operator==(const trie_T& lhs, const trie_T& rhs) { return lhs.equals_(rhs); }
+    friend constexpr bool operator!=(const trie_T& lhs, const trie_T& rhs) { return !lhs.equals_(rhs); }
+    friend constexpr std::strong_ordering operator<=>(const trie_T& lhs, const trie_T& rhs)
     {
         return lhs.keys() <=> rhs.keys();
     }
 private:
-    constexpr bool equals_(const trie_t& other) const
+    constexpr bool equals_(const trie_T& other) const
     {
         if (this->m_keyCount != other.m_keyCount)
             return false;
@@ -1372,7 +1377,7 @@ private:
 
 // MARK: swap
 template <typename T>
-constexpr void swap(trie_t<T>& lhs, trie_t<T>& rhs) noexcept
+constexpr void swap(trie_T<T>& lhs, trie_T<T>& rhs) noexcept
 {
     lhs.swap(rhs);
 }
@@ -1380,6 +1385,6 @@ constexpr void swap(trie_t<T>& lhs, trie_t<T>& rhs) noexcept
 
 namespace kawaii::utl
 {
-template <typename T> using trie = ::kawaii_internal::utl::trie_t<T>;
+template <typename T> using trie = ::kawaii_internal::utl::trie_T<T>;
 using ::kawaii_internal::utl::swap;
 }

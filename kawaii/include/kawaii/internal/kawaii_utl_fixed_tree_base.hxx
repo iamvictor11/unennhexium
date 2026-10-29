@@ -14,17 +14,17 @@ namespace kawaii_internal::utl
 namespace fixed_tree_detail
 {
 template <typename T>
-struct tree_node_t
+struct tree_node_T
 {
-    tree_node_t* left{ nullptr };
-    tree_node_t* right{ nullptr };
-    tree_node_t* parent{ nullptr };
-    unsigned char height{ 1 };
-    union slot_t
+    tree_node_T* left { nullptr };
+    tree_node_T* right { nullptr };
+    tree_node_T* parent { nullptr };
+    unsigned char height { 1 };
+    union slot_T
     {
         T value;
-        constexpr slot_t() {}
-        constexpr ~slot_t() {}
+        constexpr slot_T() {}
+        constexpr ~slot_T() {}
     } slot;
 };
 
@@ -79,9 +79,9 @@ struct first_key_of
     constexpr const auto& operator()(const Pair& value) const noexcept { return value.first; }
 };
 
-// MARK: tree_iterator_t
+// MARK: tree_iterator_T
 template <typename Tree, bool Const>
-class tree_iterator_t final
+class tree_iterator_T final
 {
 public:
     using iterator_concept = std::bidirectional_iterator_tag;
@@ -95,32 +95,32 @@ private:
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
     using tree_pointer = std::conditional_t<Const, const Tree*, Tree*>;
 private:
-    node_pointer m_node{ nullptr };
-    tree_pointer m_tree{ nullptr };
+    node_pointer m_node { nullptr };
+    tree_pointer m_tree { nullptr };
 public:
-    constexpr tree_iterator_t() noexcept = default;
-    explicit constexpr tree_iterator_t(node_pointer node, tree_pointer tree) noexcept :
+    constexpr tree_iterator_T() noexcept = default;
+    explicit constexpr tree_iterator_T(node_pointer node, tree_pointer tree) noexcept :
         m_node{ node }, m_tree{ tree } {}
     template <bool OtherConst>
     requires (Const && !OtherConst)
-    constexpr tree_iterator_t(const tree_iterator_t<Tree, OtherConst>& other) noexcept :
+    constexpr tree_iterator_T(const tree_iterator_T<Tree, OtherConst>& other) noexcept :
         m_node{ other.node() }, m_tree{ other.tree() } {}
 public:
     constexpr reference operator*() const noexcept { return m_node->slot.value; }
     constexpr pointer operator->() const noexcept { return std::addressof(m_node->slot.value); }
-    constexpr tree_iterator_t& operator++() noexcept
+    constexpr tree_iterator_T& operator++() noexcept
     {
         if (m_node != nullptr)
             m_node = successor_node_(m_node);
         return *this;
     }
-    constexpr tree_iterator_t operator++(int) noexcept
+    constexpr tree_iterator_T operator++(int) noexcept
     {
-        tree_iterator_t temp = *this;
+        tree_iterator_T temp = *this;
         ++(*this);
         return temp;
     }
-    constexpr tree_iterator_t& operator--() noexcept
+    constexpr tree_iterator_T& operator--() noexcept
     {
         if (m_node == nullptr)
         {
@@ -131,9 +131,9 @@ public:
             m_node = predecessor_node_(m_node);
         return *this;
     }
-    constexpr tree_iterator_t operator--(int) noexcept
+    constexpr tree_iterator_T operator--(int) noexcept
     {
-        tree_iterator_t temp = *this;
+        tree_iterator_T temp = *this;
         --(*this);
         return temp;
     }
@@ -143,16 +143,16 @@ public:
 
 template <typename Tree, bool LhsConst, bool RhsConst>
 constexpr bool operator==(
-    const tree_iterator_t<Tree, LhsConst>& lhs,
-    const tree_iterator_t<Tree, RhsConst>& rhs
+    const tree_iterator_T<Tree, LhsConst>& lhs,
+    const tree_iterator_T<Tree, RhsConst>& rhs
 ) noexcept
 {
     return lhs.node() == rhs.node();
 }
 
-// MARK: tree_t
+// MARK: tree_T
 template <typename Key, typename Value, typename KeyOfValue, typename Compare, bool Multi, size_t Capacity>
-class tree_t
+class tree_T
 {
 public:
     using key_type = Key;
@@ -160,27 +160,27 @@ public:
     using size_type = size_t;
     using difference_type = std::ptrdiff_t;
     using key_compare = Compare;
-    using node_type = tree_node_t<Value>;
-    using iterator = tree_iterator_t<tree_t, false>;
-    using const_iterator = tree_iterator_t<tree_t, true>;
+    using node_type = tree_node_T<Value>;
+    using iterator = tree_iterator_T<tree_T, false>;
+    using const_iterator = tree_iterator_T<tree_T, true>;
 protected:
-    template <typename, bool> friend class tree_iterator_t;
+    template <typename, bool> friend class tree_iterator_T;
 protected:
     node_type m_nodes[Capacity];
-    node_type* m_free{ nullptr };
-    node_type* m_root{ nullptr };
-    size_type m_size{ 0 };
+    node_type* m_free { nullptr };
+    node_type* m_root { nullptr };
+    size_type m_size { 0 };
     [[no_unique_address]] Compare m_comp{};
 protected:
     static constexpr bool s_trivialDtor = std::is_trivially_destructible_v<value_type>;
 protected:
-    constexpr tree_t() noexcept { init_(); }
-    explicit constexpr tree_t(const Compare& comp) : m_comp{ comp } { init_(); }
-    tree_t(const tree_t&) = delete;
-    tree_t(tree_t&&) = delete;
-    tree_t& operator=(const tree_t&) = delete;
-    tree_t& operator=(tree_t&&) = delete;
-    constexpr ~tree_t() = default;
+    constexpr tree_T() noexcept { init_(); }
+    explicit constexpr tree_T(const Compare& comp) : m_comp{ comp } { init_(); }
+    tree_T(const tree_T&) = delete;
+    tree_T(tree_T&&) = delete;
+    tree_T& operator=(const tree_T&) = delete;
+    tree_T& operator=(tree_T&&) = delete;
+    constexpr ~tree_T() = default;
 protected:
     constexpr void init_() noexcept
     {
@@ -277,7 +277,7 @@ protected:
         node_type* node = create_node_(std::forward<Args>(args)...);
         ++m_size;
         tree_kernel::link_node(
-            tree_node_policy<node_type>{}, m_root, node, location.parent, location.go_left
+            tree_node_policy<node_type>{}, m_root, node, location.parent, location.goLeft
         );
         return { node, true };
     }
@@ -292,7 +292,7 @@ protected:
         node_type* node = create_node_(std::forward<Args>(args)...);
         ++m_size;
         tree_kernel::link_node(
-            tree_node_policy<node_type>{}, m_root, node, location.parent, location.go_left
+            tree_node_policy<node_type>{}, m_root, node, location.parent, location.goLeft
         );
         return node;
     }
@@ -375,15 +375,12 @@ protected:
 };
 
 template <typename T, size_t Capacity, typename Compare>
-using set_tree_t = tree_t<T, T, identity_key_of, Compare, false, Capacity>;
-
+using set_tree_T = tree_T<T, T, identity_key_of, Compare, false, Capacity>;
 template <typename T, size_t Capacity, typename Compare>
-using multiset_tree_t = tree_t<T, T, identity_key_of, Compare, true, Capacity>;
-
+using multiset_tree_T = tree_T<T, T, identity_key_of, Compare, true, Capacity>;
 template <typename Key, typename T, size_t Capacity, typename Compare>
-using map_tree_t = tree_t<Key, std::pair<const Key, T>, first_key_of, Compare, false, Capacity>;
-
+using map_tree_T = tree_T<Key, std::pair<const Key, T>, first_key_of, Compare, false, Capacity>;
 template <typename Key, typename T, size_t Capacity, typename Compare>
-using multimap_tree_t = tree_t<Key, std::pair<const Key, T>, first_key_of, Compare, true, Capacity>;
+using multimap_tree_T = tree_T<Key, std::pair<const Key, T>, first_key_of, Compare, true, Capacity>;
 }
 }

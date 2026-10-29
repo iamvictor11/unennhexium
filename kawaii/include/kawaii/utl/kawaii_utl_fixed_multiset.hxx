@@ -2,6 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include "kawaii/internal/kawaii_utl_fixed_tree_base.hxx"
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -13,19 +14,17 @@
 #include <type_traits>
 #include <utility>
 
-#include "kawaii/internal/kawaii_utl_fixed_tree_base.hxx"
-
 namespace kawaii_internal::utl
 {
-// MARK: fixed_multiset_t
+// MARK: fixed_multiset_T
 template <typename T, size_t Capacity, typename Compare = std::less<T> >
-class fixed_multiset_t final : private fixed_tree_detail::multiset_tree_t<T, Capacity, Compare>
+class fixed_multiset_T final : private fixed_tree_detail::multiset_tree_T<T, Capacity, Compare>
 {
-    using base_type = fixed_tree_detail::multiset_tree_t<T, Capacity, Compare>;
-    static_assert(Capacity > 0, "fixed_multiset_t capacity must be greater than 0");
-    static_assert(std::destructible<T>, "fixed_multiset_t requires a destructible element type");
-    static_assert(!std::is_const_v<T>, "fixed_multiset_t requires a non-const element type");
-    static_assert(!std::is_reference_v<T>, "fixed_multiset_t requires an object type");
+    using base_type = fixed_tree_detail::multiset_tree_T<T, Capacity, Compare>;
+    static_assert(Capacity > 0, "fixed_multiset capacity must be greater than 0");
+    static_assert(std::destructible<T>, "fixed_multiset requires a destructible element type");
+    static_assert(!std::is_const_v<T>, "fixed_multiset requires a non-const element type");
+    static_assert(!std::is_reference_v<T>, "fixed_multiset requires an object type");
 public:
     using key_type = typename base_type::key_type;
     using value_type = typename base_type::value_type;
@@ -45,10 +44,10 @@ private:
     using node_type = typename base_type::node_type;
     static constexpr bool s_nothrowMove = std::is_nothrow_move_constructible_v<value_type>;
 public:
-    constexpr fixed_multiset_t() noexcept = default;
-    explicit constexpr fixed_multiset_t(const Compare& comp) : base_type{ comp } {}
+    constexpr fixed_multiset_T() noexcept = default;
+    explicit constexpr fixed_multiset_T(const Compare& comp) : base_type{ comp } {}
     template <std::input_iterator InputIt>
-    constexpr fixed_multiset_t(InputIt first, InputIt last)
+    constexpr fixed_multiset_T(InputIt first, InputIt last)
     {
         try
         {
@@ -61,7 +60,7 @@ public:
         }
     }
     template <std::input_iterator InputIt>
-    constexpr fixed_multiset_t(InputIt first, InputIt last, const Compare& comp) : base_type{ comp }
+    constexpr fixed_multiset_T(InputIt first, InputIt last, const Compare& comp) : base_type{ comp }
     {
         try
         {
@@ -73,10 +72,10 @@ public:
             throw;
         }
     }
-    constexpr fixed_multiset_t(std::initializer_list<value_type> values) : fixed_multiset_t(values.begin(), values.end()) {}
-    constexpr fixed_multiset_t(std::initializer_list<value_type> values, const Compare& comp)
-        : fixed_multiset_t(values.begin(), values.end(), comp) {}
-    constexpr fixed_multiset_t(const fixed_multiset_t& other)
+    constexpr fixed_multiset_T(std::initializer_list<value_type> values) : fixed_multiset_T(values.begin(), values.end()) {}
+    constexpr fixed_multiset_T(std::initializer_list<value_type> values, const Compare& comp) :
+        fixed_multiset_T(values.begin(), values.end(), comp) {}
+    constexpr fixed_multiset_T(const fixed_multiset_T& other)
     requires (std::copy_constructible<value_type>) : base_type{ other.m_comp }
     {
         try
@@ -89,7 +88,7 @@ public:
             throw;
         }
     }
-    constexpr fixed_multiset_t(fixed_multiset_t&& other) noexcept (s_nothrowMove) : base_type{ other.m_comp }
+    constexpr fixed_multiset_T(fixed_multiset_T&& other) noexcept (s_nothrowMove) : base_type{ other.m_comp }
     {
         if constexpr (!s_nothrowMove)
         {
@@ -108,13 +107,13 @@ public:
             move_from_(other);
         }
     }
-    constexpr ~fixed_multiset_t()
+    constexpr ~fixed_multiset_T()
     {
         if constexpr (!std::is_trivially_destructible_v<value_type>)
             this->clear_();
     }
 public:
-    constexpr fixed_multiset_t& operator=(const fixed_multiset_t& other)
+    constexpr fixed_multiset_T& operator=(const fixed_multiset_T& other)
     requires (std::copy_constructible<value_type>)
     {
         if (this != &other)
@@ -133,7 +132,7 @@ public:
         }
         return *this;
     }
-    constexpr fixed_multiset_t& operator=(fixed_multiset_t&& other) noexcept (s_nothrowMove)
+    constexpr fixed_multiset_T& operator=(fixed_multiset_T&& other) noexcept (s_nothrowMove)
     {
         if (this != &other)
         {
@@ -201,7 +200,7 @@ public:
     constexpr iterator erase(const_iterator position)
     {
         node_type* node = this->node_of_(position);
-        assert(node != nullptr && "fixed_multiset_t::erase: invalid position");
+        assert(node != nullptr && "fixed_multiset::erase: invalid position");
         node_type* next = fixed_tree_detail::successor_node_(node);
         this->erase_(node);
         return this->make_iterator_(next);
@@ -251,16 +250,16 @@ public:
         };
     }
 public:
-    constexpr void swap(fixed_multiset_t& other) noexcept (s_nothrowMove)
+    constexpr void swap(fixed_multiset_T& other) noexcept (s_nothrowMove)
     {
         if (this == &other)
             return;
-        fixed_multiset_t temp{ std::move(other) };
+        fixed_multiset_T temp{ std::move(other) };
         other = std::move(*this);
         *this = std::move(temp);
     }
 private:
-    constexpr void move_from_(fixed_multiset_t& other)
+    constexpr void move_from_(fixed_multiset_T& other)
     {
         for (iterator it = other.begin(); it != other.end(); ++it)
             insert(std::move(*it));
@@ -270,8 +269,8 @@ private:
 
 template <typename T, size_t Capacity, typename Compare>
 constexpr bool operator==(
-    const fixed_multiset_t<T, Capacity, Compare>& lhs,
-    const fixed_multiset_t<T, Capacity, Compare>& rhs
+    const fixed_multiset_T<T, Capacity, Compare>& lhs,
+    const fixed_multiset_T<T, Capacity, Compare>& rhs
 )
 {
     if (lhs.size() != rhs.size())
@@ -282,15 +281,15 @@ constexpr bool operator==(
 template <typename T, size_t Capacity, typename Compare>
 requires (requires (const T& a, const T& b) { a <=> b; })
 constexpr auto operator<=>(
-    const fixed_multiset_t<T, Capacity, Compare>& lhs,
-    const fixed_multiset_t<T, Capacity, Compare>& rhs
+    const fixed_multiset_T<T, Capacity, Compare>& lhs,
+    const fixed_multiset_T<T, Capacity, Compare>& rhs
 )
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
 }
 
 template <typename T, size_t Capacity, typename Compare>
-constexpr void swap(fixed_multiset_t<T, Capacity, Compare>& lhs, fixed_multiset_t<T, Capacity, Compare>& rhs)
+constexpr void swap(fixed_multiset_T<T, Capacity, Compare>& lhs, fixed_multiset_T<T, Capacity, Compare>& rhs)
 noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -300,5 +299,5 @@ noexcept (noexcept (lhs.swap(rhs)))
 namespace kawaii::utl
 {
 template <typename T, size_t Capacity, typename Compare = std::less<T> >
-using fixed_multiset = ::kawaii_internal::utl::fixed_multiset_t<T, Capacity, Compare>;
+using fixed_multiset = ::kawaii_internal::utl::fixed_multiset_T<T, Capacity, Compare>;
 }

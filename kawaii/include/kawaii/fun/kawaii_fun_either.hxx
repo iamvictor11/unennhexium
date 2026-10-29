@@ -7,9 +7,9 @@
 
 namespace kawaii_internal::fun
 {
-// MARK: either_t
+// MARK: either_T
 template <typename Left, typename Right>
-class either_t final
+class either_T final
 {
 private:
     std::variant<Left, Right> m_value;
@@ -18,5 +18,5 @@ private:
 namespace kawaii::fun
 {
 template <typename Left, typename Right>
-using either = ::kawaii_internal::fun::either_t<Left, Right>;
+using either = ::kawaii_internal::fun::either_T<Left, Right>;
 }

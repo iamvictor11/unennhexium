@@ -9,27 +9,27 @@
 
 namespace kawaii_internal::mth
 {
-// MARK: vec_t
+// MARK: vec_T
 template <arithmetic T, size_t N>
-struct vec_t final
+struct vec_T final
 {
     static_assert(N > 1 && N <= 4, "vec::N must in (1, 4]");
 private:
     std::array<T, N> m_data;
 public:
-    constexpr vec_t() { m_data.fill(T{0}); }
+    constexpr vec_T() { m_data.fill(T{0}); }
     template <typename... Args>
     requires (sizeof...(Args) <= N) && (arithmetic<Args> && ...)
-    constexpr vec_t(Args... args) : m_data{static_cast<T>(args)...}
+    constexpr vec_T(Args... args) : m_data{static_cast<T>(args)...}
     {
         if constexpr (sizeof...(Args) < N)
             for (size_t i = sizeof...(Args); i < N; ++i)
                 m_data[i] = T{0};
     }
-    explicit constexpr vec_t(const std::array<T, N>& arr) : m_data(arr) {}
+    explicit constexpr vec_T(const std::array<T, N>& arr) : m_data(arr) {}
     template <size_t M>
     requires (M > 1 && M <= 4)
-    explicit constexpr vec_t(const vec_t<T, M>& other)
+    explicit constexpr vec_T(const vec_T<T, M>& other)
     {
         const size_t copy_count = (M < N) ? M : N;
         for (size_t i = 0; i < copy_count; ++i)
@@ -74,9 +74,9 @@ public:
     template <size_t... Idxs>
     struct swizzle_ref_t final
     {
-        vec_t& v;
+        vec_T& v;
         template <arithmetic U, size_t M>
-        constexpr auto operator=(const vec_t<U, M>& other) -> swizzle_ref_t&
+        constexpr auto operator=(const vec_T<U, M>& other) -> swizzle_ref_t&
         {
             static_assert(sizeof...(Idxs) == M, "swizzle size mismatch");
             size_t idx = 0;
@@ -87,7 +87,7 @@ public:
         constexpr auto operator=(const swizzle_ref_t<OtherIdxs...>& other) -> swizzle_ref_t&
         {
             static_assert(sizeof...(Idxs) == sizeof...(OtherIdxs), "swizzle size mismatch");
-            vec_t<T, sizeof...(Idxs)> temp = other.get();
+            vec_T<T, sizeof...(Idxs)> temp = other.get();
             *this = temp;
             return *this;
         }
@@ -96,10 +96,10 @@ public:
             ([&] { v[Idxs] = scalar; }(), ...);
             return *this;
         }
-        constexpr operator vec_t<T, sizeof...(Idxs)>() const { return get(); }
-        constexpr auto get() const -> vec_t<T, sizeof...(Idxs)>
+        constexpr operator vec_T<T, sizeof...(Idxs)>() const { return get(); }
+        constexpr auto get() const -> vec_T<T, sizeof...(Idxs)>
         {
-            vec_t<T, sizeof...(Idxs)> res;
+            vec_T<T, sizeof...(Idxs)> res;
             size_t idx = 0;
             ([&] { res[idx++] = v[Idxs]; }(), ...);
             return res;
@@ -109,11 +109,11 @@ public:
     template <size_t... Idxs>
     struct const_swizzle_ref_t final
     {
-        const vec_t& v;
-        constexpr operator vec_t<T, sizeof...(Idxs)>() const { return get(); }
-        constexpr auto get() const -> vec_t<T, sizeof...(Idxs)>
+        const vec_T& v;
+        constexpr operator vec_T<T, sizeof...(Idxs)>() const { return get(); }
+        constexpr auto get() const -> vec_T<T, sizeof...(Idxs)>
         {
-            vec_t<T, sizeof...(Idxs)> res;
+            vec_T<T, sizeof...(Idxs)> res;
             size_t idx = 0;
             ([&] { res[idx++] = v[Idxs]; }(), ...);
             return res;
@@ -153,180 +153,180 @@ public:
     constexpr auto crbegin() const { return m_data.crbegin(); }
     constexpr auto crend() const { return m_data.crend(); }
 public:
-    constexpr friend bool operator==(const vec_t& a, const vec_t& b)
+    constexpr friend bool operator==(const vec_T& a, const vec_T& b)
     {
         for (size_t i = 0; i < N; ++i)
             if (a.m_data[i] != b.m_data[i])
                 return false;
         return true;
     }
-    constexpr friend bool operator!=(const vec_t& a, const vec_t& b) { return !(a == b); }
+    constexpr friend bool operator!=(const vec_T& a, const vec_T& b) { return !(a == b); }
 public:
-    constexpr friend vec_t operator+(const vec_t& a, const vec_t& b)
+    constexpr friend vec_T operator+(const vec_T& a, const vec_T& b)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] + b.m_data[i];
         return r;
     }
-    constexpr friend vec_t operator-(const vec_t& a, const vec_t& b)
+    constexpr friend vec_T operator-(const vec_T& a, const vec_T& b)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] - b.m_data[i];
         return r;
     }
-    constexpr friend vec_t operator*(const vec_t& a, const vec_t& b)
+    constexpr friend vec_T operator*(const vec_T& a, const vec_T& b)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] * b.m_data[i];
         return r;
     }
-    constexpr friend vec_t operator/(const vec_t& a, const vec_t& b)
+    constexpr friend vec_T operator/(const vec_T& a, const vec_T& b)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] / b.m_data[i];
         return r;
     }
-    constexpr friend vec_t operator%(const vec_t& a, const vec_t& b)
+    constexpr friend vec_T operator%(const vec_T& a, const vec_T& b)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = rem(a.m_data[i], b.m_data[i]);
         return r;
     }
-    constexpr friend vec_t operator+(const vec_t& a, T s)
+    constexpr friend vec_T operator+(const vec_T& a, T s)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] + s;
         return r;
     }
-    constexpr friend vec_t operator+(T s, const vec_t& a) { return a + s; }
-    constexpr friend vec_t operator-(const vec_t& a, T s)
+    constexpr friend vec_T operator+(T s, const vec_T& a) { return a + s; }
+    constexpr friend vec_T operator-(const vec_T& a, T s)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] - s;
         return r;
     }
-    constexpr friend vec_t operator-(T s, const vec_t& a)
+    constexpr friend vec_T operator-(T s, const vec_T& a)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = s - a.m_data[i];
         return r;
     }
-    constexpr friend vec_t operator*(const vec_t& a, T s)
+    constexpr friend vec_T operator*(const vec_T& a, T s)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] * s;
         return r;
     }
-    constexpr friend vec_t operator*(T s, const vec_t& a) { return a * s; }
-    constexpr friend vec_t operator/(const vec_t& a, T s)
+    constexpr friend vec_T operator*(T s, const vec_T& a) { return a * s; }
+    constexpr friend vec_T operator/(const vec_T& a, T s)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = a.m_data[i] / s;
         return r;
     }
-    constexpr friend vec_t operator/(T s, const vec_t& a)
+    constexpr friend vec_T operator/(T s, const vec_T& a)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = s / a.m_data[i];
         return r;
     }
-    constexpr friend vec_t operator%(const vec_t& a, T s)
+    constexpr friend vec_T operator%(const vec_T& a, T s)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = rem(a.m_data[i], s);
         return r;
     }
-    constexpr friend vec_t operator%(T s, const vec_t& a)
+    constexpr friend vec_T operator%(T s, const vec_T& a)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = rem(s, a.m_data[i]);
         return r;
     }
-    constexpr friend vec_t operator-(const vec_t& a)
+    constexpr friend vec_T operator-(const vec_T& a)
     {
-        vec_t r;
+        vec_T r;
         for (size_t i = 0; i < N; ++i)
             r.m_data[i] = -a.m_data[i];
         return r;
     }
-    constexpr friend vec_t operator+(const vec_t& a) { return a; }
-    constexpr vec_t& operator+=(const vec_t& other)
+    constexpr friend vec_T operator+(const vec_T& a) { return a; }
+    constexpr vec_T& operator+=(const vec_T& other)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] += other.m_data[i];
         return *this;
     }
-    constexpr vec_t& operator-=(const vec_t& other)
+    constexpr vec_T& operator-=(const vec_T& other)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] -= other.m_data[i];
         return *this;
     }
-    constexpr vec_t& operator*=(const vec_t& other)
+    constexpr vec_T& operator*=(const vec_T& other)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] *= other.m_data[i];
         return *this;
     }
-    constexpr vec_t& operator/=(const vec_t& other)
+    constexpr vec_T& operator/=(const vec_T& other)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] /= other.m_data[i];
         return *this;
     }
-    constexpr vec_t& operator%=(const vec_t& other)
+    constexpr vec_T& operator%=(const vec_T& other)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] = rem(m_data[i], other.m_data[i]);
         return *this;
     }
-    constexpr vec_t& operator+=(T s)
+    constexpr vec_T& operator+=(T s)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] += s;
         return *this;
     }
-    constexpr vec_t& operator-=(T s)
+    constexpr vec_T& operator-=(T s)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] -= s;
         return *this;
     }
-    constexpr vec_t& operator*=(T s)
+    constexpr vec_T& operator*=(T s)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] *= s;
         return *this;
     }
-    constexpr vec_t& operator/=(T s)
+    constexpr vec_T& operator/=(T s)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] /= s;
         return *this;
     }
-    constexpr vec_t& operator%=(T s)
+    constexpr vec_T& operator%=(T s)
     {
         for (size_t i = 0; i < N; ++i)
             m_data[i] = rem(m_data[i], s);
         return *this;
     }
 };
-template <arithmetic T> using vec2_t = vec_t<T, 2>;
-template <arithmetic T> using vec3_t = vec_t<T, 3>;
-template <arithmetic T> using vec4_t = vec_t<T, 4>;
+template <arithmetic T> using vec2_t = vec_T<T, 2>;
+template <arithmetic T> using vec3_T = vec_T<T, 3>;
+template <arithmetic T> using vec4_T = vec_T<T, 4>;
 
 // MARK: vec_traits
 template <typename T>
@@ -337,7 +337,7 @@ struct vec_traits final
     static constexpr bool is_vec = false;
 };
 template <arithmetic T, size_t N>
-struct vec_traits<vec_t<T, N> > final
+struct vec_traits<vec_T<T, N> > final
 {
     using value_type = T;
     static constexpr size_t size = N;
@@ -355,7 +355,7 @@ template <typename V, typename F>
 constexpr auto map1(const V& v, F f) noexcept
 {
     using E = std::remove_cvref_t<decltype(f(v[0]))>;
-    vec_t<E, vec_traits<V>::size> r;
+    vec_T<E, vec_traits<V>::size> r;
     for (size_t i = 0; i < vec_traits<V>::size; ++i)
         r[i] = f(v[i]);
     return r;
@@ -365,7 +365,7 @@ constexpr auto map2(const A& a, const B& b, F f) noexcept
 {
     static_assert(vec_traits<A>::size == vec_traits<B>::size, "vec: size mismatch");
     using E = std::remove_cvref_t<decltype(f(a[0], b[0]))>;
-    vec_t<E, vec_traits<A>::size> r;
+    vec_T<E, vec_traits<A>::size> r;
     for (size_t i = 0; i < vec_traits<A>::size; ++i)
         r[i] = f(a[i], b[i]);
     return r;
@@ -374,7 +374,7 @@ template <typename A, arithmetic S, typename F>
 constexpr auto map2s(const A& a, S s, F f) noexcept
 {
     using E = std::remove_cvref_t<decltype(f(a[0], s))>;
-    vec_t<E, vec_traits<A>::size> r;
+    vec_T<E, vec_traits<A>::size> r;
     for (size_t i = 0; i < vec_traits<A>::size; ++i)
         r[i] = f(a[i], s);
     return r;
@@ -385,7 +385,7 @@ constexpr auto map3(const A& a, const B& b, const C& c, F f) noexcept
     static_assert(vec_traits<A>::size == vec_traits<B>::size, "vec: size mismatch");
     static_assert(vec_traits<A>::size == vec_traits<C>::size, "vec: size mismatch");
     using E = std::remove_cvref_t<decltype(f(a[0], b[0], c[0]))>;
-    vec_t<E, vec_traits<A>::size> r;
+    vec_T<E, vec_traits<A>::size> r;
     for (size_t i = 0; i < vec_traits<A>::size; ++i)
         r[i] = f(a[i], b[i], c[i]);
     return r;
@@ -395,7 +395,7 @@ constexpr auto map3s(const A& a, const B& b, S s, F f) noexcept
 {
     static_assert(vec_traits<A>::size == vec_traits<B>::size, "vec: size mismatch");
     using E = std::remove_cvref_t<decltype(f(a[0], b[0], s))>;
-    vec_t<E, vec_traits<A>::size> r;
+    vec_T<E, vec_traits<A>::size> r;
     for (size_t i = 0; i < vec_traits<A>::size; ++i)
         r[i] = f(a[i], b[i], s);
     return r;
@@ -404,348 +404,348 @@ constexpr auto map3s(const A& a, const B& b, S s, F f) noexcept
 
 // MARK: abs / sign / fract / trunc
 template <arithmetic T, size_t N>
-constexpr auto abs(const vec_t<T, N>& v) noexcept
+constexpr auto abs(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::abs(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto sign(const vec_t<T, N>& v) noexcept
+constexpr auto sign(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::sign(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto fract(const vec_t<T, N>& v) noexcept
+constexpr auto fract(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::fract(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto frac(const vec_t<T, N>& v) noexcept
+constexpr auto frac(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::frac(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto trunc(const vec_t<T, N>& v) noexcept
+constexpr auto trunc(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::trunc(x); });
 }
 
 // MARK: floor / ceil / round
 template <arithmetic T, size_t N>
-constexpr auto floor(const vec_t<T, N>& v) noexcept
+constexpr auto floor(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::floor(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto ceil(const vec_t<T, N>& v) noexcept
+constexpr auto ceil(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::ceil(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto round(const vec_t<T, N>& v) noexcept
+constexpr auto round(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::round(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto roundeven(const vec_t<T, N>& v) noexcept
+constexpr auto roundeven(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::roundeven(x); });
 }
 
 // MARK: sqrt / rsqrt
 template <arithmetic T, size_t N>
-constexpr auto sqrt(const vec_t<T, N>& v) noexcept
+constexpr auto sqrt(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::sqrt(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto rsqrt(const vec_t<T, N>& v) noexcept
+constexpr auto rsqrt(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::rsqrt(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto inversesqrt(const vec_t<T, N>& v) noexcept
+constexpr auto inversesqrt(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::inversesqrt(x); });
 }
 
 // MARK: exp / exp2
 template <arithmetic T, size_t N>
-constexpr auto exp(const vec_t<T, N>& v) noexcept
+constexpr auto exp(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::exp(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto exp2(const vec_t<T, N>& v) noexcept
+constexpr auto exp2(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::exp2(x); });
 }
 
 // MARK: log
 template <arithmetic T, size_t N>
-constexpr auto ln(const vec_t<T, N>& v) noexcept
+constexpr auto ln(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::ln(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto lg(const vec_t<T, N>& v) noexcept
+constexpr auto lg(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::lg(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto log2(const vec_t<T, N>& v) noexcept
+constexpr auto log2(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::log2(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto log10(const vec_t<T, N>& v) noexcept
+constexpr auto log10(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::log10(x); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto log(const vec_t<T, N>& base, const vec_t<U, N>& x) noexcept
+constexpr auto log(const vec_T<T, N>& base, const vec_T<U, N>& x) noexcept
 {
     return vec_detail::map2(base, x, [](auto b, auto v) { return ::kawaii_internal::mth::log(b, v); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto log(const vec_t<T, N>& base, U x) noexcept
+constexpr auto log(const vec_T<T, N>& base, U x) noexcept
 {
     return vec_detail::map2s(base, x, [](auto b, auto v) { return ::kawaii_internal::mth::log(b, v); });
 }
 
 // MARK: trigonometric
 template <arithmetic T, size_t N>
-constexpr auto sin(const vec_t<T, N>& v) noexcept
+constexpr auto sin(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::sin(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto cos(const vec_t<T, N>& v) noexcept
+constexpr auto cos(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::cos(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto tan(const vec_t<T, N>& v) noexcept
+constexpr auto tan(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::tan(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto asin(const vec_t<T, N>& v) noexcept
+constexpr auto asin(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::asin(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto acos(const vec_t<T, N>& v) noexcept
+constexpr auto acos(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::acos(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto atan(const vec_t<T, N>& v) noexcept
+constexpr auto atan(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::atan(x); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto atan2(const vec_t<T, N>& y, const vec_t<U, N>& x) noexcept
+constexpr auto atan2(const vec_T<T, N>& y, const vec_T<U, N>& x) noexcept
 {
     return vec_detail::map2(y, x, [](auto a, auto b) { return ::kawaii_internal::mth::atan2(a, b); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto atan2(const vec_t<T, N>& y, U x) noexcept
+constexpr auto atan2(const vec_T<T, N>& y, U x) noexcept
 {
     return vec_detail::map2s(y, x, [](auto a, auto b) { return ::kawaii_internal::mth::atan2(a, b); });
 }
 
 // MARK: angle
 template <arithmetic T, size_t N>
-constexpr auto deg(const vec_t<T, N>& v) noexcept
+constexpr auto deg(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::deg(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto grad(const vec_t<T, N>& v) noexcept
+constexpr auto grad(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::grad(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto turn(const vec_t<T, N>& v) noexcept
+constexpr auto turn(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::turn(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto todeg(const vec_t<T, N>& v) noexcept
+constexpr auto todeg(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::todeg(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto tograd(const vec_t<T, N>& v) noexcept
+constexpr auto tograd(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::tograd(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto toturn(const vec_t<T, N>& v) noexcept
+constexpr auto toturn(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::toturn(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto normalize_angle(const vec_t<T, N>& v) noexcept
+constexpr auto normalize_angle(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::normalize_angle(x); });
 }
 template <arithmetic T, size_t N>
-constexpr auto normalize_angle_signed(const vec_t<T, N>& v) noexcept
+constexpr auto normalize_angle_signed(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::normalize_angle_signed(x); });
 }
 
 // MARK: min / max
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto min(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto min(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     return vec_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::min(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto min(const vec_t<T, N>& a, U b) noexcept
+constexpr auto min(const vec_T<T, N>& a, U b) noexcept
 {
     return vec_detail::map2s(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::min(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto min(U a, const vec_t<T, N>& b) noexcept
+constexpr auto min(U a, const vec_T<T, N>& b) noexcept
 {
     return vec_detail::map2s(b, a, [](auto x, auto y) { return ::kawaii_internal::mth::min(y, x); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto max(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto max(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     return vec_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::max(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto max(const vec_t<T, N>& a, U b) noexcept
+constexpr auto max(const vec_T<T, N>& a, U b) noexcept
 {
     return vec_detail::map2s(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::max(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto max(U a, const vec_t<T, N>& b) noexcept
+constexpr auto max(U a, const vec_T<T, N>& b) noexcept
 {
     return vec_detail::map2s(b, a, [](auto x, auto y) { return ::kawaii_internal::mth::max(y, x); });
 }
 
 // MARK: rem / mod
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto rem(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto rem(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     return vec_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::rem(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto rem(const vec_t<T, N>& a, U b) noexcept
+constexpr auto rem(const vec_T<T, N>& a, U b) noexcept
 {
     return vec_detail::map2s(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::rem(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto fmod(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept { return rem(a, b); }
+constexpr auto fmod(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept { return rem(a, b); }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto fmod(const vec_t<T, N>& a, U b) noexcept { return rem(a, b); }
+constexpr auto fmod(const vec_T<T, N>& a, U b) noexcept { return rem(a, b); }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto remainder(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto remainder(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     return vec_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::remainder(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto remainder(const vec_t<T, N>& a, U b) noexcept
+constexpr auto remainder(const vec_T<T, N>& a, U b) noexcept
 {
     return vec_detail::map2s(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::remainder(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto mod(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto mod(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     return vec_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::mod(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto mod(const vec_t<T, N>& a, U b) noexcept
+constexpr auto mod(const vec_T<T, N>& a, U b) noexcept
 {
     return vec_detail::map2s(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::mod(x, y); });
 }
 
 // MARK: pow
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto pow(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto pow(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     return vec_detail::map2(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::pow(x, y); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto pow(const vec_t<T, N>& a, U b) noexcept
+constexpr auto pow(const vec_T<T, N>& a, U b) noexcept
 {
     return vec_detail::map2s(a, b, [](auto x, auto y) { return ::kawaii_internal::mth::pow(x, y); });
 }
 
 // MARK: range / interp
 template <arithmetic T, size_t N, arithmetic L, arithmetic H>
-constexpr auto clamp(const vec_t<T, N>& x, L lo, H hi) noexcept
+constexpr auto clamp(const vec_T<T, N>& x, L lo, H hi) noexcept
 {
     assert(lo <= hi && "clamp: lo must be <= hi");
     return min(max(x, lo), hi);
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic V>
-constexpr auto clamp(const vec_t<T, N>& x, const vec_t<U, N>& lo, const vec_t<V, N>& hi) noexcept
+constexpr auto clamp(const vec_T<T, N>& x, const vec_T<U, N>& lo, const vec_T<V, N>& hi) noexcept
 {
     return min(max(x, lo), hi);
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic V>
-constexpr auto lerp(const vec_t<T, N>& a, const vec_t<U, N>& b, const vec_t<V, N>& t) noexcept
+constexpr auto lerp(const vec_T<T, N>& a, const vec_T<U, N>& b, const vec_T<V, N>& t) noexcept
 {
     return vec_detail::map3(a, b, t, [](auto x, auto y, auto z) { return ::kawaii_internal::mth::lerp(x, y, z); });
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic V>
-constexpr auto lerp(const vec_t<T, N>& a, const vec_t<U, N>& b, V t) noexcept
+constexpr auto lerp(const vec_T<T, N>& a, const vec_T<U, N>& b, V t) noexcept
 {
     return vec_detail::map3s(a, b, t, [](auto x, auto y, auto z) { return ::kawaii_internal::mth::lerp(x, y, z); });
 }
 template <arithmetic T, size_t N>
-constexpr auto saturate(const vec_t<T, N>& v) noexcept
+constexpr auto saturate(const vec_T<T, N>& v) noexcept
 {
     return vec_detail::map1(v, [](auto x) { return ::kawaii_internal::mth::saturate(x); });
 }
 
 // MARK: step / smoothstep
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto step(const vec_t<T, N>& edge, const vec_t<U, N>& x) noexcept
+constexpr auto step(const vec_T<T, N>& edge, const vec_T<U, N>& x) noexcept
 {
     return vec_detail::map2(edge, x, [](auto e, auto v) { return ::kawaii_internal::mth::step(e, v); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto step(const vec_t<T, N>& edge, U x) noexcept
+constexpr auto step(const vec_T<T, N>& edge, U x) noexcept
 {
     return vec_detail::map2s(edge, x, [](auto e, auto v) { return ::kawaii_internal::mth::step(e, v); });
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto step(U edge, const vec_t<T, N>& x) noexcept
+constexpr auto step(U edge, const vec_T<T, N>& x) noexcept
 {
     return vec_detail::map2s(x, edge, [](auto v, auto e) { return ::kawaii_internal::mth::step(e, v); });
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic V>
-constexpr auto smoothstep(const vec_t<T, N>& e0, const vec_t<U, N>& e1, const vec_t<V, N>& x) noexcept
+constexpr auto smoothstep(const vec_T<T, N>& e0, const vec_T<U, N>& e1, const vec_T<V, N>& x) noexcept
 {
     return vec_detail::map3(e0, e1, x, [](auto a, auto b, auto c) { return ::kawaii_internal::mth::smoothstep(a, b, c); });
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic V>
-constexpr auto smoothstep(const vec_t<T, N>& e0, const vec_t<U, N>& e1, V x) noexcept
+constexpr auto smoothstep(const vec_T<T, N>& e0, const vec_T<U, N>& e1, V x) noexcept
 {
     return vec_detail::map3s(e0, e1, x, [](auto a, auto b, auto c) { return ::kawaii_internal::mth::smoothstep(a, b, c); });
 }
 
 // MARK: fma
 template <arithmetic T, size_t N, arithmetic U, arithmetic V>
-constexpr auto fma(const vec_t<T, N>& a, const vec_t<U, N>& b, const vec_t<V, N>& c) noexcept
+constexpr auto fma(const vec_T<T, N>& a, const vec_T<U, N>& b, const vec_T<V, N>& c) noexcept
 {
     return vec_detail::map3(a, b, c, [](auto x, auto y, auto z) { return ::kawaii_internal::mth::fma(x, y, z); });
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic V>
-constexpr auto fma(const vec_t<T, N>& a, const vec_t<U, N>& b, V c) noexcept
+constexpr auto fma(const vec_T<T, N>& a, const vec_T<U, N>& b, V c) noexcept
 {
     return vec_detail::map3s(a, b, c, [](auto x, auto y, auto z) { return ::kawaii_internal::mth::fma(x, y, z); });
 }
 
 // MARK: approx_equal / is
 template <arithmetic T, size_t N, arithmetic U>
-constexpr bool approx_equal(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr bool approx_equal(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     for (size_t i = 0; i < N; ++i)
         if (!::kawaii_internal::mth::approx_equal(a[i], b[i]))
@@ -753,7 +753,7 @@ constexpr bool approx_equal(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
     return true;
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic E>
-constexpr bool approx_equal(const vec_t<T, N>& a, const vec_t<U, N>& b, E eps) noexcept
+constexpr bool approx_equal(const vec_T<T, N>& a, const vec_T<U, N>& b, E eps) noexcept
 {
     for (size_t i = 0; i < N; ++i)
         if (!::kawaii_internal::mth::approx_equal(a[i], b[i], eps))
@@ -761,7 +761,7 @@ constexpr bool approx_equal(const vec_t<T, N>& a, const vec_t<U, N>& b, E eps) n
     return true;
 }
 template <arithmetic T, size_t N>
-constexpr bool any_nan(const vec_t<T, N>& v) noexcept
+constexpr bool any_nan(const vec_T<T, N>& v) noexcept
 {
     for (size_t i = 0; i < N; ++i)
         if (::kawaii_internal::mth::isnan(v[i]))
@@ -769,7 +769,7 @@ constexpr bool any_nan(const vec_t<T, N>& v) noexcept
     return false;
 }
 template <arithmetic T, size_t N>
-constexpr bool all_nan(const vec_t<T, N>& v) noexcept
+constexpr bool all_nan(const vec_T<T, N>& v) noexcept
 {
     for (size_t i = 0; i < N; ++i)
         if (!::kawaii_internal::mth::isnan(v[i]))
@@ -777,7 +777,7 @@ constexpr bool all_nan(const vec_t<T, N>& v) noexcept
     return true;
 }
 template <arithmetic T, size_t N>
-constexpr bool any_inf(const vec_t<T, N>& v) noexcept
+constexpr bool any_inf(const vec_T<T, N>& v) noexcept
 {
     for (size_t i = 0; i < N; ++i)
         if (::kawaii_internal::mth::isinf(v[i]))
@@ -785,7 +785,7 @@ constexpr bool any_inf(const vec_t<T, N>& v) noexcept
     return false;
 }
 template <arithmetic T, size_t N>
-constexpr bool all_finite(const vec_t<T, N>& v) noexcept
+constexpr bool all_finite(const vec_T<T, N>& v) noexcept
 {
     for (size_t i = 0; i < N; ++i)
         if (!::kawaii_internal::mth::isfinite(v[i]))
@@ -795,7 +795,7 @@ constexpr bool all_finite(const vec_t<T, N>& v) noexcept
 
 // MARK: dot
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto dot(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto dot(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     using R = math_detail::unify_t<T, U>;
     using F = math_detail::promote_t<R>;
@@ -806,7 +806,7 @@ constexpr auto dot(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
 }
 // MARK: norm / length / magnitude
 template <arithmetic T, size_t N>
-constexpr auto norm_sq(const vec_t<T, N>& v) noexcept
+constexpr auto norm_sq(const vec_T<T, N>& v) noexcept
 {
     using F = math_detail::promote_t<T>;
     F acc = F{ 0 };
@@ -815,21 +815,21 @@ constexpr auto norm_sq(const vec_t<T, N>& v) noexcept
     return math_detail::make_num<T>(acc);
 }
 template <arithmetic T, size_t N>
-constexpr auto norm(const vec_t<T, N>& v) noexcept
+constexpr auto norm(const vec_T<T, N>& v) noexcept
 {
     return ::kawaii_internal::mth::sqrt(norm_sq(v));
 }
 template <arithmetic T, size_t N>
-constexpr auto length_sq(const vec_t<T, N>& v) noexcept    { return norm_sq(v); }
+constexpr auto length_sq(const vec_T<T, N>& v) noexcept    { return norm_sq(v); }
 template <arithmetic T, size_t N>
-constexpr auto length(const vec_t<T, N>& v) noexcept       { return norm(v); }
+constexpr auto length(const vec_T<T, N>& v) noexcept       { return norm(v); }
 template <arithmetic T, size_t N>
-constexpr auto magnitude_sq(const vec_t<T, N>& v) noexcept { return norm_sq(v); }
+constexpr auto magnitude_sq(const vec_T<T, N>& v) noexcept { return norm_sq(v); }
 template <arithmetic T, size_t N>
-constexpr auto magnitude(const vec_t<T, N>& v) noexcept    { return norm(v); }
+constexpr auto magnitude(const vec_T<T, N>& v) noexcept    { return norm(v); }
 // MARK: distance
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto distance_sq(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto distance_sq(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     using R = math_detail::unify_t<T, U>;
     using F = math_detail::promote_t<R>;
@@ -842,40 +842,40 @@ constexpr auto distance_sq(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
     return math_detail::make_num<R>(acc);
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto distance(const vec_t<T, N>& a, const vec_t<U, N>& b) noexcept
+constexpr auto distance(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     return ::kawaii_internal::mth::sqrt(distance_sq(a, b));
 }
 
 // MARK: normalize / direction
 template <arithmetic T, size_t N>
-constexpr auto normalize(const vec_t<T, N>& v) noexcept
+constexpr auto normalize(const vec_T<T, N>& v) noexcept
 {
     using F = math_detail::promote_t<T>;
     const F len = static_cast<F>(::kawaii_internal::mth::norm(v));
-    vec_t<T, N> r;
+    vec_T<T, N> r;
     for (size_t i = 0; i < N; ++i)
         r[i] = math_detail::make_num<T>(static_cast<F>(v[i]) / len);
     return r;
 }
 template <arithmetic T, size_t N>
-constexpr auto direction(const vec_t<T, N>& v) noexcept
+constexpr auto direction(const vec_T<T, N>& v) noexcept
 {
     return normalize(v);
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto direction(const vec_t<T, N>& from, const vec_t<U, N>& to) noexcept
+constexpr auto direction(const vec_T<T, N>& from, const vec_T<U, N>& to) noexcept
 {
     using R = math_detail::unify_t<T, U>;
     using F = math_detail::promote_t<R>;
-    vec_t<R, N> diff;
+    vec_T<R, N> diff;
     for (size_t i = 0; i < N; ++i)
         diff[i] = math_detail::make_num<R>(static_cast<F>(to[i]) - static_cast<F>(from[i]));
     return normalize(diff);
 }
 // MARK: cross / reflect
 template <arithmetic T, arithmetic U>
-constexpr auto cross(const vec_t<T, 3>& a, const vec_t<U, 3>& b) noexcept
+constexpr auto cross(const vec_T<T, 3>& a, const vec_T<U, 3>& b) noexcept
 {
     using R = math_detail::unify_t<T, U>;
     using F = math_detail::promote_t<R>;
@@ -885,19 +885,19 @@ constexpr auto cross(const vec_t<T, 3>& a, const vec_t<U, 3>& b) noexcept
     const F b0 = static_cast<F>(b[0]);
     const F b1 = static_cast<F>(b[1]);
     const F b2 = static_cast<F>(b[2]);
-    vec_t<R, 3> r;
+    vec_T<R, 3> r;
     r[0] = math_detail::make_num<R>(a1 * b2 - a2 * b1);
     r[1] = math_detail::make_num<R>(a2 * b0 - a0 * b2);
     r[2] = math_detail::make_num<R>(a0 * b1 - a1 * b0);
     return r;
 }
 template <arithmetic T, size_t N, arithmetic U>
-constexpr auto reflect(const vec_t<T, N>& i, const vec_t<U, N>& n) noexcept
+constexpr auto reflect(const vec_T<T, N>& i, const vec_T<U, N>& n) noexcept
 {
     using R = math_detail::unify_t<T, U>;
     using F = math_detail::promote_t<R>;
     const F d = static_cast<F>(dot(n, i)) * F{ 2 };
-    vec_t<R, N> r;
+    vec_T<R, N> r;
     for (size_t k = 0; k < N; ++k)
         r[k] = math_detail::make_num<R>(static_cast<F>(i[k]) - d * static_cast<F>(n[k]));
     return r;
@@ -905,7 +905,7 @@ constexpr auto reflect(const vec_t<T, N>& i, const vec_t<U, N>& n) noexcept
 
 // MARK: wedge
 template <arithmetic T, arithmetic U>
-constexpr auto wedge(const vec_t<T, 2>& a, const vec_t<U, 2>& b) noexcept
+constexpr auto wedge(const vec_T<T, 2>& a, const vec_T<U, 2>& b) noexcept
 {
     using R = math_detail::unify_t<T, U>;
     using F = math_detail::promote_t<R>;
@@ -914,7 +914,7 @@ constexpr auto wedge(const vec_t<T, 2>& a, const vec_t<U, 2>& b) noexcept
 
 // MARK: reduce
 template <arithmetic T, size_t N>
-constexpr T sum(const vec_t<T, N>& v) noexcept
+constexpr T sum(const vec_T<T, N>& v) noexcept
 {
     using F = math_detail::promote_t<T>;
     F acc = F{ 0 };
@@ -923,7 +923,7 @@ constexpr T sum(const vec_t<T, N>& v) noexcept
     return math_detail::make_num<T>(acc);
 }
 template <arithmetic T, size_t N>
-constexpr T product(const vec_t<T, N>& v) noexcept
+constexpr T product(const vec_T<T, N>& v) noexcept
 {
     using F = math_detail::promote_t<T>;
     F acc = F{ 1 };
@@ -932,7 +932,7 @@ constexpr T product(const vec_t<T, N>& v) noexcept
     return math_detail::make_num<T>(acc);
 }
 template <arithmetic T, size_t N>
-constexpr auto min_component(const vec_t<T, N>& v) noexcept
+constexpr auto min_component(const vec_T<T, N>& v) noexcept
 {
     T r = v[0];
     for (size_t i = 1; i < N; ++i)
@@ -940,7 +940,7 @@ constexpr auto min_component(const vec_t<T, N>& v) noexcept
     return r;
 }
 template <arithmetic T, size_t N>
-constexpr auto max_component(const vec_t<T, N>& v) noexcept
+constexpr auto max_component(const vec_T<T, N>& v) noexcept
 {
     T r = v[0];
     for (size_t i = 1; i < N; ++i)
@@ -951,7 +951,7 @@ constexpr auto max_component(const vec_t<T, N>& v) noexcept
 namespace kawaii::mth
 {
 template <arithmetic T, size_t N>
-using vec = ::kawaii_internal::mth::vec_t<T, N>;
+using vec = ::kawaii_internal::mth::vec_T<T, N>;
 template <arithmetic T> using vec2 = vec<T, 2>;
 template <arithmetic T> using vec3 = vec<T, 3>;
 template <arithmetic T> using vec4 = vec<T, 4>;

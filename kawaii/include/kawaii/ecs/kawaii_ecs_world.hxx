@@ -11,21 +11,21 @@ namespace kawaii_internal::ecs
 template <typename T>
 concept blittable = std::is_trivially_copyable_v<T> && std::is_standard_layout_v<T>;
 
-// MARK: entity_t
-struct entity_t final
+// MARK: entity_T
+struct entity_T final
 {
     uint32_t id;
     uint32_t generation;
 };
-inline constexpr entity_t invalid { UINT32_MAX, UINT32_MAX };
+inline constexpr entity_T invalid { UINT32_MAX, UINT32_MAX };
 
-// MARK: world_t
-class world_t final
+// MARK: world_T
+class world_T final
 {
 private:
 public:
     template <blittable T>
-    entity_t component()
+    entity_T component()
     {
         return invalid;
     };
@@ -33,7 +33,7 @@ public:
 }
 namespace kawaii::ecs
 {
-using entity = ::kawaii_internal::ecs::entity_t;
+using entity = ::kawaii_internal::ecs::entity_T;
 using ::kawaii_internal::ecs::invalid;
-using world = ::kawaii_internal::ecs::world_t;
+using world = ::kawaii_internal::ecs::world_T;
 }

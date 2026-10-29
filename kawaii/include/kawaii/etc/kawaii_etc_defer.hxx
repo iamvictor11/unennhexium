@@ -25,9 +25,9 @@ template <typename T>
 struct is_storable_action final : std::integral_constant<bool, std::is_convertible_v<T&&, typename std::decay_t<T>&&> && std::is_move_constructible_v<typename std::decay_t<T> > > {};
 template <typename T>
 inline constexpr bool is_storable_action_v = is_storable_action<T>::value;
-// MARK: defer_guard_t
+// MARK: defer_guard_T
 template <typename Function>
-class defer_guard_t final
+class defer_guard_T final
 {
     using action_type = std::decay_t<Function>;
     static_assert(is_noarg_noret_action_v<action_type&>, "guard::Function need no arg and no ret function!");
@@ -35,22 +35,22 @@ private:
     bool m_execute;
     action_type m_action;
 public:
-    defer_guard_t() = delete;
-    defer_guard_t(const defer_guard_t&) = delete;
-    defer_guard_t& operator=(const defer_guard_t&) = delete;
-    defer_guard_t(defer_guard_t&& other) noexcept(std::is_nothrow_move_constructible_v<action_type>) :
+    defer_guard_T() = delete;
+    defer_guard_T(const defer_guard_T&) = delete;
+    defer_guard_T& operator=(const defer_guard_T&) = delete;
+    defer_guard_T(defer_guard_T&& other) noexcept(std::is_nothrow_move_constructible_v<action_type>) :
         m_execute{ other.m_execute }, m_action{ std::move(other.m_action) }
     {
         other.dismiss();
     }
-    defer_guard_t& operator=(defer_guard_t&&) = delete;
-    ~defer_guard_t() noexcept(is_nothrow_action_v<action_type&> && std::is_nothrow_destructible_v<action_type>)
+    defer_guard_T& operator=(defer_guard_T&&) = delete;
+    ~defer_guard_T() noexcept(is_nothrow_action_v<action_type&> && std::is_nothrow_destructible_v<action_type>)
     {
         if (should())
             m_action();
     }
 public:
-    explicit defer_guard_t(action_type&& action) noexcept(std::is_nothrow_move_constructible_v<action_type>) :
+    explicit defer_guard_T(action_type&& action) noexcept(std::is_nothrow_move_constructible_v<action_type>) :
         m_execute{ true }, m_action{ std::move(action) } {}
 private:
     void* operator new(size_t) = delete;
@@ -62,10 +62,10 @@ public:
     bool should() const noexcept { return m_execute; }
 };
 template <typename Function, typename std::enable_if_t<is_noarg_noret_action_v<typename std::decay_t<Function>&>, int> = 0>
-[[nodiscard]] defer_guard_t<Function> defer(Function&& function)
+[[nodiscard]] defer_guard_T<Function> defer(Function&& function)
 {
     static_assert(is_storable_action_v<Function>, "exit::Function must be storable");
-    return defer_guard_t<Function>{ std::forward<Function>(function) };
+    return defer_guard_T<Function>{ std::forward<Function>(function) };
 }
 }
 namespace kawaii::etc

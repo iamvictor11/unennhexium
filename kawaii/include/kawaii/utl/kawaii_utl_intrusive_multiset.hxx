@@ -2,21 +2,20 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include "kawaii/internal/kawaii_utl_intrusive_tree_base.hxx"
 #include <algorithm>
 #include <compare>
 #include <functional>
 #include <memory>
 #include <utility>
 
-#include "kawaii/internal/kawaii_utl_intrusive_tree_base.hxx"
-
 namespace kawaii_internal::utl
 {
-// MARK: intrusive_multiset_t
-template <typename T, typename Compare = std::less<T>, typename Node = intrusive_set_node_t>
-class intrusive_multiset_t final : public intrusive_set_detail::set_base_t<T, Compare, Node>
+// MARK: intrusive_multiset_T
+template <typename T, typename Compare = std::less<T>, typename Node = intrusive_set_node_T>
+class intrusive_multiset_T final : public intrusive_set_detail::set_base_T<T, Compare, Node>
 {
-    using base_type = intrusive_set_detail::set_base_t<T, Compare, Node>;
+    using base_type = intrusive_set_detail::set_base_T<T, Compare, Node>;
 public:
     using key_type = typename base_type::key_type;
     using value_type = typename base_type::value_type;
@@ -34,13 +33,13 @@ public:
     using reverse_iterator = typename base_type::reverse_iterator;
     using const_reverse_iterator = typename base_type::const_reverse_iterator;
 public:
-    constexpr intrusive_multiset_t() noexcept = default;
-    explicit constexpr intrusive_multiset_t(const Compare& comp) : base_type{ comp } {}
-    intrusive_multiset_t(const intrusive_multiset_t&) = delete;
-    intrusive_multiset_t(intrusive_multiset_t&&) = delete;
-    intrusive_multiset_t& operator=(const intrusive_multiset_t&) = delete;
-    intrusive_multiset_t& operator=(intrusive_multiset_t&&) = delete;
-    constexpr ~intrusive_multiset_t() = default;
+    constexpr intrusive_multiset_T() noexcept = default;
+    explicit constexpr intrusive_multiset_T(const Compare& comp) : base_type{ comp } {}
+    intrusive_multiset_T(const intrusive_multiset_T&) = delete;
+    intrusive_multiset_T(intrusive_multiset_T&&) = delete;
+    intrusive_multiset_T& operator=(const intrusive_multiset_T&) = delete;
+    intrusive_multiset_T& operator=(intrusive_multiset_T&&) = delete;
+    constexpr ~intrusive_multiset_T() = default;
 public:
     constexpr iterator insert(reference value)
     {
@@ -50,8 +49,8 @@ public:
 
 template <typename T, typename Compare, typename Node>
 constexpr bool operator==(
-    const intrusive_multiset_t<T, Compare, Node>& lhs,
-    const intrusive_multiset_t<T, Compare, Node>& rhs
+    const intrusive_multiset_T<T, Compare, Node>& lhs,
+    const intrusive_multiset_T<T, Compare, Node>& rhs
 ) noexcept
 {
     if (lhs.size() != rhs.size())
@@ -71,8 +70,8 @@ constexpr bool operator==(
 template <typename T, typename Compare, typename Node>
 requires (requires (const T& a, const T& b) { a <=> b; })
 constexpr auto operator<=>(
-    const intrusive_multiset_t<T, Compare, Node>& lhs,
-    const intrusive_multiset_t<T, Compare, Node>& rhs
+    const intrusive_multiset_T<T, Compare, Node>& lhs,
+    const intrusive_multiset_T<T, Compare, Node>& rhs
 )
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
@@ -80,8 +79,8 @@ constexpr auto operator<=>(
 
 template <typename T, typename Compare, typename Node>
 constexpr void swap(
-    intrusive_multiset_t<T, Compare, Node>& lhs,
-    intrusive_multiset_t<T, Compare, Node>& rhs
+    intrusive_multiset_T<T, Compare, Node>& lhs,
+    intrusive_multiset_T<T, Compare, Node>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -90,7 +89,7 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-using intrusive_multiset_node = ::kawaii_internal::utl::intrusive_multiset_node_t;
-template <typename T, typename Compare = std::less<T>, typename Node = ::kawaii_internal::utl::intrusive_set_node_t>
-using intrusive_multiset = ::kawaii_internal::utl::intrusive_multiset_t<T, Compare, Node>;
+using intrusive_multiset_node = ::kawaii_internal::utl::intrusive_multiset_node_T;
+template <typename T, typename Compare = std::less<T>, typename Node = ::kawaii_internal::utl::intrusive_set_node_T>
+using intrusive_multiset = ::kawaii_internal::utl::intrusive_multiset_T<T, Compare, Node>;
 }

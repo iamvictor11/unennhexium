@@ -120,20 +120,20 @@ inline constexpr float half_to_float(uint16_t bits) noexcept
     return std::bit_cast<float>(out);
 }
 
-// MARK: half_t
-struct half_t final
+// MARK: half_T
+struct half_T final
 {
 public:
     uint16_t bits = 0;
 public:
-    constexpr half_t() = default;
-    explicit constexpr half_t(double value) noexcept : bits { half_from_double(value) } {}
-    explicit constexpr half_t(float value) noexcept : bits { half_from_float(value) } {}
-    explicit constexpr half_t(int value) noexcept : bits { half_from_float(static_cast<float>(value)) } {}
+    constexpr half_T() = default;
+    explicit constexpr half_T(double value) noexcept : bits { half_from_double(value) } {}
+    explicit constexpr half_T(float value) noexcept : bits { half_from_float(value) } {}
+    explicit constexpr half_T(int value) noexcept : bits { half_from_float(static_cast<float>(value)) } {}
 public:
-    static constexpr half_t from_bits(uint16_t raw) noexcept
+    static constexpr half_T from_bits(uint16_t raw) noexcept
     {
-        half_t v {};
+        half_T v {};
         v.bits = raw;
         return v;
     }
@@ -144,55 +144,55 @@ public:
     constexpr float tofloat() const noexcept { return half_to_float(bits); }
     constexpr double todouble() const noexcept { return static_cast<double>(half_to_float(bits)); }
 public:
-    constexpr half_t& operator=(double value) noexcept { bits = half_from_double(value); return *this; }
-    constexpr half_t& operator=(float value) noexcept { bits = half_from_float(value); return *this; }
-    constexpr half_t& operator=(int value) noexcept { bits = half_from_float(static_cast<float>(value)); return *this; }
+    constexpr half_T& operator=(double value) noexcept { bits = half_from_double(value); return *this; }
+    constexpr half_T& operator=(float value) noexcept { bits = half_from_float(value); return *this; }
+    constexpr half_T& operator=(int value) noexcept { bits = half_from_float(static_cast<float>(value)); return *this; }
 public:
-    constexpr half_t operator-() const noexcept { return from_bits(static_cast<uint16_t>(bits ^ 0x8000u)); }
-    constexpr half_t operator+() const noexcept { return *this; }
-    constexpr half_t& operator+=(half_t other) noexcept { return *this = half_t { tofloat() + other.tofloat() }; }
-    constexpr half_t& operator-=(half_t other) noexcept { return *this = half_t { tofloat() - other.tofloat() }; }
-    constexpr half_t& operator*=(half_t other) noexcept { return *this = half_t { tofloat() * other.tofloat() }; }
-    constexpr half_t& operator/=(half_t other) noexcept { return *this = half_t { tofloat() / other.tofloat() }; }
-    friend constexpr half_t operator+(half_t a, half_t b) noexcept { return half_t { a.tofloat() + b.tofloat() }; }
-    friend constexpr half_t operator-(half_t a, half_t b) noexcept { return half_t { a.tofloat() - b.tofloat() }; }
-    friend constexpr half_t operator*(half_t a, half_t b) noexcept { return half_t { a.tofloat() * b.tofloat() }; }
-    friend constexpr half_t operator/(half_t a, half_t b) noexcept { return half_t { a.tofloat() / b.tofloat() }; }
+    constexpr half_T operator-() const noexcept { return from_bits(static_cast<uint16_t>(bits ^ 0x8000u)); }
+    constexpr half_T operator+() const noexcept { return *this; }
+    constexpr half_T& operator+=(half_T other) noexcept { return *this = half_T { tofloat() + other.tofloat() }; }
+    constexpr half_T& operator-=(half_T other) noexcept { return *this = half_T { tofloat() - other.tofloat() }; }
+    constexpr half_T& operator*=(half_T other) noexcept { return *this = half_T { tofloat() * other.tofloat() }; }
+    constexpr half_T& operator/=(half_T other) noexcept { return *this = half_T { tofloat() / other.tofloat() }; }
+    friend constexpr half_T operator+(half_T a, half_T b) noexcept { return half_T { a.tofloat() + b.tofloat() }; }
+    friend constexpr half_T operator-(half_T a, half_T b) noexcept { return half_T { a.tofloat() - b.tofloat() }; }
+    friend constexpr half_T operator*(half_T a, half_T b) noexcept { return half_T { a.tofloat() * b.tofloat() }; }
+    friend constexpr half_T operator/(half_T a, half_T b) noexcept { return half_T { a.tofloat() / b.tofloat() }; }
 public:
-    friend constexpr bool operator==(half_t a, half_t b) noexcept
+    friend constexpr bool operator==(half_T a, half_T b) noexcept
     {
         const bool an = (a.bits & 0x7C00u) == 0x7C00u && (a.bits & 0x03FFu) != 0;
         const bool bn = (b.bits & 0x7C00u) == 0x7C00u && (b.bits & 0x03FFu) != 0;
         if (an || bn) return false;
         return a.tofloat() == b.tofloat();
     }
-    friend constexpr bool operator!=(half_t a, half_t b) noexcept { return !(a == b); }
-    friend constexpr bool operator<(half_t a, half_t b) noexcept { return a.tofloat() < b.tofloat(); }
-    friend constexpr bool operator>(half_t a, half_t b) noexcept { return a.tofloat() > b.tofloat(); }
-    friend constexpr bool operator<=(half_t a, half_t b) noexcept { return a.tofloat() <= b.tofloat(); }
-    friend constexpr bool operator>=(half_t a, half_t b) noexcept { return a.tofloat() >= b.tofloat(); }
+    friend constexpr bool operator!=(half_T a, half_T b) noexcept { return !(a == b); }
+    friend constexpr bool operator<(half_T a, half_T b) noexcept { return a.tofloat() < b.tofloat(); }
+    friend constexpr bool operator>(half_T a, half_T b) noexcept { return a.tofloat() > b.tofloat(); }
+    friend constexpr bool operator<=(half_T a, half_T b) noexcept { return a.tofloat() <= b.tofloat(); }
+    friend constexpr bool operator>=(half_T a, half_T b) noexcept { return a.tofloat() >= b.tofloat(); }
 };
 
-inline constexpr bool isnan(half_t x) noexcept
+inline constexpr bool isnan(half_T x) noexcept
 {
     return (x.bits & 0x7C00u) == 0x7C00u && (x.bits & 0x03FFu) != 0;
 }
-inline constexpr bool isinf(half_t x) noexcept { return (x.bits & 0x7FFFu) == 0x7C00u; }
-inline constexpr bool isfinite(half_t x) noexcept { return (x.bits & 0x7C00u) != 0x7C00u; }
-inline constexpr bool signbit(half_t x) noexcept { return (x.bits & 0x8000u) != 0; }
-inline constexpr half_t copysign(half_t mag, half_t sgn) noexcept
+inline constexpr bool isinf(half_T x) noexcept { return (x.bits & 0x7FFFu) == 0x7C00u; }
+inline constexpr bool isfinite(half_T x) noexcept { return (x.bits & 0x7C00u) != 0x7C00u; }
+inline constexpr bool signbit(half_T x) noexcept { return (x.bits & 0x8000u) != 0; }
+inline constexpr half_T copysign(half_T mag, half_T sgn) noexcept
 {
-    return half_t::from_bits(static_cast<uint16_t>((mag.bits & 0x7FFFu) | (sgn.bits & 0x8000u)));
+    return half_T::from_bits(static_cast<uint16_t>((mag.bits & 0x7FFFu) | (sgn.bits & 0x8000u)));
 }
-inline constexpr half_t fabs(half_t x) noexcept { return half_t::from_bits(static_cast<uint16_t>(x.bits & 0x7FFFu)); }
+inline constexpr half_T fabs(half_T x) noexcept { return half_T::from_bits(static_cast<uint16_t>(x.bits & 0x7FFFu)); }
 }
 
 namespace std
 {
 template <>
-struct hash<kawaii_internal::mth::half_t>
+struct hash<kawaii_internal::mth::half_T>
 {
-    size_t operator()(kawaii_internal::mth::half_t v) const noexcept
+    size_t operator()(kawaii_internal::mth::half_T v) const noexcept
     {
         const uint16_t b = (v.bits == 0x8000u) ? 0x0000u : v.bits;
         return hash<uint16_t>{}(b);
@@ -200,19 +200,19 @@ struct hash<kawaii_internal::mth::half_t>
 };
 
 template <>
-class numeric_limits<kawaii_internal::mth::half_t>
+class numeric_limits<kawaii_internal::mth::half_T>
 {
 public:
     static constexpr bool is_specialized = true;
-    static constexpr kawaii_internal::mth::half_t min() noexcept { return kawaii_internal::mth::half_t::from_bits(0x0400); }
-    static constexpr kawaii_internal::mth::half_t max() noexcept { return kawaii_internal::mth::half_t::from_bits(0x7BFF); }
-    static constexpr kawaii_internal::mth::half_t lowest() noexcept { return kawaii_internal::mth::half_t::from_bits(0xFBFF); }
-    static constexpr kawaii_internal::mth::half_t epsilon() noexcept { return kawaii_internal::mth::half_t::from_bits(0x1400); }
-    static constexpr kawaii_internal::mth::half_t round_error() noexcept { return kawaii_internal::mth::half_t::from_bits(0x3800); }
-    static constexpr kawaii_internal::mth::half_t infinity() noexcept { return kawaii_internal::mth::half_t::from_bits(0x7C00); }
-    static constexpr kawaii_internal::mth::half_t quiet_NaN() noexcept { return kawaii_internal::mth::half_t::from_bits(0x7E00); }
-    static constexpr kawaii_internal::mth::half_t signaling_NaN() noexcept { return kawaii_internal::mth::half_t::from_bits(0x7C01); }
-    static constexpr kawaii_internal::mth::half_t denorm_min() noexcept { return kawaii_internal::mth::half_t::from_bits(0x0001); }
+    static constexpr kawaii_internal::mth::half_T min() noexcept { return kawaii_internal::mth::half_T::from_bits(0x0400); }
+    static constexpr kawaii_internal::mth::half_T max() noexcept { return kawaii_internal::mth::half_T::from_bits(0x7BFF); }
+    static constexpr kawaii_internal::mth::half_T lowest() noexcept { return kawaii_internal::mth::half_T::from_bits(0xFBFF); }
+    static constexpr kawaii_internal::mth::half_T epsilon() noexcept { return kawaii_internal::mth::half_T::from_bits(0x1400); }
+    static constexpr kawaii_internal::mth::half_T round_error() noexcept { return kawaii_internal::mth::half_T::from_bits(0x3800); }
+    static constexpr kawaii_internal::mth::half_T infinity() noexcept { return kawaii_internal::mth::half_T::from_bits(0x7C00); }
+    static constexpr kawaii_internal::mth::half_T quiet_NaN() noexcept { return kawaii_internal::mth::half_T::from_bits(0x7E00); }
+    static constexpr kawaii_internal::mth::half_T signaling_NaN() noexcept { return kawaii_internal::mth::half_T::from_bits(0x7C01); }
+    static constexpr kawaii_internal::mth::half_T denorm_min() noexcept { return kawaii_internal::mth::half_T::from_bits(0x0001); }
 public:
     static constexpr int digits = 11;
     static constexpr int digits10 = 3;
@@ -241,8 +241,8 @@ public:
 
 namespace kawaii::mth
 {
-using half = ::kawaii_internal::mth::half_t;
-using ::kawaii_internal::mth::half_t;
+using half = ::kawaii_internal::mth::half_T;
+using ::kawaii_internal::mth::half_T;
 using ::kawaii_internal::mth::half_from_float;
 using ::kawaii_internal::mth::half_from_double;
 using ::kawaii_internal::mth::half_to_float;

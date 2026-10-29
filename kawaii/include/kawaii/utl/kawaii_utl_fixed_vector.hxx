@@ -21,10 +21,10 @@ namespace kawaii_internal::utl
 namespace fixed_vector_detail
 {
 template <typename T, size_t N, bool Plain>
-struct fixed_vector_storage;
+struct fixed_vector_storage_T;
 
 template <typename T, size_t N>
-struct fixed_vector_storage<T, N, true> final
+struct fixed_vector_storage_T<T, N, true> final
 {
     T arr[N];
     constexpr auto data() noexcept -> T* { return arr; }
@@ -32,7 +32,7 @@ struct fixed_vector_storage<T, N, true> final
 };
 
 template <typename T, size_t N>
-struct fixed_vector_storage<T, N, false> final
+struct fixed_vector_storage_T<T, N, false> final
 {
     alignas(T) std::byte bytes[sizeof(T) * N];
     constexpr auto data() noexcept -> T* { return reinterpret_cast<T*>(bytes); }
@@ -40,14 +40,14 @@ struct fixed_vector_storage<T, N, false> final
 };
 }
 
-// MARK: fixed_vector_t
+// MARK: fixed_vector_T
 template <typename T, size_t Capacity>
-class fixed_vector_t final
+class fixed_vector_T final
 {
-    static_assert(Capacity > 0, "fixed_vector_t capacity must be greater than 0");
-    static_assert(std::destructible<T>, "fixed_vector_t requires a destructible element type");
-    static_assert(!std::is_const_v<T>, "fixed_vector_t requires a non-const element type");
-    static_assert(!std::is_reference_v<T>, "fixed_vector_t requires an object type");
+    static_assert(Capacity > 0, "fixed_vector capacity must be greater than 0");
+    static_assert(std::destructible<T>, "fixed_vector requires a destructible element type");
+    static_assert(!std::is_const_v<T>, "fixed_vector requires a non-const element type");
+    static_assert(!std::is_reference_v<T>, "fixed_vector requires an object type");
 public:
     using value_type = T;
     using size_type = size_t;
@@ -69,61 +69,61 @@ private:
     static constexpr bool s_zeroFill = s_plainStorage && s_trivialCopy;
     static constexpr size_type s_swapBufferBytes = sizeof(value_type) > 256 ? sizeof(value_type) : 256;
     static constexpr size_type s_swapStep = s_swapBufferBytes / sizeof(value_type);
-    using storage_type = fixed_vector_detail::fixed_vector_storage<value_type, Capacity, s_plainStorage>;
+    using storage_type = fixed_vector_detail::fixed_vector_storage_T<value_type, Capacity, s_plainStorage>;
 private:
     storage_type m_storage;
     size_type m_size{ 0 };
 public:
-    constexpr fixed_vector_t() noexcept = default;
-    explicit constexpr fixed_vector_t(const size_type count)
+    constexpr fixed_vector_T() noexcept = default;
+    explicit constexpr fixed_vector_T(const size_type count)
     requires (std::default_initializable<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector_t: count exceeds capacity");
+        assert(count <= Capacity && "fixed_vector: count exceeds capacity");
         grow_default_(count);
     }
-    constexpr fixed_vector_t(const size_type count, const_reference value)
+    constexpr fixed_vector_T(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector_t: count exceeds capacity");
+        assert(count <= Capacity && "fixed_vector: count exceeds capacity");
         grow_fill_(count, value);
     }
     template <typename InputIt>
     requires (std::input_iterator<InputIt>)
-    constexpr fixed_vector_t(InputIt first, InputIt last)
+    constexpr fixed_vector_T(InputIt first, InputIt last)
     {
         push_range_(first, last);
     }
-    constexpr fixed_vector_t(std::initializer_list<value_type> values) : fixed_vector_t(values.begin(), values.end()) {}
-    constexpr fixed_vector_t(const fixed_vector_t& other)
+    constexpr fixed_vector_T(std::initializer_list<value_type> values) : fixed_vector_T(values.begin(), values.end()) {}
+    constexpr fixed_vector_T(const fixed_vector_T& other)
     requires (std::copy_constructible<value_type>)
     {
         copy_from_(other);
     }
-    constexpr fixed_vector_t(fixed_vector_t&& other) noexcept (std::is_nothrow_move_constructible_v<value_type>)
+    constexpr fixed_vector_T(fixed_vector_T&& other) noexcept (std::is_nothrow_move_constructible_v<value_type>)
     {
         move_from_(other);
     }
-    constexpr ~fixed_vector_t()
+    constexpr ~fixed_vector_T()
     {
         if constexpr (!s_trivialDtor)
             destroy_all_();
     }
 public:
-    constexpr fixed_vector_t& operator=(const fixed_vector_t& other)
+    constexpr fixed_vector_T& operator=(const fixed_vector_T& other)
     requires (std::copy_constructible<value_type> && std::assignable_from<value_type&, const value_type&>)
     {
         if (this != &other)
             assign_from_(other);
         return *this;
     }
-    constexpr fixed_vector_t& operator=(fixed_vector_t&& other)
+    constexpr fixed_vector_T& operator=(fixed_vector_T&& other)
     noexcept (std::is_nothrow_move_constructible_v<value_type> && std::is_nothrow_move_assignable_v<value_type>)
     {
         if (this != &other)
             move_assign_from_(other);
         return *this;
     }
-    constexpr fixed_vector_t& operator=(std::initializer_list<value_type> values)
+    constexpr fixed_vector_T& operator=(std::initializer_list<value_type> values)
     requires (std::copy_constructible<value_type>)
     {
         assign(values);
@@ -133,7 +133,7 @@ public:
     constexpr void assign(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector_t::assign: count exceeds capacity");
+        assert(count <= Capacity && "fixed_vector::assign: count exceeds capacity");
         if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
@@ -156,16 +156,16 @@ public:
             if (!std::is_constant_evaluated())
             {
                 const auto distance = last - first;
-                assert(distance >= 0 && "fixed_vector_t::assign: invalid range");
+                assert(distance >= 0 && "fixed_vector::assign: invalid range");
                 const size_type count = static_cast<size_type>(distance);
-                assert(count <= Capacity && "fixed_vector_t::assign: range exceeds capacity");
+                assert(count <= Capacity && "fixed_vector::assign: range exceeds capacity");
                 if (count > 0)
                     std::memmove(data(), std::to_address(first), count * sizeof(value_type));
                 m_size = count;
                 return;
             }
         }
-        fixed_vector_t temp{ first, last };
+        fixed_vector_T temp{ first, last };
         swap(temp);
     }
     constexpr void assign(std::initializer_list<value_type> values)
@@ -222,14 +222,14 @@ public:
 public:
     constexpr void reserve(const size_type new_capacity)
     {
-        assert(new_capacity <= Capacity && "fixed_vector_t::reserve: capacity exceeded");
+        assert(new_capacity <= Capacity && "fixed_vector::reserve: capacity exceeded");
     }
     constexpr void shrink_to_fit() noexcept {}
     constexpr allocator_type get_allocator() const noexcept { return allocator_type{}; }
     constexpr void resize(const size_type count)
     requires (std::default_initializable<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector_t::resize: count exceeds capacity");
+        assert(count <= Capacity && "fixed_vector::resize: count exceeds capacity");
         if (count < m_size)
         {
             destroy_to_(count);
@@ -240,7 +240,7 @@ public:
     constexpr void resize(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector_t::resize: count exceeds capacity");
+        assert(count <= Capacity && "fixed_vector::resize: count exceeds capacity");
         if (count < m_size)
         {
             destroy_to_(count);
@@ -257,8 +257,8 @@ public:
     constexpr iterator emplace(const_iterator position, Args&&... args)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "fixed_vector_t::emplace: position out of range");
-        assert(m_size < Capacity && "fixed_vector_t::emplace: capacity exceeded");
+        assert(index <= m_size && "fixed_vector::emplace: position out of range");
+        assert(m_size < Capacity && "fixed_vector::emplace: capacity exceeded");
         if (index == m_size)
         {
             place_at_(m_size, std::forward<Args>(args)...);
@@ -294,8 +294,8 @@ public:
     constexpr iterator insert(const_iterator position, const size_type count, const_reference value)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "fixed_vector_t::insert: position out of range");
-        assert(count <= Capacity - m_size && "fixed_vector_t::insert: capacity exceeded");
+        assert(index <= m_size && "fixed_vector::insert: position out of range");
+        assert(count <= Capacity - m_size && "fixed_vector::insert: capacity exceeded");
         if (count == 0)
             return ptr_at_(index);
         if constexpr (s_trivialCopy)
@@ -310,7 +310,7 @@ public:
                 return ptr_at_(index);
             }
         }
-        fixed_vector_t temp{};
+        fixed_vector_T temp{};
         temp.append_copy_(*this, 0, index);
         for (size_type i = 0; i < count; ++i)
             temp.emplace_back(value);
@@ -323,9 +323,9 @@ public:
     constexpr iterator insert(const_iterator position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "fixed_vector_t::insert: position out of range");
-        fixed_vector_t inserted{ first, last };
-        assert(inserted.m_size <= Capacity - m_size && "fixed_vector_t::insert: capacity exceeded");
+        assert(index <= m_size && "fixed_vector::insert: position out of range");
+        fixed_vector_T inserted{ first, last };
+        assert(inserted.m_size <= Capacity - m_size && "fixed_vector::insert: capacity exceeded");
         if (inserted.empty())
             return ptr_at_(index);
         if constexpr (s_trivialCopy)
@@ -340,7 +340,7 @@ public:
                 return ptr_at_(index);
             }
         }
-        fixed_vector_t temp{};
+        fixed_vector_T temp{};
         temp.append_copy_(*this, 0, index);
         temp.append_copy_(inserted, 0, inserted.m_size);
         temp.append_copy_(*this, index, m_size);
@@ -360,7 +360,7 @@ public:
     constexpr iterator erase(const_iterator position)
     {
         const size_type index = position_index_(position);
-        assert(index < m_size && "fixed_vector_t::erase: invalid position");
+        assert(index < m_size && "fixed_vector::erase: invalid position");
         return erase(position, position + 1);
     }
     constexpr iterator erase(const_iterator first, const_iterator last)
@@ -369,7 +369,7 @@ public:
         size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "fixed_vector_t::erase: invalid range"
+            "fixed_vector::erase: invalid range"
         );
         const size_type count = last_index - index;
         if (count == 0)
@@ -391,20 +391,20 @@ public:
     }
     constexpr void push_back(const_reference value)
     {
-        assert(m_size < Capacity && "fixed_vector_t::push_back: capacity exceeded");
+        assert(m_size < Capacity && "fixed_vector::push_back: capacity exceeded");
         place_at_(m_size, value);
         ++m_size;
     }
     constexpr void push_back(value_type&& value)
     {
-        assert(m_size < Capacity && "fixed_vector_t::push_back: capacity exceeded");
+        assert(m_size < Capacity && "fixed_vector::push_back: capacity exceeded");
         place_at_(m_size, std::move(value));
         ++m_size;
     }
     template <typename... Args>
     constexpr reference emplace_back(Args&&... args)
     {
-        assert(m_size < Capacity && "fixed_vector_t::emplace_back: capacity exceeded");
+        assert(m_size < Capacity && "fixed_vector::emplace_back: capacity exceeded");
         pointer slot = place_at_(m_size, std::forward<Args>(args)...);
         ++m_size;
         return *slot;
@@ -417,10 +417,10 @@ public:
     }
     constexpr void pop_back()
     {
-        assert(m_size > 0 && "fixed_vector_t::pop_back: empty container");
+        assert(m_size > 0 && "fixed_vector::pop_back: empty container");
         destroy_to_(m_size - 1);
     }
-    constexpr void swap(fixed_vector_t& other)
+    constexpr void swap(fixed_vector_T& other)
     noexcept (std::is_nothrow_swappable_v<value_type> && std::is_nothrow_move_constructible_v<value_type>)
     {
         if (this == &other)
@@ -476,7 +476,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range("fixed_vector_t::at: index out of range");
+            throw std::out_of_range("fixed_vector::at: index out of range");
         return index;
     }
     constexpr void destroy_to_(const size_type count) noexcept
@@ -589,7 +589,7 @@ private:
             }
         }
     }
-    constexpr void copy_from_(const fixed_vector_t& other)
+    constexpr void copy_from_(const fixed_vector_T& other)
     {
         if constexpr (s_trivialCopy)
         {
@@ -620,7 +620,7 @@ private:
             }
         }
     }
-    constexpr void move_from_(fixed_vector_t& other)
+    constexpr void move_from_(fixed_vector_T& other)
     {
         if constexpr (s_trivialCopy)
         {
@@ -653,7 +653,7 @@ private:
         }
         other.destroy_all_();
     }
-    constexpr void assign_from_(const fixed_vector_t& other)
+    constexpr void assign_from_(const fixed_vector_T& other)
     {
         if constexpr (s_trivialCopy)
         {
@@ -675,7 +675,7 @@ private:
         }
         destroy_to_(other.m_size);
     }
-    constexpr void move_assign_from_(fixed_vector_t& other)
+    constexpr void move_assign_from_(fixed_vector_T& other)
     {
         if constexpr (s_trivialCopy)
         {
@@ -708,9 +708,9 @@ private:
             if (!std::is_constant_evaluated())
             {
                 const auto distance = last - first;
-                assert(distance >= 0 && "fixed_vector_t: invalid range");
+                assert(distance >= 0 && "fixed_vector: invalid range");
                 const size_type count = static_cast<size_type>(distance);
-                assert(count <= Capacity && "fixed_vector_t: range exceeds capacity");
+                assert(count <= Capacity && "fixed_vector: range exceeds capacity");
                 if (count > 0)
                     std::memcpy(data(), std::to_address(first), count * sizeof(value_type));
                 m_size = count;
@@ -721,7 +721,7 @@ private:
         {
             for (; first != last; ++first)
             {
-                assert(m_size < Capacity && "fixed_vector_t: range exceeds capacity");
+                assert(m_size < Capacity && "fixed_vector: range exceeds capacity");
                 place_at_(m_size, *first);
                 ++m_size;
             }
@@ -732,7 +732,7 @@ private:
             {
                 for (; first != last; ++first)
                 {
-                    assert(m_size < Capacity && "fixed_vector_t: range exceeds capacity");
+                    assert(m_size < Capacity && "fixed_vector: range exceeds capacity");
                     place_at_(m_size, *first);
                     ++m_size;
                 }
@@ -744,7 +744,7 @@ private:
             }
         }
     }
-    constexpr void append_copy_(const fixed_vector_t& source, const size_type first, const size_type last)
+    constexpr void append_copy_(const fixed_vector_T& source, const size_type first, const size_type last)
     {
         if (first >= last)
             return;
@@ -782,7 +782,7 @@ private:
             }
         }
     }
-    constexpr void swap_slow_(fixed_vector_t& other)
+    constexpr void swap_slow_(fixed_vector_T& other)
     {
         const size_type common = m_size < other.m_size ? m_size : other.m_size;
         for (size_type i = 0; i < common; ++i)
@@ -811,7 +811,7 @@ private:
 };
 
 template <typename T, size_t Capacity>
-constexpr bool operator==(const fixed_vector_t<T, Capacity>& lhs, const fixed_vector_t<T, Capacity>& rhs)
+constexpr bool operator==(const fixed_vector_T<T, Capacity>& lhs, const fixed_vector_T<T, Capacity>& rhs)
 {
     if (lhs.size() != rhs.size())
         return false;
@@ -825,13 +825,13 @@ constexpr bool operator==(const fixed_vector_t<T, Capacity>& lhs, const fixed_ve
 
 template <typename T, size_t Capacity>
 requires (requires (const T& a, const T& b) { a <=> b; })
-constexpr auto operator<=>(const fixed_vector_t<T, Capacity>& lhs, const fixed_vector_t<T, Capacity>& rhs)
+constexpr auto operator<=>(const fixed_vector_T<T, Capacity>& lhs, const fixed_vector_T<T, Capacity>& rhs)
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
 }
 
 template <typename T, size_t Capacity>
-constexpr void swap(fixed_vector_t<T, Capacity>& lhs, fixed_vector_t<T, Capacity>& rhs)
+constexpr void swap(fixed_vector_T<T, Capacity>& lhs, fixed_vector_T<T, Capacity>& rhs)
 noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -841,5 +841,5 @@ noexcept (noexcept (lhs.swap(rhs)))
 namespace kawaii::utl
 {
 template <typename T, size_t Capacity>
-using fixed_vector = ::kawaii_internal::utl::fixed_vector_t<T, Capacity>;
+using fixed_vector = ::kawaii_internal::utl::fixed_vector_T<T, Capacity>;
 }

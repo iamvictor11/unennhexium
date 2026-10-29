@@ -2,24 +2,23 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 #pragma once
+#include "kawaii/internal/kawaii_utl_intrusive_unordered_base.hxx"
 #include <functional>
 #include <utility>
 
-#include "kawaii/internal/kawaii_utl_intrusive_unordered_base.hxx"
-
 namespace kawaii_internal::utl
 {
-// MARK: intrusive_unordered_multiset_t
+// MARK: intrusive_unordered_multiset_T
 template <
     typename T,
     typename Hash = std::hash<T>,
     typename KeyEqual = std::equal_to<T>,
-    typename Node = intrusive_unordered_set_node_t
+    typename Node = intrusive_unordered_set_node_T
 >
-class intrusive_unordered_multiset_t final :
-    public intrusive_unordered_detail::multiset_base_t<T, Hash, KeyEqual, Node>
+class intrusive_unordered_multiset_T final :
+    public intrusive_unordered_detail::multiset_base_T<T, Hash, KeyEqual, Node>
 {
-    using base_type = intrusive_unordered_detail::multiset_base_t<T, Hash, KeyEqual, Node>;
+    using base_type = intrusive_unordered_detail::multiset_base_T<T, Hash, KeyEqual, Node>;
 public:
     using key_type = typename base_type::key_type;
     using value_type = typename base_type::value_type;
@@ -35,12 +34,12 @@ public:
     using iterator = typename base_type::iterator;
     using const_iterator = typename base_type::const_iterator;
 public:
-    constexpr intrusive_unordered_multiset_t() = default;
-    intrusive_unordered_multiset_t(const intrusive_unordered_multiset_t&) = delete;
-    intrusive_unordered_multiset_t(intrusive_unordered_multiset_t&&) = delete;
-    intrusive_unordered_multiset_t& operator=(const intrusive_unordered_multiset_t&) = delete;
-    intrusive_unordered_multiset_t& operator=(intrusive_unordered_multiset_t&&) = delete;
-    constexpr ~intrusive_unordered_multiset_t() = default;
+    constexpr intrusive_unordered_multiset_T() = default;
+    intrusive_unordered_multiset_T(const intrusive_unordered_multiset_T&) = delete;
+    intrusive_unordered_multiset_T(intrusive_unordered_multiset_T&&) = delete;
+    intrusive_unordered_multiset_T& operator=(const intrusive_unordered_multiset_T&) = delete;
+    intrusive_unordered_multiset_T& operator=(intrusive_unordered_multiset_T&&) = delete;
+    constexpr ~intrusive_unordered_multiset_T() = default;
 public:
     constexpr iterator insert(reference value)
     {
@@ -50,8 +49,8 @@ public:
 
 template <typename T, typename Hash, typename KeyEqual, typename Node>
 constexpr bool operator==(
-    const intrusive_unordered_multiset_t<T, Hash, KeyEqual, Node>& lhs,
-    const intrusive_unordered_multiset_t<T, Hash, KeyEqual, Node>& rhs
+    const intrusive_unordered_multiset_T<T, Hash, KeyEqual, Node>& lhs,
+    const intrusive_unordered_multiset_T<T, Hash, KeyEqual, Node>& rhs
 )
 {
     return lhs.equals(rhs);
@@ -59,8 +58,8 @@ constexpr bool operator==(
 
 template <typename T, typename Hash, typename KeyEqual, typename Node>
 constexpr void swap(
-    intrusive_unordered_multiset_t<T, Hash, KeyEqual, Node>& lhs,
-    intrusive_unordered_multiset_t<T, Hash, KeyEqual, Node>& rhs
+    intrusive_unordered_multiset_T<T, Hash, KeyEqual, Node>& lhs,
+    intrusive_unordered_multiset_T<T, Hash, KeyEqual, Node>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -69,13 +68,13 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-using intrusive_unordered_multiset_node = ::kawaii_internal::utl::intrusive_unordered_multiset_node_t;
+using intrusive_unordered_multiset_node = ::kawaii_internal::utl::iintrusive_unordered_multiset_node_T;
 template <
     typename T,
     typename Hash = std::hash<T>,
     typename KeyEqual = std::equal_to<T>,
-    typename Node = ::kawaii_internal::utl::intrusive_unordered_set_node_t
+    typename Node = ::kawaii_internal::utl::intrusive_unordered_set_node_T
 >
 using intrusive_unordered_multiset =
-    ::kawaii_internal::utl::intrusive_unordered_multiset_t<T, Hash, KeyEqual, Node>;
+    ::kawaii_internal::utl::intrusive_unordered_multiset_T<T, Hash, KeyEqual, Node>;
 }

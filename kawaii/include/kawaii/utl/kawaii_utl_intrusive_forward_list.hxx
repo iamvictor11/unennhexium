@@ -15,16 +15,16 @@
 
 namespace kawaii_internal::utl
 {
-class intrusive_forward_list_node_t;
+class intrusive_forward_list_node_T;
 
-template <typename T, typename Node = intrusive_forward_list_node_t>
-class intrusive_forward_list_t;
+template <typename T, typename Node = intrusive_forward_list_node_T>
+class intrusive_forward_list_T;
 
 // MARK: detail
 namespace intrusive_forward_list_detail
 {
 template <typename T, typename Node, bool Const>
-class iterator_t final
+class iterator_T final
 {
 public:
     using iterator_concept = std::forward_iterator_tag;
@@ -37,24 +37,24 @@ private:
     using node_type = Node;
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
 private:
-    node_pointer m_node{ nullptr };
+    node_pointer m_node { nullptr };
 public:
-    constexpr iterator_t() noexcept = default;
-    explicit constexpr iterator_t(node_pointer node) noexcept : m_node{ node } {}
+    constexpr iterator_T() noexcept = default;
+    explicit constexpr iterator_T(node_pointer node) noexcept : m_node{ node } {}
     template <bool OtherConst>
     requires (Const && !OtherConst)
-    constexpr iterator_t(const iterator_t<T, Node, OtherConst>& other) noexcept : m_node{ other.node() } {}
+    constexpr iterator_T(const iterator_T<T, Node, OtherConst>& other) noexcept : m_node{ other.node() } {}
 public:
     constexpr reference operator*() const noexcept { return static_cast<reference>(*m_node); }
     constexpr pointer operator->() const noexcept { return static_cast<pointer>(m_node); }
-    constexpr iterator_t& operator++() noexcept
+    constexpr iterator_T& operator++() noexcept
     {
         m_node = static_cast<node_pointer>(m_node->m_intrusiveForwardListNext);
         return *this;
     }
-    constexpr iterator_t operator++(int) noexcept
+    constexpr iterator_T operator++(int) noexcept
     {
-        iterator_t temp = *this;
+        iterator_T temp = *this;
         ++(*this);
         return temp;
     }
@@ -63,36 +63,36 @@ public:
 
 template <typename T, typename Node, bool LhsConst, bool RhsConst>
 constexpr bool operator==(
-    const iterator_t<T, Node, LhsConst>& lhs,
-    const iterator_t<T, Node, RhsConst>& rhs
+    const iterator_T<T, Node, LhsConst>& lhs,
+    const iterator_T<T, Node, RhsConst>& rhs
 ) noexcept
 {
     return lhs.node() == rhs.node();
 }
 }
 
-// MARK: intrusive_forward_list_node_t
-class intrusive_forward_list_node_t
+// MARK: intrusive_forward_list_node_T
+class intrusive_forward_list_node_T
 {
-public:
-    constexpr intrusive_forward_list_node_t() noexcept = default;
+    template <typename, typename, bool> friend class intrusive_forward_list_detail::iterator_T;
+    template <typename, typename> friend class intrusive_forward_list_T;
 private:
-    intrusive_forward_list_node_t* m_intrusiveForwardListNext{ nullptr };
-    template <typename, typename, bool> friend class intrusive_forward_list_detail::iterator_t;
-    template <typename, typename> friend class intrusive_forward_list_t;
+    intrusive_forward_list_node_T* m_intrusiveForwardListNext { nullptr };
+public:
+    constexpr intrusive_forward_list_node_T() noexcept = default;
 };
 
-// MARK: intrusive_forward_list_t
+// MARK: intrusive_forward_list_T
 template <typename T, typename Node>
-class intrusive_forward_list_t final
+class intrusive_forward_list_T final
 {
-    static_assert(std::derived_from<T, Node>, "intrusive_forward_list_t: T must publicly derive from Node");
+    static_assert(std::derived_from<T, Node>, "intrusive_forward_list: T must publicly derive from Node");
     static_assert(
-        std::derived_from<Node, intrusive_forward_list_node_t>,
-        "intrusive_forward_list_t: Node must derive from intrusive_forward_list_node_t"
+        std::derived_from<Node, intrusive_forward_list_node_T>,
+        "intrusive_forward_list: Node must derive from intrusive_forward_list_node_T"
     );
-    static_assert(!std::is_const_v<T>, "intrusive_forward_list_t requires a non-const element type");
-    static_assert(!std::is_reference_v<T>, "intrusive_forward_list_t requires an object type");
+    static_assert(!std::is_const_v<T>, "intrusive_forward_list requires a non-const element type");
+    static_assert(!std::is_reference_v<T>, "intrusive_forward_list requires an object type");
 public:
     using value_type = T;
     using node_type = Node;
@@ -102,34 +102,34 @@ public:
     using const_reference = const value_type&;
     using pointer = value_type*;
     using const_pointer = const value_type*;
-    using iterator = intrusive_forward_list_detail::iterator_t<value_type, node_type, false>;
-    using const_iterator = intrusive_forward_list_detail::iterator_t<value_type, node_type, true>;
+    using iterator = intrusive_forward_list_detail::iterator_T<value_type, node_type, false>;
+    using const_iterator = intrusive_forward_list_detail::iterator_T<value_type, node_type, true>;
 private:
-    node_type m_head{};
-    size_type m_size{ 0 };
+    node_type m_head {};
+    size_type m_size { 0 };
 public:
-    constexpr intrusive_forward_list_t() noexcept { init_(); }
+    constexpr intrusive_forward_list_T() noexcept { init_(); }
     template <std::input_iterator InputIt>
-    constexpr intrusive_forward_list_t(InputIt first, InputIt last)
+    constexpr intrusive_forward_list_T(InputIt first, InputIt last)
     {
         init_();
         node_type* tail = &m_head;
         for (; first != last; ++first)
             tail = link_after_(tail, node_of_(*first));
     }
-    intrusive_forward_list_t(const intrusive_forward_list_t&) = delete;
-    intrusive_forward_list_t& operator=(const intrusive_forward_list_t&) = delete;
-    intrusive_forward_list_t(intrusive_forward_list_t&&) = delete;
-    intrusive_forward_list_t& operator=(intrusive_forward_list_t&&) = delete;
+    intrusive_forward_list_T(const intrusive_forward_list_T&) = delete;
+    intrusive_forward_list_T& operator=(const intrusive_forward_list_T&) = delete;
+    intrusive_forward_list_T(intrusive_forward_list_T&&) = delete;
+    intrusive_forward_list_T& operator=(intrusive_forward_list_T&&) = delete;
 public:
     constexpr reference front() noexcept
     {
-        assert(m_size > 0 && "intrusive_forward_list_t::front: empty container");
+        assert(m_size > 0 && "intrusive_forward_list::front: empty container");
         return *begin();
     }
     constexpr const_reference front() const noexcept
     {
-        assert(m_size > 0 && "intrusive_forward_list_t::front: empty container");
+        assert(m_size > 0 && "intrusive_forward_list::front: empty container");
         return *begin();
     }
 public:
@@ -165,7 +165,7 @@ public:
     }
     constexpr void pop_front() noexcept
     {
-        assert(m_size > 0 && "intrusive_forward_list_t::pop_front: empty container");
+        assert(m_size > 0 && "intrusive_forward_list::pop_front: empty container");
         remove_after_(&m_head);
     }
     constexpr iterator insert_after(const_iterator position, reference value) noexcept
@@ -190,19 +190,19 @@ public:
     constexpr iterator erase_after(const_iterator position) noexcept
     {
         node_type* previous = node_of_(position);
-        assert(previous != nullptr && "intrusive_forward_list_t::erase_after: invalid position");
+        assert(previous != nullptr && "intrusive_forward_list::erase_after: invalid position");
         return iterator{ remove_after_(previous) };
     }
     constexpr iterator erase_after(const_iterator first, const_iterator last) noexcept
     {
         node_type* previous = node_of_(first);
         node_type* stop = node_of_(last);
-        assert(previous != nullptr && "intrusive_forward_list_t::erase_after: invalid position");
+        assert(previous != nullptr && "intrusive_forward_list::erase_after: invalid position");
         while (next_of_(previous) != stop)
             remove_after_(previous);
         return iterator{ stop };
     }
-    constexpr void swap(intrusive_forward_list_t& other) noexcept
+    constexpr void swap(intrusive_forward_list_T& other) noexcept
     {
         if (this == &other)
             return;
@@ -279,12 +279,12 @@ public:
     template <typename Compare>
     constexpr void sort(Compare cmp) { sort_by_(cmp); }
 public:
-    constexpr void splice_after(const_iterator position, intrusive_forward_list_t& other) noexcept
+    constexpr void splice_after(const_iterator position, intrusive_forward_list_T& other) noexcept
     {
         if (this == &other || other.m_size == 0)
             return;
         node_type* pos_node = node_of_(position);
-        assert(pos_node != nullptr && "intrusive_forward_list_t::splice_after: invalid position");
+        assert(pos_node != nullptr && "intrusive_forward_list::splice_after: invalid position");
         node_type* first = next_of_(&other.m_head);
         node_type* last = first;
         while (next_of_(last) != nullptr)
@@ -295,12 +295,12 @@ public:
         other.m_head.m_intrusiveForwardListNext = nullptr;
         other.m_size = 0;
     }
-    constexpr void splice_after(const_iterator position, intrusive_forward_list_t& other, const_iterator it) noexcept
+    constexpr void splice_after(const_iterator position, intrusive_forward_list_T& other, const_iterator it) noexcept
     {
         node_type* previous = node_of_(it);
         node_type* pos_node = node_of_(position);
-        assert(previous != nullptr && "intrusive_forward_list_t::splice_after: invalid iterator");
-        assert(pos_node != nullptr && "intrusive_forward_list_t::splice_after: invalid position");
+        assert(previous != nullptr && "intrusive_forward_list::splice_after: invalid iterator");
+        assert(pos_node != nullptr && "intrusive_forward_list::splice_after: invalid position");
         node_type* node = next_of_(previous);
         if (node == nullptr || pos_node == previous || pos_node == node)
             return;
@@ -315,7 +315,7 @@ public:
     }
     constexpr void splice_after(
         const_iterator position,
-        intrusive_forward_list_t& other,
+        intrusive_forward_list_T& other,
         const_iterator first,
         const_iterator last
     ) noexcept
@@ -325,8 +325,8 @@ public:
         node_type* before_first = node_of_(first);
         node_type* stop = node_of_(last);
         node_type* pos_node = node_of_(position);
-        assert(before_first != nullptr && "intrusive_forward_list_t::splice_after: invalid range");
-        assert(pos_node != nullptr && "intrusive_forward_list_t::splice_after: invalid position");
+        assert(before_first != nullptr && "intrusive_forward_list::splice_after: invalid range");
+        assert(pos_node != nullptr && "intrusive_forward_list::splice_after: invalid position");
         node_type* node = next_of_(before_first);
         if (node == nullptr || node == stop)
             return;
@@ -337,7 +337,7 @@ public:
         while (next_of_(tail) != stop)
         {
             tail = next_of_(tail);
-            assert(tail != pos_node && "intrusive_forward_list_t::splice_after: position inside the spliced range");
+            assert(tail != pos_node && "intrusive_forward_list::splice_after: position inside the spliced range");
             ++count;
         }
         before_first->m_intrusiveForwardListNext = stop;
@@ -349,12 +349,12 @@ public:
             other.m_size -= count;
         }
     }
-    constexpr void merge(intrusive_forward_list_t& other) noexcept
+    constexpr void merge(intrusive_forward_list_T& other) noexcept
     {
         merge(other, std::less<value_type>{});
     }
     template <typename Compare>
-    constexpr void merge(intrusive_forward_list_t& other, Compare cmp)
+    constexpr void merge(intrusive_forward_list_T& other, Compare cmp)
     noexcept (std::is_nothrow_invocable_v<Compare&, reference, reference>)
     {
         if (this == &other || other.m_size == 0)
@@ -415,7 +415,7 @@ private:
     }
     constexpr node_type* link_after_(node_type* previous, node_type* node) noexcept
     {
-        assert(previous != nullptr && "intrusive_forward_list_t: invalid position");
+        assert(previous != nullptr && "intrusive_forward_list: invalid position");
         node->m_intrusiveForwardListNext = previous->m_intrusiveForwardListNext;
         previous->m_intrusiveForwardListNext = node;
         ++m_size;
@@ -424,7 +424,7 @@ private:
     constexpr node_type* remove_after_(node_type* previous) noexcept
     {
         node_type* node = next_of_(previous);
-        assert(node != nullptr && "intrusive_forward_list_t::remove_after_: invalid position");
+        assert(node != nullptr && "intrusive_forward_list::remove_after_: invalid position");
         previous->m_intrusiveForwardListNext = node->m_intrusiveForwardListNext;
         node->m_intrusiveForwardListNext = nullptr;
         --m_size;
@@ -516,8 +516,8 @@ private:
 
 template <typename T, typename Node>
 constexpr bool operator==(
-    const intrusive_forward_list_t<T, Node>& lhs,
-    const intrusive_forward_list_t<T, Node>& rhs
+    const intrusive_forward_list_T<T, Node>& lhs,
+    const intrusive_forward_list_T<T, Node>& rhs
 ) noexcept
 {
     if (lhs.size() != rhs.size())
@@ -536,15 +536,15 @@ constexpr bool operator==(
 
 template <typename T, typename Node>
 constexpr bool operator!=(
-    const intrusive_forward_list_t<T, Node>& lhs,
-    const intrusive_forward_list_t<T, Node>& rhs
+    const intrusive_forward_list_T<T, Node>& lhs,
+    const intrusive_forward_list_T<T, Node>& rhs
 ) noexcept
 {
     return !(lhs == rhs);
 }
 
 template <typename T, typename Node>
-constexpr void swap(intrusive_forward_list_t<T, Node>& lhs, intrusive_forward_list_t<T, Node>& rhs) noexcept
+constexpr void swap(intrusive_forward_list_T<T, Node>& lhs, intrusive_forward_list_T<T, Node>& rhs) noexcept
 {
     lhs.swap(rhs);
 }
@@ -552,7 +552,7 @@ constexpr void swap(intrusive_forward_list_t<T, Node>& lhs, intrusive_forward_li
 
 namespace kawaii::utl
 {
-using intrusive_forward_list_node = ::kawaii_internal::utl::intrusive_forward_list_node_t;
-template <typename T, typename Node = ::kawaii_internal::utl::intrusive_forward_list_node_t>
-using intrusive_forward_list = ::kawaii_internal::utl::intrusive_forward_list_t<T, Node>;
+using intrusive_forward_list_node = ::kawaii_internal::utl::intrusive_forward_list_node_T;
+template <typename T, typename Node = ::kawaii_internal::utl::intrusive_forward_list_node_T>
+using intrusive_forward_list = ::kawaii_internal::utl::intrusive_forward_list_T<T, Node>;
 }

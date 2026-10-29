@@ -16,83 +16,77 @@
 
 namespace kawaii_internal::utl
 {
-// MARK: hierarchy_node_handle_t
-struct hierarchy_node_handle_t
+// MARK: hierarchy_node_handle_T
+struct hierarchy_node_handle_T
 {
-    std::uint32_t index{ 0 };
-    std::uint32_t generation{ 0 };
-    friend constexpr bool operator==(const hierarchy_node_handle_t&, const hierarchy_node_handle_t&) noexcept = default;
+    std::uint32_t index { 0 };
+    std::uint32_t generation { 0 };
+    friend constexpr bool operator==(const hierarchy_node_handle_T&, const hierarchy_node_handle_T&) noexcept = default;
 };
 
-// MARK: keyed_t
-struct keyed_t final
-{
-};
+// MARK: keyed
+struct keyed final {};
 
 // MARK: hierarchy_detail
 namespace hierarchy_detail
 {
-inline constexpr std::uint32_t k_invalid_index = 0;
-inline constexpr std::uint32_t k_free_index = 0xFFFF'FFFFu;
+inline constexpr std::uint32_t INVALID_INDEX = 0;
+inline constexpr std::uint32_t FREE_INDEX = 0xFFFF'FFFFu;
 
 template <typename Keyed>
-inline constexpr bool is_keyed_v = std::is_same_v<Keyed, keyed_t>;
+inline constexpr bool is_keyed_v = std::is_same_v<Keyed, keyed>;
 
-// MARK: storage_t
+// MARK: storage_T
 template <typename T>
-union storage_t
+union storage_T
 {
+public:
     T value;
     char empty;
-    constexpr storage_t() noexcept
-        : empty{ '\0' }
-    {
-    }
-    constexpr ~storage_t()
-    {
-    }
-    storage_t(const storage_t&) = delete;
-    storage_t& operator=(const storage_t&) = delete;
+public:
+    constexpr storage_T() noexcept : empty{ '\0' } {}
+    storage_T(const storage_T&) = delete;
+    storage_T& operator=(const storage_T&) = delete;
+    constexpr ~storage_T() {}
 };
 
-// MARK: name_holder_t
+// MARK: name_holder_T
 template <bool Keyed>
-struct name_holder_t
+struct name_holder_T
 {
     std::string name;
 };
 
 template <>
-struct name_holder_t<false>
+struct name_holder_T<false>
 {
 };
 
-// MARK: node_t
+// MARK: node_T
 template <typename T, bool Keyed>
-struct node_t
+struct node_T
 {
-    constexpr node_t() noexcept
-        : storage{}
-    {
-    }
-    node_t(const node_t&) = delete;
-    node_t& operator=(const node_t&) = delete;
-    node_t(node_t&&) = delete;
-    node_t& operator=(node_t&&) = delete;
-    constexpr ~node_t() = default;
-    std::uint32_t parent{ k_free_index };
-    std::uint32_t first_child{ k_invalid_index };
-    std::uint32_t last_child{ k_invalid_index };
-    std::uint32_t prev_sibling{ k_invalid_index };
-    std::uint32_t next_sibling{ k_invalid_index };
-    std::uint32_t generation{ 1 };
-    storage_t<T> storage;
-    [[no_unique_address]] name_holder_t<Keyed> name;
+public:
+    std::uint32_t parent { FREE_INDEX };
+    std::uint32_t first_child { INVALID_INDEX };
+    std::uint32_t last_child { INVALID_INDEX };
+    std::uint32_t prev_sibling { INVALID_INDEX };
+    std::uint32_t next_sibling { INVALID_INDEX };
+    std::uint32_t generation { 1 };
+    storage_T<T> storage;
+    [[no_unique_address]] name_holder_T<Keyed> name;
+public:
+    constexpr node_T() noexcept : storage{} {}
+    node_T(const node_T&) = delete;
+    node_T& operator=(const node_T&) = delete;
+    node_T(node_T&&) = delete;
+    node_T& operator=(node_T&&) = delete;
+    constexpr ~node_T() = default;
 };
 
 // MARK: node_name_of
 template <typename T, bool Keyed>
-constexpr auto node_name_of(const node_t<T, Keyed>& node) noexcept -> std::string_view
+constexpr auto node_name_of(const node_T<T, Keyed>& node) noexcept -> std::string_view
 {
     if constexpr (Keyed)
         return std::string_view{ node.name.name.data(), node.name.name.size() };
@@ -105,7 +99,7 @@ constexpr auto node_name_of(const node_t<T, Keyed>& node) noexcept -> std::strin
 
 // MARK: clear_name_of
 template <typename T, bool Keyed>
-constexpr void clear_name_of(node_t<T, Keyed>& node) noexcept
+constexpr void clear_name_of(node_T<T, Keyed>& node) noexcept
 {
     if constexpr (Keyed)
         node.name.name.clear();
@@ -115,7 +109,7 @@ constexpr void clear_name_of(node_t<T, Keyed>& node) noexcept
 
 // MARK: move_name_of
 template <typename T, bool Keyed>
-constexpr void move_name_of(node_t<T, Keyed>& target, node_t<T, Keyed>& source)
+constexpr void move_name_of(node_T<T, Keyed>& target, node_T<T, Keyed>& source)
 {
     if constexpr (Keyed)
         target.name.name = std::move(source.name.name);
@@ -126,65 +120,61 @@ constexpr void move_name_of(node_t<T, Keyed>& target, node_t<T, Keyed>& source)
     }
 }
 
-// MARK: node_iterator_t
+// MARK: node_iterator_T
 template <typename Arena>
-class node_iterator_t final
+class node_iterator_T final
 {
 public:
     using iterator_concept = std::forward_iterator_tag;
     using iterator_category = std::forward_iterator_tag;
-    using value_type = hierarchy_node_handle_t;
+    using value_type = hierarchy_node_handle_T;
     using difference_type = std::ptrdiff_t;
-    using reference = hierarchy_node_handle_t;
+    using reference = hierarchy_node_handle_T;
     using pointer = void;
 private:
-    const Arena* m_owner{ nullptr };
-    std::uint32_t m_index{ k_invalid_index };
+    const Arena* m_owner { nullptr };
+    std::uint32_t m_index { INVALID_INDEX };
 public:
-    constexpr node_iterator_t() noexcept = default;
-    constexpr node_iterator_t(const Arena* owner, std::uint32_t index) noexcept :
+    constexpr node_iterator_T() noexcept = default;
+    constexpr node_iterator_T(const Arena* owner, std::uint32_t index) noexcept :
         m_owner{ owner },
-        m_index{ index }
-    {
-    }
+        m_index{ index } {}
 public:
-    constexpr auto operator*() const noexcept -> hierarchy_node_handle_t
+    constexpr auto operator*() const noexcept -> hierarchy_node_handle_T
     {
-        assert(m_owner != nullptr && m_index != k_invalid_index && "hierarchy: dereference of end iterator");
+        assert(m_owner != nullptr && m_index != INVALID_INDEX && "hierarchy: dereference of end iterator");
         return m_owner->handle_of_(m_index);
     }
-    constexpr auto operator++() noexcept -> node_iterator_t&
+    constexpr auto operator++() noexcept -> node_iterator_T&
     {
-        assert(m_owner != nullptr && m_index != k_invalid_index && "hierarchy: increment of end iterator");
+        assert(m_owner != nullptr && m_index != INVALID_INDEX && "hierarchy: increment of end iterator");
         m_index = m_owner->slot_(m_index).next_sibling;
         return *this;
     }
-    constexpr auto operator++(int) noexcept -> node_iterator_t
+    constexpr auto operator++(int) noexcept -> node_iterator_T
     {
-        node_iterator_t temp{ *this };
+        node_iterator_T temp{ *this };
         ++(*this);
         return temp;
     }
-    friend constexpr bool operator==(const node_iterator_t&, const node_iterator_t&) noexcept = default;
+    friend constexpr bool operator==(const node_iterator_T&, const node_iterator_T&) noexcept = default;
 };
 
-// MARK: node_range_t
+// MARK: node_range_T
 template <typename Iterator>
-class node_range_t final
+class node_range_T final
 {
 public:
     using iterator = Iterator;
     using const_iterator = Iterator;
 private:
-    iterator m_begin{};
-    iterator m_end{};
+    iterator m_begin {};
+    iterator m_end {};
 public:
-    constexpr node_range_t() noexcept = default;
-    constexpr node_range_t(iterator first, iterator last) noexcept :
+    constexpr node_range_T() noexcept = default;
+    constexpr node_range_T(iterator first, iterator last) noexcept :
         m_begin{ first },
-        m_end{ last }
-    {
-    }
+        m_end{ last } {}
 public:
     constexpr auto begin() const noexcept -> iterator
     {
@@ -200,27 +190,27 @@ public:
     }
 };
 
-// MARK: dynamic_slots_t
+// MARK: dynamic_slots_T
 template <typename T, bool Keyed>
-class dynamic_slots_t final
+class dynamic_slots_T final
 {
 public:
     using value_type = T;
-    using node_type = node_t<T, Keyed>;
+    using node_type = node_T<T, Keyed>;
     static constexpr bool s_keyed = Keyed;
     static constexpr bool s_inline_slots = false;
     static constexpr bool s_stealable = true;
 private:
     using node_allocator = std::allocator<node_type>;
-    node_type* m_nodes{ nullptr };
-    std::uint32_t m_capacity{ 0 };
+    node_type* m_nodes { nullptr };
+    std::uint32_t m_capacity { 0 };
 public:
-    constexpr dynamic_slots_t() noexcept = default;
-    dynamic_slots_t(const dynamic_slots_t&) = delete;
-    dynamic_slots_t& operator=(const dynamic_slots_t&) = delete;
-    dynamic_slots_t(dynamic_slots_t&&) = delete;
-    dynamic_slots_t& operator=(dynamic_slots_t&&) = delete;
-    constexpr ~dynamic_slots_t() = default;
+    constexpr dynamic_slots_T() noexcept = default;
+    dynamic_slots_T(const dynamic_slots_T&) = delete;
+    dynamic_slots_T& operator=(const dynamic_slots_T&) = delete;
+    dynamic_slots_T(dynamic_slots_T&&) = delete;
+    dynamic_slots_T& operator=(dynamic_slots_T&&) = delete;
+    constexpr ~dynamic_slots_T() = default;
 public:
     constexpr auto capacity() const noexcept -> std::uint32_t
     {
@@ -258,7 +248,7 @@ public:
                 node_pending = true;
                 node_type& target = new_nodes[constructed];
                 node_type& source = m_nodes[constructed];
-                if (constructed != k_invalid_index && source.parent != k_free_index)
+                if (constructed != INVALID_INDEX && source.parent != FREE_INDEX)
                 {
                     std::construct_at(
                         std::addressof(target.storage.value),
@@ -288,7 +278,7 @@ public:
             }
             for (std::uint32_t index = 0; index < constructed; ++index)
             {
-                if (index != k_invalid_index && new_nodes[index].parent != k_free_index)
+                if (index != INVALID_INDEX && new_nodes[index].parent != FREE_INDEX)
                     std::destroy_at(std::addressof(new_nodes[index].storage.value));
                 std::destroy_at(new_nodes + index);
             }
@@ -297,7 +287,7 @@ public:
         }
         for (std::uint32_t index = 0; index < used; ++index)
         {
-            if (index != k_invalid_index && m_nodes[index].parent != k_free_index)
+            if (index != INVALID_INDEX && m_nodes[index].parent != FREE_INDEX)
                 std::destroy_at(std::addressof(m_nodes[index].storage.value));
             std::destroy_at(m_nodes + index);
         }
@@ -320,14 +310,14 @@ public:
         m_nodes = nullptr;
         m_capacity = 0;
     }
-    constexpr void steal_from(dynamic_slots_t& other) noexcept
+    constexpr void steal_from(dynamic_slots_T& other) noexcept
     {
         m_nodes = other.m_nodes;
         m_capacity = other.m_capacity;
         other.m_nodes = nullptr;
         other.m_capacity = 0;
     }
-    constexpr void swap_with(dynamic_slots_t& other) noexcept
+    constexpr void swap_with(dynamic_slots_T& other) noexcept
     {
         node_type* nodes = m_nodes;
         m_nodes = other.m_nodes;
@@ -351,25 +341,25 @@ private:
     }
 };
 
-// MARK: fixed_slots_t
+// MARK: fixed_slots_T
 template <typename T, std::size_t SlotCount, bool Keyed>
-class fixed_slots_t final
+class fixed_slots_T final
 {
 public:
     using value_type = T;
-    using node_type = node_t<T, Keyed>;
+    using node_type = node_T<T, Keyed>;
     static constexpr bool s_keyed = Keyed;
     static constexpr bool s_inline_slots = true;
     static constexpr bool s_stealable = false;
 private:
-    node_type m_slots[SlotCount]{};
+    node_type m_slots[SlotCount] {};
 public:
-    constexpr fixed_slots_t() noexcept = default;
-    fixed_slots_t(const fixed_slots_t&) = delete;
-    fixed_slots_t& operator=(const fixed_slots_t&) = delete;
-    fixed_slots_t(fixed_slots_t&&) = delete;
-    fixed_slots_t& operator=(fixed_slots_t&&) = delete;
-    constexpr ~fixed_slots_t() = default;
+    constexpr fixed_slots_T() noexcept = default;
+    fixed_slots_T(const fixed_slots_T&) = delete;
+    fixed_slots_T& operator=(const fixed_slots_T&) = delete;
+    fixed_slots_T(fixed_slots_T&&) = delete;
+    fixed_slots_T& operator=(fixed_slots_T&&) = delete;
+    constexpr ~fixed_slots_T() = default;
 public:
     constexpr auto capacity() const noexcept -> std::uint32_t
     {
@@ -396,22 +386,19 @@ public:
     }
 };
 
-// MARK: hierarchy_arena_t
-//
-// 槽位 0 是内部哨兵：所有对外句柄 / 迭代器都只表达真实节点，
-// 哨兵不会被 roots() / children() / for_each_* 产出；句柄 index == 0 恒为无效句柄。
+// MARK: hierarchy_arena_T
 template <typename Policy, typename Keyed>
-class hierarchy_arena_t
+class hierarchy_arena_T
 {
     static_assert(
-        std::is_same_v<Keyed, void> || std::is_same_v<Keyed, keyed_t>,
-        "hierarchy requires void or keyed_t as the second template argument"
+        std::is_same_v<Keyed, void> || std::is_same_v<Keyed, keyed>,
+        "hierarchy requires void or keyed as the second template argument"
     );
     static_assert(Policy::s_keyed == is_keyed_v<Keyed>, "hierarchy policy keyed mode mismatch");
 public:
     using value_type = typename Policy::value_type;
     using keyed_type = Keyed;
-    using handle_type = hierarchy_node_handle_t;
+    using handle_type = hierarchy_node_handle_T;
     using size_type = std::size_t;
     using difference_type = std::ptrdiff_t;
     using reference = value_type&;
@@ -425,31 +412,31 @@ private:
     static_assert(!std::is_const_v<value_type>, "hierarchy requires a non-const element type");
     static_assert(!std::is_reference_v<value_type>, "hierarchy requires an object type");
 public:
-    using child_iterator = node_iterator_t<hierarchy_arena_t>;
+    using child_iterator = node_iterator_T<hierarchy_arena_T>;
     using const_child_iterator = child_iterator;
-    using child_range = node_range_t<child_iterator>;
+    using child_range = node_range_T<child_iterator>;
     using const_child_range = child_range;
     using root_iterator = child_iterator;
     using root_range = child_range;
 private:
-    template <typename IteratedArena> friend class node_iterator_t;
+    template <typename IteratedArena> friend class node_iterator_T;
     Policy m_storage;
-    std::uint32_t m_slot_count{ 0 };
-    std::uint32_t m_free_head{ k_invalid_index };
-    std::uint32_t m_first_root{ k_invalid_index };
-    std::uint32_t m_last_root{ k_invalid_index };
-    size_type m_size{ 0 };
+    std::uint32_t m_slot_count { 0 };
+    std::uint32_t m_free_head { INVALID_INDEX };
+    std::uint32_t m_first_root { INVALID_INDEX };
+    std::uint32_t m_last_root { INVALID_INDEX };
+    size_type m_size { 0 };
 public:
-    constexpr hierarchy_arena_t() noexcept
+    constexpr hierarchy_arena_T() noexcept
     {
         if constexpr (Policy::s_inline_slots)
             initialize_inline_slots_();
     }
-    hierarchy_arena_t(const hierarchy_arena_t&) = delete;
-    hierarchy_arena_t& operator=(const hierarchy_arena_t&) = delete;
-    hierarchy_arena_t(hierarchy_arena_t&&) = delete;
-    hierarchy_arena_t& operator=(hierarchy_arena_t&&) = delete;
-    constexpr ~hierarchy_arena_t()
+    hierarchy_arena_T(const hierarchy_arena_T&) = delete;
+    hierarchy_arena_T& operator=(const hierarchy_arena_T&) = delete;
+    hierarchy_arena_T(hierarchy_arena_T&&) = delete;
+    hierarchy_arena_T& operator=(hierarchy_arena_T&&) = delete;
+    constexpr ~hierarchy_arena_T()
     {
         destroy_storage_();
     }
@@ -464,62 +451,62 @@ public:
     }
     constexpr auto roots() const noexcept -> root_range
     {
-        return root_range{ root_iterator{ this, m_first_root }, root_iterator{ this, k_invalid_index } };
+        return root_range{ root_iterator{ this, m_first_root }, root_iterator{ this, INVALID_INDEX } };
     }
 public:
-    constexpr auto contains(hierarchy_node_handle_t node_handle) const noexcept -> bool
+    constexpr auto contains(hierarchy_node_handle_T node_handle) const noexcept -> bool
     {
-        if (node_handle.index == k_invalid_index || node_handle.index >= m_slot_count)
+        if (node_handle.index == INVALID_INDEX || node_handle.index >= m_slot_count)
             return false;
         const node_type& node = slot_(node_handle.index);
-        return node.generation == node_handle.generation && node.parent != k_free_index;
+        return node.generation == node_handle.generation && node.parent != FREE_INDEX;
     }
-    constexpr auto get(hierarchy_node_handle_t node_handle) noexcept -> reference
+    constexpr auto get(hierarchy_node_handle_T node_handle) noexcept -> reference
     {
         assert(contains(node_handle) && "hierarchy::get: invalid handle");
         return value_of_(node_handle.index);
     }
-    constexpr auto get(hierarchy_node_handle_t node_handle) const noexcept -> const_reference
+    constexpr auto get(hierarchy_node_handle_T node_handle) const noexcept -> const_reference
     {
         assert(contains(node_handle) && "hierarchy::get: invalid handle");
         return value_of_(node_handle.index);
     }
-    constexpr auto parent(hierarchy_node_handle_t node_handle) const noexcept -> hierarchy_node_handle_t
+    constexpr auto parent(hierarchy_node_handle_T node_handle) const noexcept -> hierarchy_node_handle_T
     {
         assert(contains(node_handle) && "hierarchy::parent: invalid handle");
         return handle_of_(slot_(node_handle.index).parent);
     }
-    constexpr auto is_root(hierarchy_node_handle_t node_handle) const noexcept -> bool
+    constexpr auto is_root(hierarchy_node_handle_T node_handle) const noexcept -> bool
     {
         assert(contains(node_handle) && "hierarchy::is_root: invalid handle");
-        return slot_(node_handle.index).parent == k_invalid_index;
+        return slot_(node_handle.index).parent == INVALID_INDEX;
     }
-    constexpr auto count_children(hierarchy_node_handle_t node_handle) const noexcept -> size_type
+    constexpr auto count_children(hierarchy_node_handle_T node_handle) const noexcept -> size_type
     {
         assert(contains(node_handle) && "hierarchy::count_children: invalid handle");
         size_type count = 0;
-        for (std::uint32_t child = slot_(node_handle.index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(node_handle.index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
             ++count;
         return count;
     }
-    constexpr auto children(hierarchy_node_handle_t node_handle) const noexcept -> child_range
+    constexpr auto children(hierarchy_node_handle_T node_handle) const noexcept -> child_range
     {
         assert(contains(node_handle) && "hierarchy::children: invalid handle");
         return child_range{
             child_iterator{ this, slot_(node_handle.index).first_child },
-            child_iterator{ this, k_invalid_index }
+            child_iterator{ this, INVALID_INDEX }
         };
     }
 public:
     template <typename... Args>
-    constexpr auto emplace_back(hierarchy_node_handle_t parent_handle, Args&&... args) -> hierarchy_node_handle_t
+    constexpr auto emplace_back(hierarchy_node_handle_T parent_handle, Args&&... args) -> hierarchy_node_handle_T
     {
         assert(
-            (parent_handle.index == k_invalid_index || contains(parent_handle)) &&
+            (parent_handle.index == INVALID_INDEX || contains(parent_handle)) &&
             "hierarchy::emplace_back: invalid parent handle"
         );
         const std::uint32_t index = create_node_(std::forward<Args>(args)...);
-        if (parent_handle.index == k_invalid_index)
+        if (parent_handle.index == INVALID_INDEX)
             link_root_back_(index);
         else
             link_child_back_(parent_handle.index, index);
@@ -527,14 +514,14 @@ public:
         return handle_of_(index);
     }
     template <typename... Args>
-    constexpr auto emplace_front(hierarchy_node_handle_t parent_handle, Args&&... args) -> hierarchy_node_handle_t
+    constexpr auto emplace_front(hierarchy_node_handle_T parent_handle, Args&&... args) -> hierarchy_node_handle_T
     {
         assert(
-            (parent_handle.index == k_invalid_index || contains(parent_handle)) &&
+            (parent_handle.index == INVALID_INDEX || contains(parent_handle)) &&
             "hierarchy::emplace_front: invalid parent handle"
         );
         const std::uint32_t index = create_node_(std::forward<Args>(args)...);
-        if (parent_handle.index == k_invalid_index)
+        if (parent_handle.index == INVALID_INDEX)
             link_root_front_(index);
         else
             link_child_front_(parent_handle.index, index);
@@ -542,24 +529,24 @@ public:
         return handle_of_(index);
     }
     template <typename... Args>
-    constexpr auto insert(hierarchy_node_handle_t pos, hierarchy_node_handle_t parent_handle, Args&&... args) -> hierarchy_node_handle_t
+    constexpr auto insert(hierarchy_node_handle_T pos, hierarchy_node_handle_T parent_handle, Args&&... args) -> hierarchy_node_handle_T
     {
         assert(
-            (parent_handle.index == k_invalid_index || contains(parent_handle)) &&
+            (parent_handle.index == INVALID_INDEX || contains(parent_handle)) &&
             "hierarchy::insert: invalid parent handle"
         );
-        if (pos.index != k_invalid_index)
+        if (pos.index != INVALID_INDEX)
         {
             assert(contains(pos) && "hierarchy::insert: invalid position handle");
-            if (parent_handle.index == k_invalid_index)
-                assert(slot_(pos.index).parent == k_invalid_index && "hierarchy::insert: position is not a root");
+            if (parent_handle.index == INVALID_INDEX)
+                assert(slot_(pos.index).parent == INVALID_INDEX && "hierarchy::insert: position is not a root");
             else
                 assert(slot_(pos.index).parent == parent_handle.index && "hierarchy::insert: position is not a child of parent");
         }
         const std::uint32_t index = create_node_(std::forward<Args>(args)...);
-        if (pos.index == k_invalid_index)
+        if (pos.index == INVALID_INDEX)
         {
-            if (parent_handle.index == k_invalid_index)
+            if (parent_handle.index == INVALID_INDEX)
                 link_root_back_(index);
             else
                 link_child_back_(parent_handle.index, index);
@@ -570,17 +557,17 @@ public:
         return handle_of_(index);
     }
     template <typename U>
-    constexpr auto push_back(hierarchy_node_handle_t parent_handle, U&& value) -> hierarchy_node_handle_t
+    constexpr auto push_back(hierarchy_node_handle_T parent_handle, U&& value) -> hierarchy_node_handle_T
     {
         return emplace_back(parent_handle, std::forward<U>(value));
     }
     template <typename U>
-    constexpr auto push_front(hierarchy_node_handle_t parent_handle, U&& value) -> hierarchy_node_handle_t
+    constexpr auto push_front(hierarchy_node_handle_T parent_handle, U&& value) -> hierarchy_node_handle_T
     {
         return emplace_front(parent_handle, std::forward<U>(value));
     }
 public:
-    constexpr auto erase(hierarchy_node_handle_t node_handle) -> size_type
+    constexpr auto erase(hierarchy_node_handle_T node_handle) -> size_type
     {
         assert(contains(node_handle) && "hierarchy::erase: invalid handle");
         detach_(node_handle.index);
@@ -588,7 +575,7 @@ public:
         m_size -= removed;
         return removed;
     }
-    constexpr auto erase_promote(hierarchy_node_handle_t node_handle) -> hierarchy_node_handle_t
+    constexpr auto erase_promote(hierarchy_node_handle_T node_handle) -> hierarchy_node_handle_T
     {
         assert(contains(node_handle) && "hierarchy::erase_promote: invalid handle");
         const std::uint32_t index = node_handle.index;
@@ -597,36 +584,36 @@ public:
         const std::uint32_t next = slot_(index).next_sibling;
         const std::uint32_t first = slot_(index).first_child;
         const std::uint32_t last = slot_(index).last_child;
-        if (first != k_invalid_index)
+        if (first != INVALID_INDEX)
         {
-            for (std::uint32_t child = first; child != k_invalid_index; child = slot_(child).next_sibling)
+            for (std::uint32_t child = first; child != INVALID_INDEX; child = slot_(child).next_sibling)
                 slot_(child).parent = parent_index;
             slot_(first).prev_sibling = prev;
             slot_(last).next_sibling = next;
-            if (prev != k_invalid_index)
+            if (prev != INVALID_INDEX)
                 slot_(prev).next_sibling = first;
-            else if (parent_index != k_invalid_index)
+            else if (parent_index != INVALID_INDEX)
                 slot_(parent_index).first_child = first;
             else
                 m_first_root = first;
-            if (next != k_invalid_index)
+            if (next != INVALID_INDEX)
                 slot_(next).prev_sibling = last;
-            else if (parent_index != k_invalid_index)
+            else if (parent_index != INVALID_INDEX)
                 slot_(parent_index).last_child = last;
             else
                 m_last_root = last;
         }
         else
         {
-            if (prev != k_invalid_index)
+            if (prev != INVALID_INDEX)
                 slot_(prev).next_sibling = next;
-            else if (parent_index != k_invalid_index)
+            else if (parent_index != INVALID_INDEX)
                 slot_(parent_index).first_child = next;
             else
                 m_first_root = next;
-            if (next != k_invalid_index)
+            if (next != INVALID_INDEX)
                 slot_(next).prev_sibling = prev;
-            else if (parent_index != k_invalid_index)
+            else if (parent_index != INVALID_INDEX)
                 slot_(parent_index).last_child = prev;
             else
                 m_last_root = prev;
@@ -636,35 +623,35 @@ public:
         --m_size;
         return handle_of_(parent_index);
     }
-    constexpr auto extract(hierarchy_node_handle_t node_handle) -> hierarchy_node_handle_t
+    constexpr auto extract(hierarchy_node_handle_T node_handle) -> hierarchy_node_handle_T
     {
         assert(contains(node_handle) && "hierarchy::extract: invalid handle");
-        if (slot_(node_handle.index).parent == k_invalid_index)
+        if (slot_(node_handle.index).parent == INVALID_INDEX)
             return node_handle;
         detach_(node_handle.index);
         link_root_back_(node_handle.index);
         return node_handle;
     }
-    constexpr auto extract_children(hierarchy_node_handle_t node_handle) -> hierarchy_node_handle_t
+    constexpr auto extract_children(hierarchy_node_handle_T node_handle) -> hierarchy_node_handle_T
     {
         assert(contains(node_handle) && "hierarchy::extract_children: invalid handle");
         const std::uint32_t index = node_handle.index;
         const std::uint32_t first = slot_(index).first_child;
-        if (first == k_invalid_index)
+        if (first == INVALID_INDEX)
             return node_handle;
         const std::uint32_t last = slot_(index).last_child;
         const std::uint32_t parent_index = slot_(index).parent;
         const std::uint32_t next = slot_(index).next_sibling;
-        for (std::uint32_t child = first; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = first; child != INVALID_INDEX; child = slot_(child).next_sibling)
             slot_(child).parent = parent_index;
         slot_(first).prev_sibling = index;
         slot_(last).next_sibling = next;
         slot_(index).next_sibling = first;
-        slot_(index).first_child = k_invalid_index;
-        slot_(index).last_child = k_invalid_index;
-        if (next != k_invalid_index)
+        slot_(index).first_child = INVALID_INDEX;
+        slot_(index).last_child = INVALID_INDEX;
+        if (next != INVALID_INDEX)
             slot_(next).prev_sibling = last;
-        else if (parent_index != k_invalid_index)
+        else if (parent_index != INVALID_INDEX)
             slot_(parent_index).last_child = last;
         else
             m_last_root = last;
@@ -675,21 +662,21 @@ public:
         for (std::uint32_t index = 1; index < m_slot_count; ++index)
         {
             node_type& node = slot_(index);
-            if (node.parent == k_free_index)
+            if (node.parent == FREE_INDEX)
                 continue;
             std::destroy_at(std::addressof(node.storage.value));
             clear_name_of(node);
             assert(node.generation != 0xFFFF'FFFFu && "hierarchy: generation overflow");
             ++node.generation;
-            node.parent = k_free_index;
-            node.first_child = k_invalid_index;
-            node.last_child = k_invalid_index;
-            node.prev_sibling = k_invalid_index;
+            node.parent = FREE_INDEX;
+            node.first_child = INVALID_INDEX;
+            node.last_child = INVALID_INDEX;
+            node.prev_sibling = INVALID_INDEX;
             node.next_sibling = m_free_head;
             m_free_head = index;
         }
-        m_first_root = k_invalid_index;
-        m_last_root = k_invalid_index;
+        m_first_root = INVALID_INDEX;
+        m_last_root = INVALID_INDEX;
         m_size = 0;
     }
 public:
@@ -697,28 +684,28 @@ public:
     constexpr void for_each_preorder(Fn&& fn)
     {
         auto& callable = fn;
-        for (std::uint32_t root = m_first_root; root != k_invalid_index; root = slot_(root).next_sibling)
+        for (std::uint32_t root = m_first_root; root != INVALID_INDEX; root = slot_(root).next_sibling)
             preorder_(root, callable);
     }
     template <typename Fn>
     constexpr void for_each_preorder(Fn&& fn) const
     {
         auto& callable = fn;
-        for (std::uint32_t root = m_first_root; root != k_invalid_index; root = slot_(root).next_sibling)
+        for (std::uint32_t root = m_first_root; root != INVALID_INDEX; root = slot_(root).next_sibling)
             preorder_const_(root, callable);
     }
     template <typename Fn>
     constexpr void for_each_postorder(Fn&& fn)
     {
         auto& callable = fn;
-        for (std::uint32_t root = m_first_root; root != k_invalid_index; root = slot_(root).next_sibling)
+        for (std::uint32_t root = m_first_root; root != INVALID_INDEX; root = slot_(root).next_sibling)
             postorder_(root, callable);
     }
     template <typename Fn>
     constexpr void for_each_postorder(Fn&& fn) const
     {
         auto& callable = fn;
-        for (std::uint32_t root = m_first_root; root != k_invalid_index; root = slot_(root).next_sibling)
+        for (std::uint32_t root = m_first_root; root != INVALID_INDEX; root = slot_(root).next_sibling)
             postorder_const_(root, callable);
     }
     template <typename Fn>
@@ -728,7 +715,7 @@ public:
         for (size_type depth = 0; ; ++depth)
         {
             bool visited = false;
-            for (std::uint32_t root = m_first_root; root != k_invalid_index; root = slot_(root).next_sibling)
+            for (std::uint32_t root = m_first_root; root != INVALID_INDEX; root = slot_(root).next_sibling)
             {
                 if (visit_depth_(root, depth, 0, callable))
                     visited = true;
@@ -744,7 +731,7 @@ public:
         for (size_type depth = 0; ; ++depth)
         {
             bool visited = false;
-            for (std::uint32_t root = m_first_root; root != k_invalid_index; root = slot_(root).next_sibling)
+            for (std::uint32_t root = m_first_root; root != INVALID_INDEX; root = slot_(root).next_sibling)
             {
                 if (visit_depth_const_(root, depth, 0, callable))
                     visited = true;
@@ -764,19 +751,19 @@ public:
     {
         auto& compare = cmp;
         sort_root_chain_(compare);
-        for (std::uint32_t root = m_first_root; root != k_invalid_index; root = slot_(root).next_sibling)
+        for (std::uint32_t root = m_first_root; root != INVALID_INDEX; root = slot_(root).next_sibling)
             sort_subtree_(root, compare);
     }
-    constexpr void sort(hierarchy_node_handle_t parent_handle)
+    constexpr void sort(hierarchy_node_handle_T parent_handle)
     {
         sort(parent_handle, std::less<value_type>{});
     }
     template <typename Compare>
     requires (std::predicate<Compare&, value_type&, value_type&>)
-    constexpr void sort(hierarchy_node_handle_t parent_handle, Compare&& cmp)
+    constexpr void sort(hierarchy_node_handle_T parent_handle, Compare&& cmp)
     {
         auto& compare = cmp;
-        if (parent_handle.index == k_invalid_index)
+        if (parent_handle.index == INVALID_INDEX)
         {
             sort_root_chain_(compare);
             return;
@@ -785,27 +772,27 @@ public:
         sort_child_chain_(parent_handle.index, compare);
     }
 public:
-    constexpr auto operator==(const hierarchy_arena_t& other) const -> bool
+    constexpr auto operator==(const hierarchy_arena_T& other) const -> bool
     {
         if (m_size != other.m_size)
             return false;
         return equal_chain_(m_first_root, other, other.m_first_root);
     }
-    constexpr auto operator!=(const hierarchy_arena_t& other) const -> bool
+    constexpr auto operator!=(const hierarchy_arena_T& other) const -> bool
     {
         return !(*this == other);
     }
 public:
     template <typename KeyedT = Keyed>
-    requires (std::is_same_v<KeyedT, keyed_t>)
-    constexpr auto name(hierarchy_node_handle_t node_handle) const noexcept -> std::string_view
+    requires (std::is_same_v<KeyedT, keyed>)
+    constexpr auto name(hierarchy_node_handle_T node_handle) const noexcept -> std::string_view
     {
         assert(contains(node_handle) && "hierarchy::name: invalid handle");
         return node_name_of(slot_(node_handle.index));
     }
     template <typename KeyedT = Keyed>
-    requires (std::is_same_v<KeyedT, keyed_t>)
-    constexpr void set_name(hierarchy_node_handle_t node_handle, std::string_view value)
+    requires (std::is_same_v<KeyedT, keyed>)
+    constexpr void set_name(hierarchy_node_handle_T node_handle, std::string_view value)
     {
         assert(contains(node_handle) && "hierarchy::set_name: invalid handle");
         assert(value.find('/') == std::string_view::npos && "hierarchy::set_name: node name must not contain '/'");
@@ -815,28 +802,28 @@ public:
             node.name.name.assign(value.data(), value.size());
     }
     template <typename KeyedT = Keyed>
-    requires (std::is_same_v<KeyedT, keyed_t>)
-    constexpr auto find(std::string_view path) const noexcept -> hierarchy_node_handle_t
+    requires (std::is_same_v<KeyedT, keyed>)
+    constexpr auto find(std::string_view path) const noexcept -> hierarchy_node_handle_T
     {
-        return find_relative_(k_invalid_index, path);
+        return find_relative_(INVALID_INDEX, path);
     }
     template <typename KeyedT = Keyed>
-    requires (std::is_same_v<KeyedT, keyed_t>)
-    constexpr auto find(hierarchy_node_handle_t parent_handle, std::string_view path) const noexcept
--> hierarchy_node_handle_t
+    requires (std::is_same_v<KeyedT, keyed>)
+    constexpr auto find(hierarchy_node_handle_T parent_handle, std::string_view path) const noexcept
+-> hierarchy_node_handle_T
     {
         assert(contains(parent_handle) && "hierarchy::find: invalid parent handle");
         return find_relative_(parent_handle.index, path);
     }
     template <typename KeyedT = Keyed>
-    requires (std::is_same_v<KeyedT, keyed_t>)
-    constexpr auto find_or_null(std::string_view path) const noexcept -> hierarchy_node_handle_t
+    requires (std::is_same_v<KeyedT, keyed>)
+    constexpr auto find_or_null(std::string_view path) const noexcept -> hierarchy_node_handle_T
     {
         return find(path);
     }
     template <typename KeyedT = Keyed>
-    requires (std::is_same_v<KeyedT, keyed_t>)
-    constexpr auto find_or_null(hierarchy_node_handle_t parent_handle, std::string_view path) const noexcept -> hierarchy_node_handle_t
+    requires (std::is_same_v<KeyedT, keyed>)
+    constexpr auto find_or_null(hierarchy_node_handle_T parent_handle, std::string_view path) const noexcept -> hierarchy_node_handle_T
     {
         return find(parent_handle, path);
     }
@@ -846,12 +833,12 @@ protected:
         destroy_values_();
         m_storage.release_slots(m_slot_count);
         m_slot_count = 0;
-        m_free_head = k_invalid_index;
-        m_first_root = k_invalid_index;
-        m_last_root = k_invalid_index;
+        m_free_head = INVALID_INDEX;
+        m_first_root = INVALID_INDEX;
+        m_last_root = INVALID_INDEX;
         m_size = 0;
     }
-    constexpr void steal_storage_(hierarchy_arena_t& other) noexcept
+    constexpr void steal_storage_(hierarchy_arena_T& other) noexcept
     {
         static_assert(Policy::s_stealable, "hierarchy: storage policy does not support stealing");
         m_storage.steal_from(other.m_storage);
@@ -861,12 +848,12 @@ protected:
         m_last_root = other.m_last_root;
         m_size = other.m_size;
         other.m_slot_count = 0;
-        other.m_free_head = k_invalid_index;
-        other.m_first_root = k_invalid_index;
-        other.m_last_root = k_invalid_index;
+        other.m_free_head = INVALID_INDEX;
+        other.m_first_root = INVALID_INDEX;
+        other.m_last_root = INVALID_INDEX;
         other.m_size = 0;
     }
-    constexpr void swap_storage_(hierarchy_arena_t& other) noexcept
+    constexpr void swap_storage_(hierarchy_arena_T& other) noexcept
     {
         static_assert(Policy::s_stealable, "hierarchy: storage policy does not support swapping");
         m_storage.swap_with(other.m_storage);
@@ -890,8 +877,8 @@ protected:
     constexpr void clone_from_(Source& other)
     {
         clear();
-        for (std::uint32_t root = other.m_first_root; root != k_invalid_index; root = other.slot_(root).next_sibling)
-            this->template clone_subtree_<Move>(other, root, hierarchy_node_handle_t{});
+        for (std::uint32_t root = other.m_first_root; root != INVALID_INDEX; root = other.slot_(root).next_sibling)
+            this->template clone_subtree_<Move>(other, root, hierarchy_node_handle_T{});
     }
     template <typename Source>
     constexpr void move_inline_slots_(Source& other)
@@ -903,7 +890,7 @@ protected:
         {
             node_type& target = slot_(index);
             auto& source = other.slot_(index);
-            if (source.parent != k_free_index)
+            if (source.parent != FREE_INDEX)
                 std::construct_at(std::addressof(target.storage.value), std::move(source.storage.value));
             target.parent = source.parent;
             target.first_child = source.first_child;
@@ -922,9 +909,9 @@ protected:
     }
 private:
     template <bool Move, typename Source>
-    constexpr auto clone_subtree_(Source& other, std::uint32_t index, hierarchy_node_handle_t parent_handle) -> hierarchy_node_handle_t
+    constexpr auto clone_subtree_(Source& other, std::uint32_t index, hierarchy_node_handle_T parent_handle) -> hierarchy_node_handle_T
     {
-        hierarchy_node_handle_t copied{};
+        hierarchy_node_handle_T copied{};
         if constexpr (Move)
             copied = emplace_back(parent_handle, std::move(other.value_of_(index)));
         else
@@ -936,7 +923,7 @@ private:
             else
                 slot_(copied.index).name.name = other.slot_(index).name.name;
         }
-        for (std::uint32_t child = other.slot_(index).first_child; child != k_invalid_index; child = other.slot_(child).next_sibling)
+        for (std::uint32_t child = other.slot_(index).first_child; child != INVALID_INDEX; child = other.slot_(child).next_sibling)
             this->template clone_subtree_<Move>(other, child, copied);
         return copied;
     }
@@ -945,26 +932,26 @@ private:
         const std::uint32_t capacity = m_storage.capacity();
         assert(capacity >= 2 && "fixed_hierarchy: at least one usable slot plus the sentinel is required");
         node_type& sentinel = slot_(0);
-        sentinel.parent = k_invalid_index;
-        sentinel.first_child = k_invalid_index;
-        sentinel.last_child = k_invalid_index;
-        sentinel.prev_sibling = k_invalid_index;
-        sentinel.next_sibling = k_invalid_index;
+        sentinel.parent = INVALID_INDEX;
+        sentinel.first_child = INVALID_INDEX;
+        sentinel.last_child = INVALID_INDEX;
+        sentinel.prev_sibling = INVALID_INDEX;
+        sentinel.next_sibling = INVALID_INDEX;
         sentinel.generation = 1;
         for (std::uint32_t index = 1; index < capacity; ++index)
         {
             node_type& node = slot_(index);
-            node.parent = k_free_index;
-            node.first_child = k_invalid_index;
-            node.last_child = k_invalid_index;
-            node.prev_sibling = k_invalid_index;
-            node.next_sibling = index + 1 < capacity ? index + 1 : k_invalid_index;
+            node.parent = FREE_INDEX;
+            node.first_child = INVALID_INDEX;
+            node.last_child = INVALID_INDEX;
+            node.prev_sibling = INVALID_INDEX;
+            node.next_sibling = index + 1 < capacity ? index + 1 : INVALID_INDEX;
             node.generation = 1;
         }
         m_slot_count = capacity;
         m_free_head = 1;
-        m_first_root = k_invalid_index;
-        m_last_root = k_invalid_index;
+        m_first_root = INVALID_INDEX;
+        m_last_root = INVALID_INDEX;
         m_size = 0;
     }
     constexpr void destroy_values_() noexcept
@@ -972,7 +959,7 @@ private:
         for (std::uint32_t index = 1; index < m_slot_count; ++index)
         {
             node_type& node = slot_(index);
-            if (node.parent != k_free_index)
+            if (node.parent != FREE_INDEX)
                 std::destroy_at(std::addressof(node.storage.value));
         }
     }
@@ -992,11 +979,11 @@ private:
     {
         return slot_(index).storage.value;
     }
-    constexpr auto handle_of_(std::uint32_t index) const noexcept -> hierarchy_node_handle_t
+    constexpr auto handle_of_(std::uint32_t index) const noexcept -> hierarchy_node_handle_T
     {
-        if (index == k_invalid_index)
-            return hierarchy_node_handle_t{};
-        return hierarchy_node_handle_t{ index, slot_(index).generation };
+        if (index == INVALID_INDEX)
+            return hierarchy_node_handle_T{};
+        return hierarchy_node_handle_T{ index, slot_(index).generation };
     }
     constexpr void ensure_sentinel_()
     {
@@ -1006,27 +993,27 @@ private:
         m_storage.prepare_slot(0);
         ++m_slot_count;
         node_type& sentinel = slot_(0);
-        sentinel.parent = k_invalid_index;
-        sentinel.first_child = k_invalid_index;
-        sentinel.last_child = k_invalid_index;
-        sentinel.prev_sibling = k_invalid_index;
-        sentinel.next_sibling = k_invalid_index;
+        sentinel.parent = INVALID_INDEX;
+        sentinel.first_child = INVALID_INDEX;
+        sentinel.last_child = INVALID_INDEX;
+        sentinel.prev_sibling = INVALID_INDEX;
+        sentinel.next_sibling = INVALID_INDEX;
         sentinel.generation = 1;
     }
     constexpr auto acquire_slot_() -> std::uint32_t
     {
         ensure_sentinel_();
-        std::uint32_t index = k_invalid_index;
-        if (m_free_head != k_invalid_index)
+        std::uint32_t index = INVALID_INDEX;
+        if (m_free_head != INVALID_INDEX)
         {
             index = m_free_head;
             node_type& node = slot_(index);
             m_free_head = node.next_sibling;
-            node.parent = k_invalid_index;
-            node.first_child = k_invalid_index;
-            node.last_child = k_invalid_index;
-            node.prev_sibling = k_invalid_index;
-            node.next_sibling = k_invalid_index;
+            node.parent = INVALID_INDEX;
+            node.first_child = INVALID_INDEX;
+            node.last_child = INVALID_INDEX;
+            node.prev_sibling = INVALID_INDEX;
+            node.next_sibling = INVALID_INDEX;
             clear_name_of(node);
         }
         else
@@ -1036,27 +1023,27 @@ private:
             m_storage.prepare_slot(index);
             ++m_slot_count;
             node_type& node = slot_(index);
-            node.parent = k_invalid_index;
-            node.first_child = k_invalid_index;
-            node.last_child = k_invalid_index;
-            node.prev_sibling = k_invalid_index;
-            node.next_sibling = k_invalid_index;
+            node.parent = INVALID_INDEX;
+            node.first_child = INVALID_INDEX;
+            node.last_child = INVALID_INDEX;
+            node.prev_sibling = INVALID_INDEX;
+            node.next_sibling = INVALID_INDEX;
             node.generation = 1;
         }
         return index;
     }
     constexpr void release_slot_(std::uint32_t index) noexcept
     {
-        assert(index != k_invalid_index && "hierarchy: release of sentinel slot");
+        assert(index != INVALID_INDEX && "hierarchy: release of sentinel slot");
         assert(index < m_slot_count && "hierarchy: release of unknown slot");
         node_type& node = slot_(index);
         assert(node.generation != 0xFFFF'FFFFu && "hierarchy: generation overflow");
         ++node.generation;
         clear_name_of(node);
-        node.parent = k_free_index;
-        node.first_child = k_invalid_index;
-        node.last_child = k_invalid_index;
-        node.prev_sibling = k_invalid_index;
+        node.parent = FREE_INDEX;
+        node.first_child = INVALID_INDEX;
+        node.last_child = INVALID_INDEX;
+        node.prev_sibling = INVALID_INDEX;
         node.next_sibling = m_free_head;
         m_free_head = index;
     }
@@ -1078,10 +1065,10 @@ private:
     constexpr void link_root_back_(std::uint32_t index) noexcept
     {
         node_type& node = slot_(index);
-        node.parent = k_invalid_index;
+        node.parent = INVALID_INDEX;
         node.prev_sibling = m_last_root;
-        node.next_sibling = k_invalid_index;
-        if (m_last_root != k_invalid_index)
+        node.next_sibling = INVALID_INDEX;
+        if (m_last_root != INVALID_INDEX)
             slot_(m_last_root).next_sibling = index;
         else
             m_first_root = index;
@@ -1090,10 +1077,10 @@ private:
     constexpr void link_root_front_(std::uint32_t index) noexcept
     {
         node_type& node = slot_(index);
-        node.parent = k_invalid_index;
-        node.prev_sibling = k_invalid_index;
+        node.parent = INVALID_INDEX;
+        node.prev_sibling = INVALID_INDEX;
         node.next_sibling = m_first_root;
-        if (m_first_root != k_invalid_index)
+        if (m_first_root != INVALID_INDEX)
             slot_(m_first_root).prev_sibling = index;
         else
             m_last_root = index;
@@ -1104,8 +1091,8 @@ private:
         node_type& node = slot_(index);
         node.parent = parent_index;
         node.prev_sibling = slot_(parent_index).last_child;
-        node.next_sibling = k_invalid_index;
-        if (slot_(parent_index).last_child != k_invalid_index)
+        node.next_sibling = INVALID_INDEX;
+        if (slot_(parent_index).last_child != INVALID_INDEX)
             slot_(slot_(parent_index).last_child).next_sibling = index;
         else
             slot_(parent_index).first_child = index;
@@ -1115,9 +1102,9 @@ private:
     {
         node_type& node = slot_(index);
         node.parent = parent_index;
-        node.prev_sibling = k_invalid_index;
+        node.prev_sibling = INVALID_INDEX;
         node.next_sibling = slot_(parent_index).first_child;
-        if (slot_(parent_index).first_child != k_invalid_index)
+        if (slot_(parent_index).first_child != INVALID_INDEX)
             slot_(slot_(parent_index).first_child).prev_sibling = index;
         else
             slot_(parent_index).last_child = index;
@@ -1131,9 +1118,9 @@ private:
         node.parent = parent_index;
         node.prev_sibling = prev;
         node.next_sibling = pos;
-        if (prev != k_invalid_index)
+        if (prev != INVALID_INDEX)
             slot_(prev).next_sibling = index;
-        else if (parent_index != k_invalid_index)
+        else if (parent_index != INVALID_INDEX)
             slot_(parent_index).first_child = index;
         else
             m_first_root = index;
@@ -1145,37 +1132,37 @@ private:
         const std::uint32_t parent_index = node.parent;
         const std::uint32_t prev = node.prev_sibling;
         const std::uint32_t next = node.next_sibling;
-        if (parent_index != k_invalid_index)
+        if (parent_index != INVALID_INDEX)
         {
-            if (prev != k_invalid_index)
+            if (prev != INVALID_INDEX)
                 slot_(prev).next_sibling = next;
             else
                 slot_(parent_index).first_child = next;
-            if (next != k_invalid_index)
+            if (next != INVALID_INDEX)
                 slot_(next).prev_sibling = prev;
             else
                 slot_(parent_index).last_child = prev;
         }
         else
         {
-            if (prev != k_invalid_index)
+            if (prev != INVALID_INDEX)
                 slot_(prev).next_sibling = next;
             else
                 m_first_root = next;
-            if (next != k_invalid_index)
+            if (next != INVALID_INDEX)
                 slot_(next).prev_sibling = prev;
             else
                 m_last_root = prev;
         }
-        node.parent = k_invalid_index;
-        node.prev_sibling = k_invalid_index;
-        node.next_sibling = k_invalid_index;
+        node.parent = INVALID_INDEX;
+        node.prev_sibling = INVALID_INDEX;
+        node.next_sibling = INVALID_INDEX;
     }
     constexpr auto destroy_subtree_(std::uint32_t index) -> size_type
     {
         size_type removed = 0;
         std::uint32_t child = slot_(index).first_child;
-        while (child != k_invalid_index)
+        while (child != INVALID_INDEX)
         {
             const std::uint32_t next = slot_(child).next_sibling;
             removed += destroy_subtree_(child);
@@ -1189,11 +1176,11 @@ private:
     template <typename Compare>
     constexpr void sort_root_chain_(Compare& compare)
     {
-        if (m_first_root == k_invalid_index || slot_(m_first_root).next_sibling == k_invalid_index)
+        if (m_first_root == INVALID_INDEX || slot_(m_first_root).next_sibling == INVALID_INDEX)
             return;
         const std::uint32_t sorted = merge_sort_(m_first_root, compare);
-        std::uint32_t previous = k_invalid_index;
-        for (std::uint32_t node = sorted; node != k_invalid_index; node = slot_(node).next_sibling)
+        std::uint32_t previous = INVALID_INDEX;
+        for (std::uint32_t node = sorted; node != INVALID_INDEX; node = slot_(node).next_sibling)
         {
             slot_(node).prev_sibling = previous;
             previous = node;
@@ -1205,11 +1192,11 @@ private:
     constexpr void sort_child_chain_(std::uint32_t parent_index, Compare& compare)
     {
         const std::uint32_t first = slot_(parent_index).first_child;
-        if (first == k_invalid_index || slot_(first).next_sibling == k_invalid_index)
+        if (first == INVALID_INDEX || slot_(first).next_sibling == INVALID_INDEX)
             return;
         const std::uint32_t sorted = merge_sort_(first, compare);
-        std::uint32_t previous = k_invalid_index;
-        for (std::uint32_t node = sorted; node != k_invalid_index; node = slot_(node).next_sibling)
+        std::uint32_t previous = INVALID_INDEX;
+        for (std::uint32_t node = sorted; node != INVALID_INDEX; node = slot_(node).next_sibling)
         {
             slot_(node).prev_sibling = previous;
             previous = node;
@@ -1220,17 +1207,17 @@ private:
     template <typename Compare>
     constexpr auto merge_sort_(std::uint32_t head, Compare& compare) -> std::uint32_t
     {
-        if (head == k_invalid_index || slot_(head).next_sibling == k_invalid_index)
+        if (head == INVALID_INDEX || slot_(head).next_sibling == INVALID_INDEX)
             return head;
         std::uint32_t slow = head;
         std::uint32_t fast = slot_(head).next_sibling;
-        while (fast != k_invalid_index && slot_(fast).next_sibling != k_invalid_index)
+        while (fast != INVALID_INDEX && slot_(fast).next_sibling != INVALID_INDEX)
         {
             slow = slot_(slow).next_sibling;
             fast = slot_(slot_(fast).next_sibling).next_sibling;
         }
         const std::uint32_t right_head = slot_(slow).next_sibling;
-        slot_(slow).next_sibling = k_invalid_index;
+        slot_(slow).next_sibling = INVALID_INDEX;
         const std::uint32_t left = merge_sort_(head, compare);
         const std::uint32_t right = merge_sort_(right_head, compare);
         return merge_(left, right, compare);
@@ -1238,11 +1225,11 @@ private:
     template <typename Compare>
     constexpr auto merge_(std::uint32_t left, std::uint32_t right, Compare& compare) -> std::uint32_t
     {
-        std::uint32_t merged = k_invalid_index;
-        std::uint32_t last = k_invalid_index;
-        while (left != k_invalid_index && right != k_invalid_index)
+        std::uint32_t merged = INVALID_INDEX;
+        std::uint32_t last = INVALID_INDEX;
+        while (left != INVALID_INDEX && right != INVALID_INDEX)
         {
-            std::uint32_t chosen = k_invalid_index;
+            std::uint32_t chosen = INVALID_INDEX;
             if (compare(value_of_(right), value_of_(left)))
             {
                 chosen = right;
@@ -1253,14 +1240,14 @@ private:
                 chosen = left;
                 left = slot_(left).next_sibling;
             }
-            if (last != k_invalid_index)
+            if (last != INVALID_INDEX)
                 slot_(last).next_sibling = chosen;
             else
                 merged = chosen;
             last = chosen;
         }
-        const std::uint32_t rest = left != k_invalid_index ? left : right;
-        if (last != k_invalid_index)
+        const std::uint32_t rest = left != INVALID_INDEX ? left : right;
+        if (last != INVALID_INDEX)
             slot_(last).next_sibling = rest;
         else
             merged = rest;
@@ -1270,7 +1257,7 @@ private:
     constexpr void sort_subtree_(std::uint32_t index, Compare& compare)
     {
         sort_child_chain_(index, compare);
-        for (std::uint32_t child = slot_(index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
             sort_subtree_(child, compare);
     }
 private:
@@ -1278,27 +1265,27 @@ private:
     constexpr void preorder_(std::uint32_t index, Fn& fn)
     {
         fn(handle_of_(index), value_of_(index));
-        for (std::uint32_t child = slot_(index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
             preorder_(child, fn);
     }
     template <typename Fn>
     constexpr void preorder_const_(std::uint32_t index, Fn& fn) const
     {
         fn(handle_of_(index), value_of_(index));
-        for (std::uint32_t child = slot_(index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
             preorder_const_(child, fn);
     }
     template <typename Fn>
     constexpr void postorder_(std::uint32_t index, Fn& fn)
     {
-        for (std::uint32_t child = slot_(index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
             postorder_(child, fn);
         fn(handle_of_(index), value_of_(index));
     }
     template <typename Fn>
     constexpr void postorder_const_(std::uint32_t index, Fn& fn) const
     {
-        for (std::uint32_t child = slot_(index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
             postorder_const_(child, fn);
         fn(handle_of_(index), value_of_(index));
     }
@@ -1311,7 +1298,7 @@ private:
             return true;
         }
         bool visited = false;
-        for (std::uint32_t child = slot_(index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
         {
             if (visit_depth_(child, target, depth + 1, fn))
                 visited = true;
@@ -1327,7 +1314,7 @@ private:
             return true;
         }
         bool visited = false;
-        for (std::uint32_t child = slot_(index).first_child; child != k_invalid_index; child = slot_(child).next_sibling)
+        for (std::uint32_t child = slot_(index).first_child; child != INVALID_INDEX; child = slot_(child).next_sibling)
         {
             if (visit_depth_const_(child, target, depth + 1, fn))
                 visited = true;
@@ -1335,9 +1322,9 @@ private:
         return visited;
     }
 private:
-    constexpr auto equal_chain_(std::uint32_t left, const hierarchy_arena_t& other, std::uint32_t right) const -> bool
+    constexpr auto equal_chain_(std::uint32_t left, const hierarchy_arena_T& other, std::uint32_t right) const -> bool
     {
-        while (left != k_invalid_index && right != k_invalid_index)
+        while (left != INVALID_INDEX && right != INVALID_INDEX)
         {
             if (!(value_of_(left) == other.value_of_(right)))
                 return false;
@@ -1346,9 +1333,9 @@ private:
             left = slot_(left).next_sibling;
             right = other.slot_(right).next_sibling;
         }
-        return left == k_invalid_index && right == k_invalid_index;
+        return left == INVALID_INDEX && right == INVALID_INDEX;
     }
-    constexpr auto find_relative_(std::uint32_t parent_index, std::string_view path) const noexcept -> hierarchy_node_handle_t
+    constexpr auto find_relative_(std::uint32_t parent_index, std::string_view path) const noexcept -> hierarchy_node_handle_T
     {
         std::size_t position = 0;
         std::uint32_t current = parent_index;
@@ -1363,9 +1350,9 @@ private:
             while (position < path.size() && path[position] != '/')
                 ++position;
             const std::string_view segment = path.substr(start, position - start);
-            std::uint32_t child = current == k_invalid_index ? m_first_root : slot_(current).first_child;
-            std::uint32_t found = k_invalid_index;
-            while (child != k_invalid_index)
+            std::uint32_t child = current == INVALID_INDEX ? m_first_root : slot_(current).first_child;
+            std::uint32_t found = INVALID_INDEX;
+            while (child != INVALID_INDEX)
             {
                 const std::string_view child_name = node_name_of(slot_(child));
                 if (!child_name.empty() && child_name == segment)
@@ -1375,22 +1362,20 @@ private:
                 }
                 child = slot_(child).next_sibling;
             }
-            if (found == k_invalid_index)
-                return hierarchy_node_handle_t{};
+            if (found == INVALID_INDEX)
+                return hierarchy_node_handle_T{};
             current = found;
             matched = true;
         }
-        if (!matched || current == k_invalid_index)
-            return hierarchy_node_handle_t{};
+        if (!matched || current == INVALID_INDEX)
+            return hierarchy_node_handle_T{};
         return handle_of_(current);
     }
 };
 }
 }
-
-// MARK: public aliases
 namespace kawaii::utl
 {
-using keyed = ::kawaii_internal::utl::keyed_t;
-using hierarchy_node_handle = ::kawaii_internal::utl::hierarchy_node_handle_t;
+using ::kawaii_internal::utl::keyed;
+using hierarchy_node_handle = ::kawaii_internal::utl::hierarchy_node_handle_T;
 }
