@@ -44,14 +44,14 @@ template <typename Key>
 using key_owner_t = typename key_owner<Key>::type;
 // MARK: entry
 template <typename T, typename Attribute>
-struct type_attribute_entry final
+struct type_attribute_entry
 {
     using owner_type = T;
     using attribute_type = Attribute;
     Attribute value;
 };
 template <typename T, auto Item, typename Attribute>
-struct item_attribute_entry final
+struct item_attribute_entry
 {
     using owner_type = T;
     using attribute_type = Attribute;
@@ -59,7 +59,7 @@ struct item_attribute_entry final
     Attribute value;
 };
 template <typename T, auto Field, typename Attribute>
-struct field_attribute_entry final
+struct field_attribute_entry
 {
     using owner_type = T;
     using attribute_type = Attribute;
@@ -208,18 +208,23 @@ constexpr const Attribute* field_attribute_in_tuple(const std::tuple<Entries...>
 using namespace attribute_detail;
 // MARK: registry
 template <typename... Entries>
-struct registry final
+struct registry final : Entries...
 {
-    std::tuple<Entries...> entries;
+    static_assert(
+        entries_unique_v<Entries...>,
+        "kawaii::refl: duplicate attribute entry"
+    );
+    using entries_type = std::tuple<Entries...>;
     static constexpr std::size_t size = sizeof...(Entries);
 };
 // MARK: combine operator
-// NOTE: 不再在 operator+ 中做唯一性检查，交回 combine 一次性检查。
-//       这消除了 (registry<>{} + ... + registries) 左折叠 N 次重复 O(k^2) 扫描的问题。
 template <typename... LeftEntries, typename... RightEntries>
 constexpr auto operator+(const registry<LeftEntries...>& left, const registry<RightEntries...>& right)
 {
-    return registry<LeftEntries..., RightEntries...>{std::tuple_cat(left.entries, right.entries)};
+    return registry<LeftEntries..., RightEntries...>{
+        static_cast<const LeftEntries&>(left)...,
+        static_cast<const RightEntries&>(right)...
+    };
 }
 // MARK: factory
 template <typename T, attributable... Attributes>
@@ -230,9 +235,9 @@ constexpr auto type(Attributes... attributes)
         "kawaii::refl: duplicate type attribute on the same owner"
     );
     using view_type = registry<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>;
-    return view_type{std::tuple<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>{
-        type_attribute_entry<T, std::remove_cvref_t<Attributes> >{attributes}...
-    }};
+    return view_type{
+        type_attribute_entry<T, std::remove_cvref_t<Attributes> >{ attributes }...
+    };
 }
 template <typename T, auto Item, attributable... Attributes>
 requires (std::is_enum_v<T> && std::is_same_v<std::remove_cv_t<T>, std::remove_cv_t<decltype(Item)> >)
@@ -243,9 +248,9 @@ constexpr auto item(Attributes... attributes)
         "kawaii::refl: duplicate item attribute on the same owner/item"
     );
     using view_type = registry<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>;
-    return view_type{std::tuple<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>{
-        item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >{attributes}...
-    }};
+    return view_type{
+        item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >{ attributes }...
+    };
 }
 template <typename T, auto Field, attributable... Attributes>
 requires (std::is_member_object_pointer_v<decltype(Field)> && std::is_same_v<T, member_pointer_class_t<decltype(Field)> >)
@@ -256,87 +261,108 @@ constexpr auto field(Attributes... attributes)
         "kawaii::refl: duplicate field attribute on the same owner/field"
     );
     using view_type = registry<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>;
-    return view_type{std::tuple<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>{
-        field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >{attributes}...
-    }};
+    return view_type{
+        field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >{ attributes }...
+    };
 }
 // MARK: combine
 namespace attribute_detail
 {
 template <typename... Entries>
-constexpr auto make_registry(std::tuple<Entries...> entries)
+constexpr auto extract_entries(const registry<Entries...>& r) noexcept
+{
+    return std::tuple<Entries...>{ static_cast<const Entries&>(r)... };
+}
+template <typename... Entries>
+constexpr auto make_registry(std::tuple<Entries...> values)
 {
     static_assert(
         entries_unique_v<Entries...>,
         "kawaii::refl: duplicate attribute entry when combining registries"
     );
-    return registry<Entries...>{std::move(entries)};
+    return [&]<std::size_t... Indices>(std::index_sequence<Indices...>)
+    {
+        return registry<Entries...>{ std::get<Indices>(std::move(values))... };
+    }(std::make_index_sequence<sizeof...(Entries)>{});
 }
 }
 template <typename... Registries>
 constexpr auto combine(Registries... registries)
 {
-    return attribute_detail::make_registry(std::tuple_cat(std::move(registries.entries)...));
+    return attribute_detail::make_registry(
+        std::tuple_cat(attribute_detail::extract_entries(registries)...)
+    );
 }
 // MARK: has
 template <typename T, typename Attribute, typename... Entries>
-constexpr bool has(const registry<Entries...>&)
+constexpr bool has(const registry<Entries...>&) noexcept
 {
-    return type_attribute_index<T, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
+    return std::is_base_of_v<type_attribute_entry<T, Attribute>, registry<Entries...> >;
 }
 template <typename T, auto Item, typename Attribute, typename... Entries>
 requires (std::is_enum_v<T>)
-constexpr bool has(const registry<Entries...>&)
+constexpr bool has(const registry<Entries...>&) noexcept
 {
-    return item_attribute_index<T, Item, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
+    return std::is_base_of_v<item_attribute_entry<T, Item, Attribute>, registry<Entries...> >;
 }
 template <typename T, auto Field, typename Attribute, typename... Entries>
 requires (std::is_member_object_pointer_v<decltype(Field)>)
-constexpr bool has(const registry<Entries...>&)
+constexpr bool has(const registry<Entries...>&) noexcept
 {
-    return field_attribute_index<T, Field, Attribute, std::tuple<Entries...> >() != SIZE_MAX;
+    return std::is_base_of_v<field_attribute_entry<T, Field, Attribute>, registry<Entries...> >;
 }
+// MARK: has
 template <typename T, typename Attribute, typename... Entries>
 requires (std::is_enum_v<T>)
 constexpr bool has(const registry<Entries...>& registries, T item) noexcept
 {
-    return item_attribute_in_tuple<T, Attribute>(registries.entries, item) != nullptr;
+    return attribute_detail::item_attribute_in_tuple<T, Attribute>(
+        std::tuple<Entries...>{ static_cast<const Entries&>(registries)... }, item) != nullptr;
 }
 template <typename T, typename Attribute, typename Field, typename... Entries>
 requires (std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
 constexpr bool has(const registry<Entries...>& registries, Field field) noexcept
 {
-    return field_attribute_in_tuple<T, Attribute>(registries.entries, field) != nullptr;
+    return attribute_detail::field_attribute_in_tuple<T, Attribute>(
+        std::tuple<Entries...>{ static_cast<const Entries&>(registries)... }, field) != nullptr;
 }
 // MARK: get
 template <typename T, typename Attribute, typename... Entries>
-constexpr const Attribute& get(const registry<Entries...>& registries)
+constexpr const Attribute& get(const registry<Entries...>& registries) noexcept
 {
-    constexpr auto index = type_attribute_index<T, Attribute, std::tuple<Entries...> >();
-    static_assert(index != SIZE_MAX, "kawaii::refl: type attribute not registered");
-    return std::get<index>(registries.entries).value;
+    static_assert(
+        std::is_base_of_v<type_attribute_entry<T, Attribute>, registry<Entries...> >,
+        "kawaii::refl: type attribute not registered"
+    );
+    return static_cast<const type_attribute_entry<T, Attribute>&>(registries).value;
 }
 template <typename T, auto Item, typename Attribute, typename... Entries>
 requires (std::is_enum_v<T>)
-constexpr const Attribute& get(const registry<Entries...>& registries)
+constexpr const Attribute& get(const registry<Entries...>& registries) noexcept
 {
-    constexpr auto index = item_attribute_index<T, Item, Attribute, std::tuple<Entries...> >();
-    static_assert(index != SIZE_MAX, "kawaii::refl: item attribute not registered");
-    return std::get<index>(registries.entries).value;
+    static_assert(
+        std::is_base_of_v<item_attribute_entry<T, Item, Attribute>, registry<Entries...> >,
+        "kawaii::refl: item attribute not registered"
+    );
+    return static_cast<const item_attribute_entry<T, Item, Attribute>&>(registries).value;
 }
 template <typename T, auto Field, typename Attribute, typename... Entries>
 requires (std::is_member_object_pointer_v<decltype(Field)>)
-constexpr const Attribute& get(const registry<Entries...>& registries)
+constexpr const Attribute& get(const registry<Entries...>& registries) noexcept
 {
-    constexpr auto index = field_attribute_index<T, Field, Attribute, std::tuple<Entries...> >();
-    static_assert(index != SIZE_MAX, "kawaii::refl: field attribute not registered");
-    return std::get<index>(registries.entries).value;
+    static_assert(
+        std::is_base_of_v<field_attribute_entry<T, Field, Attribute>, registry<Entries...> >,
+        "kawaii::refl: field attribute not registered"
+    );
+    return static_cast<const field_attribute_entry<T, Field, Attribute>&>(registries).value;
 }
+// MARK: get
 template <typename T, typename Attribute, typename... Entries>
 requires (std::is_enum_v<T>)
 constexpr const Attribute& get(const registry<Entries...>& registries, T item) noexcept
 {
-    const Attribute* found = item_attribute_in_tuple<T, Attribute>(registries.entries, item);
+    const Attribute* found = attribute_detail::item_attribute_in_tuple<T, Attribute>(
+        std::tuple<Entries...>{ static_cast<const Entries&>(registries)... }, item);
     assert(found != nullptr && "kawaii::refl: item attribute not registered");
     return *found;
 }
@@ -344,7 +370,8 @@ template <typename T, typename Attribute, typename Field, typename... Entries>
 requires (std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
 constexpr const Attribute& get(const registry<Entries...>& registries, Field field) noexcept
 {
-    const Attribute* found = field_attribute_in_tuple<T, Attribute>(registries.entries, field);
+    const Attribute* found = attribute_detail::field_attribute_in_tuple<T, Attribute>(
+        std::tuple<Entries...>{ static_cast<const Entries&>(registries)... }, field);
     assert(found != nullptr && "kawaii::refl: field attribute not registered");
     return *found;
 }
@@ -380,10 +407,11 @@ constexpr Result dispatch_key_impl(std::size_t anchor, Function& function, std::
     }
     else
     {
-        const std::array<Result, sizeof...(Indices)> results{
-            dispatch_entry<Indices, Result, TupleType>(anchor, function)...
-        };
-        return results[anchor];
+        Result result{};
+        ((anchor == Indices
+            ? (result = dispatch_entry<Indices, Result, TupleType>(anchor, function), true)
+            : false) || ...);
+        return result;
     }
 }
 template <typename Result, typename TupleType, typename Function>
@@ -525,7 +553,6 @@ constexpr void field_query_push_iterator(iterator_T<Registry>* result, const Reg
     if constexpr (field_query_match<entry, T, tuple_type, Attributes...>::value)
         result[position++] = iterator_T<Registry>(registry, Index);
 }
-// MARK: apply detail
 template <typename Entry, typename T, typename TupleType, typename... Attributes>
 struct apply_entry_dispatch final
 {
