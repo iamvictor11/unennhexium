@@ -6,6 +6,7 @@
 #include <cassert>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <memory>
 #include <tuple>
@@ -170,21 +171,15 @@ constexpr const Attribute* item_attribute_at_entry(const Entry& entry, T item) n
     }
     return nullptr;
 }
-template <typename T, typename Attribute, typename TupleType, std::size_t... Indices>
-constexpr const Attribute* item_attribute_in_tuple_impl(const TupleType& entries, T item, std::index_sequence<Indices...>)
-{
-    const std::array<const Attribute*, sizeof...(Indices)> values{
-        item_attribute_at_entry<T, Attribute>(std::get<Indices>(entries), item)...
-    };
-    for (std::size_t index = 0; index < values.size(); ++index)
-        if (values[index] != nullptr)
-            return values[index];
-    return nullptr;
-}
 template <typename T, typename Attribute, typename... Entries>
 constexpr const Attribute* item_attribute_in_tuple(const std::tuple<Entries...>& entries, T item) noexcept
 {
-    return item_attribute_in_tuple_impl<T, Attribute>(entries, item, std::make_index_sequence<sizeof...(Entries)>{});
+    const Attribute* result = nullptr;
+    std::apply([&](const Entries&... es)
+    {
+        ((result || (result = item_attribute_at_entry<T, Attribute>(es, item))), ...);
+    }, entries);
+    return result;
 }
 template <typename T, typename Attribute, typename Field, typename Entry>
 constexpr const Attribute* field_attribute_at_entry(const Entry& entry, Field field) noexcept
@@ -199,21 +194,15 @@ constexpr const Attribute* field_attribute_at_entry(const Entry& entry, Field fi
     }
     return nullptr;
 }
-template <typename T, typename Attribute, typename Field, typename TupleType, std::size_t... Indices>
-constexpr const Attribute* field_attribute_in_tuple_impl(const TupleType& entries, Field field, std::index_sequence<Indices...>)
-{
-    const std::array<const Attribute*, sizeof...(Indices)> values{
-        field_attribute_at_entry<T, Attribute>(std::get<Indices>(entries), field)...
-    };
-    for (std::size_t index = 0; index < values.size(); ++index)
-        if (values[index] != nullptr)
-            return values[index];
-    return nullptr;
-}
 template <typename T, typename Attribute, typename Field, typename... Entries>
 constexpr const Attribute* field_attribute_in_tuple(const std::tuple<Entries...>& entries, Field field) noexcept
 {
-    return field_attribute_in_tuple_impl<T, Attribute>(entries, field, std::make_index_sequence<sizeof...(Entries)>{});
+    const Attribute* result = nullptr;
+    std::apply([&](const Entries&... es)
+    {
+        ((result || (result = field_attribute_at_entry<T, Attribute>(es, field))), ...);
+    }, entries);
+    return result;
 }
 }
 using namespace attribute_detail;
@@ -225,18 +214,16 @@ struct registry final
     static constexpr std::size_t size = sizeof...(Entries);
 };
 // MARK: combine operator
+// NOTE: 不再在 operator+ 中做唯一性检查，交回 combine 一次性检查。
+//       这消除了 (registry<>{} + ... + registries) 左折叠 N 次重复 O(k^2) 扫描的问题。
 template <typename... LeftEntries, typename... RightEntries>
 constexpr auto operator+(const registry<LeftEntries...>& left, const registry<RightEntries...>& right)
 {
-    static_assert(
-        entries_unique_v<LeftEntries..., RightEntries...>,
-        "kawaii::refl: duplicate attribute entry when combining registries"
-    );
     return registry<LeftEntries..., RightEntries...>{std::tuple_cat(left.entries, right.entries)};
 }
 // MARK: factory
 template <typename T, attributable... Attributes>
-static constexpr auto type(Attributes... attributes)
+constexpr auto type(Attributes... attributes)
 {
     static_assert(
         entries_unique_v<type_attribute_entry<T, std::remove_cvref_t<Attributes> >...>,
@@ -249,7 +236,7 @@ static constexpr auto type(Attributes... attributes)
 }
 template <typename T, auto Item, attributable... Attributes>
 requires (std::is_enum_v<T> && std::is_same_v<std::remove_cv_t<T>, std::remove_cv_t<decltype(Item)> >)
-static constexpr auto item(Attributes... attributes)
+constexpr auto item(Attributes... attributes)
 {
     static_assert(
         entries_unique_v<item_attribute_entry<T, Item, std::remove_cvref_t<Attributes> >...>,
@@ -262,7 +249,7 @@ static constexpr auto item(Attributes... attributes)
 }
 template <typename T, auto Field, attributable... Attributes>
 requires (std::is_member_object_pointer_v<decltype(Field)> && std::is_same_v<T, member_pointer_class_t<decltype(Field)> >)
-static constexpr auto field(Attributes... attributes)
+constexpr auto field(Attributes... attributes)
 {
     static_assert(
         entries_unique_v<field_attribute_entry<T, Field, std::remove_cvref_t<Attributes> >...>,
@@ -274,10 +261,22 @@ static constexpr auto field(Attributes... attributes)
     }};
 }
 // MARK: combine
-template <typename... Registries>
-static constexpr auto combine(Registries... registries)
+namespace attribute_detail
 {
-    return (registry<>{} + ... + registries);
+template <typename... Entries>
+constexpr auto make_registry(std::tuple<Entries...> entries)
+{
+    static_assert(
+        entries_unique_v<Entries...>,
+        "kawaii::refl: duplicate attribute entry when combining registries"
+    );
+    return registry<Entries...>{std::move(entries)};
+}
+}
+template <typename... Registries>
+constexpr auto combine(Registries... registries)
+{
+    return attribute_detail::make_registry(std::tuple_cat(std::move(registries.entries)...));
 }
 // MARK: has
 template <typename T, typename Attribute, typename... Entries>
