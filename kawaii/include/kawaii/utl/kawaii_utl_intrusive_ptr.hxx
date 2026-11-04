@@ -62,8 +62,8 @@ public:
 private:
     T* m_ptr{ nullptr };
 public:
-    constexpr intrusive_ptr_T() noexcept { static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this"); }
-    constexpr intrusive_ptr_T(std::nullptr_t) noexcept { static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this"); }
+    constexpr intrusive_ptr_T() noexcept = default;
+    constexpr intrusive_ptr_T(std::nullptr_t) noexcept {};
     explicit intrusive_ptr_T(T* p) noexcept : m_ptr{ p }
     {
         static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
@@ -84,25 +84,22 @@ public:
     }
     constexpr intrusive_ptr_T(intrusive_ptr_T&& other) noexcept : m_ptr{ other.m_ptr }
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         other.m_ptr = nullptr;
     }
     template <typename U>
     requires (std::is_convertible_v<U*, T*>)
     constexpr intrusive_ptr_T(const intrusive_ptr_T<U>& other) noexcept : m_ptr{ other.get() }
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr != nullptr)
             intrusive_ptr_add_ref(m_ptr);
     }
     template <typename U>
     requires (std::is_convertible_v<U*, T*>)
-    constexpr intrusive_ptr_T(intrusive_ptr_T<U>&& other) noexcept : m_ptr{ other.detach() } { static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this"); }
+    constexpr intrusive_ptr_T(intrusive_ptr_T<U>&& other) noexcept : m_ptr{ other.detach() } {}
     template <typename U>
     requires (std::is_convertible_v<U*, T*>)
     explicit intrusive_ptr_T(std::unique_ptr<U>&& other) noexcept : m_ptr{ other.release() }
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr != nullptr)
             intrusive_ptr_add_ref(m_ptr);
     }
@@ -115,13 +112,11 @@ public:
 public:
     intrusive_ptr_T& operator=(const intrusive_ptr_T& other) noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{ other }.swap(*this);
         return *this;
     }
     intrusive_ptr_T& operator=(intrusive_ptr_T&& other) noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{ std::move(other) }.swap(*this);
         return *this;
     }
@@ -129,7 +124,6 @@ public:
     requires (std::is_convertible_v<U*, T*>)
     intrusive_ptr_T& operator=(const intrusive_ptr_T<U>& other) noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{ other }.swap(*this);
         return *this;
     }
@@ -137,13 +131,11 @@ public:
     requires (std::is_convertible_v<U*, T*>)
     intrusive_ptr_T& operator=(intrusive_ptr_T<U>&& other) noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{ std::move(other) }.swap(*this);
         return *this;
     }
     constexpr intrusive_ptr_T& operator=(std::nullptr_t) noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{}.swap(*this);
         return *this;
     }
@@ -151,7 +143,6 @@ public:
     requires (std::is_convertible_v<U*, T*>)
     intrusive_ptr_T& operator=(std::unique_ptr<U>&& other) noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{ std::move(other) }.swap(*this);
         return *this;
     }
@@ -162,6 +153,7 @@ public:
     constexpr T* operator->() const noexcept { return m_ptr; }
     constexpr long use_count() const noexcept
     {
+        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr == nullptr)
             return 0;
         return static_cast<long>(intrusive_ptr_use_count(m_ptr));
@@ -174,6 +166,7 @@ public:
     }
     void reset(T* p, bool add_ref = true) noexcept
     {
+        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{ p, add_ref }.swap(*this);
     }
     constexpr void swap(intrusive_ptr_T& other) noexcept
