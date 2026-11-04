@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <concepts>
+#include <bitset>
 
 namespace kawaii_internal::bflag
 {
@@ -18,8 +19,18 @@ inline constexpr size_t count(UnsignedInteger flags) noexcept
     }
     return count;
 }
+template <size_t N> inline constexpr std::bitset<N> intersection(const std::bitset<N>& a, const std::bitset<N>& b) noexcept { return a & b; }
+template <size_t N> inline constexpr std::bitset<N> unionization(const std::bitset<N>& a, const std::bitset<N>& b) noexcept { return a | b; }
+template <size_t N> inline constexpr std::bitset<N> difference(const std::bitset<N>& a, const std::bitset<N>& b) noexcept { return a & ~b; }
+template <size_t N> inline constexpr std::bitset<N> complement(const std::bitset<N>& v) noexcept { return ~v; }
+template <size_t N> inline constexpr bool contains(const std::bitset<N>& super, const std::bitset<N>& sub) noexcept { return (super & sub) == sub; }
 }
 namespace kawaii::bflag
 {
 using ::kawaii_internal::bflag::count;
+using ::kawaii_internal::bflag::intersection;
+using ::kawaii_internal::bflag::unionization;
+using ::kawaii_internal::bflag::difference;
+using ::kawaii_internal::bflag::complement;
+using ::kawaii_internal::bflag::contains;
 }
