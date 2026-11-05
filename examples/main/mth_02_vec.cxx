@@ -367,11 +367,11 @@ void test_reduce_geometry()
     check_double("min_component({3,-1,2})", double(mth::min_component(vec3<float> { 3, -1, 2 })), -1.0, 0.0);
     check_double("max_component({3,-1,2})", double(mth::max_component(vec3<float> { 3, -1, 2 })), 3.0, 0.0);
 
-    // --- approx_equal / is
-    check_bool("approx_equal({1,2,3}, {1,2,3})", mth::approx_equal(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3 }));
-    check_bool("!approx_equal({1,2,3}, {1,2,4})", !mth::approx_equal(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 4 }));
-    check_bool("approx_equal({1,2,3}, {1,2,3.0005}, 1e-3)", mth::approx_equal(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3.0005f }, 1e-3f));
-    check_bool("!approx_equal({1,2,3}, {1,2,3.0005}, 1e-5)", !mth::approx_equal(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3.0005f }, 1e-5f));
+    // --- approx / is
+    check_bool("approx({1,2,3}, {1,2,3})", mth::approx(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3 }));
+    check_bool("!approx({1,2,3}, {1,2,4})", !mth::approx(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 4 }));
+    check_bool("approx({1,2,3}, {1,2,3.0005}, 1e-3)", mth::approx(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3.0005f }, 1e-3f));
+    check_bool("!approx({1,2,3}, {1,2,3.0005}, 1e-5)", !mth::approx(vec3<float> { 1, 2, 3 }, vec3<float> { 1, 2, 3.0005f }, 1e-5f));
 
     const float inf = std::numeric_limits<float>::infinity();
     const float nan = std::numeric_limits<float>::quiet_NaN();
@@ -437,7 +437,7 @@ void test_contracts()
     check_bool("sum(vec3<float>) -> float", std::is_same_v<decltype(mth::sum(vec3<float> {})), float>);
     check_bool("sum(vec3<int>) -> int", std::is_same_v<decltype(mth::sum(vec3<int> {})), int>);
     check_bool("min_component(vec3<float>) -> float", std::is_same_v<decltype(mth::min_component(vec3<float> {})), float>);
-    check_bool("approx_equal(vec3<float>, vec3<float>) -> bool", std::is_same_v<decltype(mth::approx_equal(vec3<float> {}, vec3<float> {})), bool>);
+    check_bool("approx(vec3<float>, vec3<float>) -> bool", std::is_same_v<decltype(mth::approx(vec3<float> {}, vec3<float> {})), bool>);
 
     // --- norm 家族契约：主名 + 别名一致
     check_bool("norm(vec3<float>) -> float", std::is_same_v<decltype(mth::norm(vec3<float> {})), float>);

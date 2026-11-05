@@ -673,22 +673,22 @@ constexpr auto saturate(const mat_T<T, R, C, Order>& m) noexcept
     return mat_detail::map1(m, [](auto x) { return ::kawaii_internal::mth::saturate(x); });
 }
 
-// MARK: approx_equal / is
+// MARK: approx / is
 template <arithmetic T, size_t R, size_t C, storage_order_T Order, arithmetic U>
-constexpr bool approx_equal(const mat_T<T, R, C, Order>& a, const mat_T<U, R, C, Order>& b) noexcept
+constexpr bool approx(const mat_T<T, R, C, Order>& a, const mat_T<U, R, C, Order>& b) noexcept
 {
     for (size_t i = 0; i < R; ++i)
         for (size_t j = 0; j < C; ++j)
-            if (!::kawaii_internal::mth::approx_equal(a(i, j), b(i, j)))
+            if (!::kawaii_internal::mth::approx(a(i, j), b(i, j)))
                 return false;
     return true;
 }
 template <arithmetic T, size_t R, size_t C, storage_order_T Order, arithmetic U, arithmetic E>
-constexpr bool approx_equal(const mat_T<T, R, C, Order>& a, const mat_T<U, R, C, Order>& b, E eps) noexcept
+constexpr bool approx(const mat_T<T, R, C, Order>& a, const mat_T<U, R, C, Order>& b, E eps) noexcept
 {
     for (size_t i = 0; i < R; ++i)
         for (size_t j = 0; j < C; ++j)
-            if (!::kawaii_internal::mth::approx_equal(a(i, j), b(i, j), eps))
+            if (!::kawaii_internal::mth::approx(a(i, j), b(i, j), eps))
                 return false;
     return true;
 }
@@ -1572,7 +1572,7 @@ using ::kawaii_internal::mth::max;
 using ::kawaii_internal::mth::clamp;
 using ::kawaii_internal::mth::lerp;
 using ::kawaii_internal::mth::saturate;
-using ::kawaii_internal::mth::approx_equal;
+using ::kawaii_internal::mth::approx;
 using ::kawaii_internal::mth::any_nan;
 using ::kawaii_internal::mth::all_finite;
 using ::kawaii_internal::mth::multiply;

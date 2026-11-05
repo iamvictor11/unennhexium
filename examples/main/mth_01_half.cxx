@@ -445,16 +445,16 @@ void test_promotion()
     check_double("lerp(half(0), half(10), 0.25)", mth::lerp(hd(0.0), hd(10.0), 0.25), 2.5, 0.0);
     check_float("pow(half(2.0), 3)", mth::pow(hd(2.0), 3), 8.0f, 0.0f);
 
-    // --- approx_equal: half 与 half 用 half 自己的 epsilon (0x1400 = 2^-10)
-    check_bool("approx_equal(0.5, 0.5)", mth::approx_equal(hd(0.5), hd(0.5)));
-    check_bool("approx_equal(0.5, 0.5 + 2^-11)", mth::approx_equal(hd(0.5), hb(0x3801)));
-    check_bool("approx_equal(0.5, 0.5 + 2^-10) 边界", mth::approx_equal(hd(0.5), hb(0x3802)));
-    check_bool("!approx_equal(0.5, 0.5 + 3*2^-11)", !mth::approx_equal(hd(0.5), hb(0x3803)));
-    check_bool("approx_equal(1, 2, eps=1)", mth::approx_equal(hd(1.0), hd(2.0), hd(1.0)));
-    check_bool("!approx_equal(1, 2, eps=0.5)", !mth::approx_equal(hd(1.0), hd(2.0), hd(0.5)));
-    check_bool("approx_equal(inf, inf)", mth::approx_equal(hb(0x7C00), hb(0x7C00)));
-    check_bool("!approx_equal(NaN, NaN)", !mth::approx_equal(hb(0x7E00), hb(0x7E00)));
-    check_bool("approx_equal(half, float)", mth::approx_equal(hd(1.0), 1.0f));
+    // --- approx: half 与 half 用 half 自己的 epsilon (0x1400 = 2^-10)
+    check_bool("approx(0.5, 0.5)", mth::approx(hd(0.5), hd(0.5)));
+    check_bool("approx(0.5, 0.5 + 2^-11)", mth::approx(hd(0.5), hb(0x3801)));
+    check_bool("approx(0.5, 0.5 + 2^-10) 边界", mth::approx(hd(0.5), hb(0x3802)));
+    check_bool("!approx(0.5, 0.5 + 3*2^-11)", !mth::approx(hd(0.5), hb(0x3803)));
+    check_bool("approx(1, 2, eps=1)", mth::approx(hd(1.0), hd(2.0), hd(1.0)));
+    check_bool("!approx(1, 2, eps=0.5)", !mth::approx(hd(1.0), hd(2.0), hd(0.5)));
+    check_bool("approx(inf, inf)", mth::approx(hb(0x7C00), hb(0x7C00)));
+    check_bool("!approx(NaN, NaN)", !mth::approx(hb(0x7E00), hb(0x7E00)));
+    check_bool("approx(half, float)", mth::approx(hd(1.0), 1.0f));
 
     // --- 整数: pow 整数快路径返回 int，负指数走浮点后截断为 int
     check_int("pow(2, 10) 整数快路径", mth::pow(2, 10), 1024);

@@ -743,20 +743,20 @@ constexpr auto fma(const vec_T<T, N>& a, const vec_T<U, N>& b, V c) noexcept
     return vec_detail::map3s(a, b, c, [](auto x, auto y, auto z) { return ::kawaii_internal::mth::fma(x, y, z); });
 }
 
-// MARK: approx_equal / is
+// MARK: approx / is
 template <arithmetic T, size_t N, arithmetic U>
-constexpr bool approx_equal(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
+constexpr bool approx(const vec_T<T, N>& a, const vec_T<U, N>& b) noexcept
 {
     for (size_t i = 0; i < N; ++i)
-        if (!::kawaii_internal::mth::approx_equal(a[i], b[i]))
+        if (!::kawaii_internal::mth::approx(a[i], b[i]))
             return false;
     return true;
 }
 template <arithmetic T, size_t N, arithmetic U, arithmetic E>
-constexpr bool approx_equal(const vec_T<T, N>& a, const vec_T<U, N>& b, E eps) noexcept
+constexpr bool approx(const vec_T<T, N>& a, const vec_T<U, N>& b, E eps) noexcept
 {
     for (size_t i = 0; i < N; ++i)
-        if (!::kawaii_internal::mth::approx_equal(a[i], b[i], eps))
+        if (!::kawaii_internal::mth::approx(a[i], b[i], eps))
             return false;
     return true;
 }
@@ -1006,7 +1006,7 @@ using ::kawaii_internal::mth::saturate;
 using ::kawaii_internal::mth::step;
 using ::kawaii_internal::mth::smoothstep;
 using ::kawaii_internal::mth::fma;
-using ::kawaii_internal::mth::approx_equal;
+using ::kawaii_internal::mth::approx;
 using ::kawaii_internal::mth::any_nan;
 using ::kawaii_internal::mth::all_nan;
 using ::kawaii_internal::mth::any_inf;

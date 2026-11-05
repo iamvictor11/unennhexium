@@ -9,7 +9,7 @@
 //   3. conjugate / inverse
 //   4. rotate / rotate_direction
 //   5. to_matrix4 / from_matrix4 往返
-//   6. normalize / dot / approx_equal
+//   6. normalize / dot / approx
 //   7. nlerp
 //   8. sclerp
 
@@ -181,8 +181,8 @@ void check_mat_near(const char* label, const M& got, const M& want, double eps)
 template <typename Q>
 void check_quat_near(const char* label, const Q& got, const Q& want, double eps)
 {
-    const bool same = mth::approx_equal(got, want, eps);
-    const bool flipped = mth::approx_equal(got, -want, eps);
+    const bool same = mth::approx(got, want, eps);
+    const bool flipped = mth::approx(got, -want, eps);
     record(same || flipped, label);
     printf("got ");
     print_quat(got);
@@ -195,8 +195,8 @@ void check_quat_near(const char* label, const Q& got, const Q& want, double eps)
 template <typename D>
 void check_dual_quat_near(const char* label, const D& got, const D& want, double eps)
 {
-    const bool same = mth::approx_equal(got, want, eps);
-    const bool flipped = mth::approx_equal(got, -want, eps);
+    const bool same = mth::approx(got, want, eps);
+    const bool flipped = mth::approx(got, -want, eps);
     record(same || flipped, label);
     printf("got ");
     print_dual_quat(got);
@@ -269,7 +269,7 @@ void test_multiply()
         "rotate(multiply(a, b), p) == rotate(a, rotate(b, p))",
         mth::rotate(ab, p), mth::rotate(a, mth::rotate(b, p)), 1e-5
     );
-    check_bool("multiply 非交换", !mth::approx_equal(mth::multiply(a, b), mth::multiply(b, a), 1e-3));
+    check_bool("multiply 非交换", !mth::approx(mth::multiply(a, b), mth::multiply(b, a), 1e-3));
 }
 
 // MARK: 3. conjugate / inverse
@@ -349,10 +349,10 @@ void test_matrix()
     );
 }
 
-// MARK: 6. normalize / dot / approx_equal
+// MARK: 6. normalize / dot / approx
 void test_normalize()
 {
-    section("6. normalize / dot / approx_equal");
+    section("6. normalize / dot / approx");
 
     const dual_quat<float> dq = mth::from_rotation_translation(
         mth::axis_angle(vec3<float> { 0, 0, 1 }, 0.7f), vec3<float> { 1.0f, 2.0f, 3.0f });
@@ -363,10 +363,10 @@ void test_normalize()
     check_vec_near("normalize 不改变平移", mth::to_translation(dn), vec3<float> { 1.0f, 2.0f, 3.0f }, 1e-5);
     check_quat_near("normalize 不改变旋转", mth::to_rotation(dn), mth::to_rotation(dq), 1e-6);
 
-    check_bool("approx_equal(dq, dq)", mth::approx_equal(dq, dq));
-    check_bool("!approx_equal(dq, -dq)", !mth::approx_equal(dq, -dq));
-    check_bool("!approx_equal(dq, -dq, 1e-3f)", !mth::approx_equal(dq, -dq, 1e-3f));
-    check_bool("approx_equal(dq * 2.0f, dq, 10.0f)", mth::approx_equal(dq * 2.0f, dq, 10.0f));
+    check_bool("approx(dq, dq)", mth::approx(dq, dq));
+    check_bool("!approx(dq, -dq)", !mth::approx(dq, -dq));
+    check_bool("!approx(dq, -dq, 1e-3f)", !mth::approx(dq, -dq, 1e-3f));
+    check_bool("approx(dq * 2.0f, dq, 10.0f)", mth::approx(dq * 2.0f, dq, 10.0f));
 
     check_double("dot(a, b) == dot(b, a)", double{ mth::dot(dq, dn) }, double{ mth::dot(dn, dq) }, 1e-6);
     check_double(

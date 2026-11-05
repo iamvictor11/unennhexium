@@ -150,8 +150,8 @@ void check_quat(const char* label, const Q& got, const Q& want)
 template <typename Q>
 void check_quat_near(const char* label, const Q& got, const Q& want, double eps)
 {
-    const bool same = mth::approx_equal(got, want, eps);
-    const bool flipped = mth::approx_equal(got, -want, eps);
+    const bool same = mth::approx(got, want, eps);
+    const bool flipped = mth::approx(got, -want, eps);
     record(same || flipped, label);
     printf("got ");
     print_quat(got);
@@ -267,7 +267,7 @@ void test_multiply()
 
     // 非交换：先绕 X 再绕 Z 与反过来不同
     const quat<float> qx = mth::axis_angle(vec3<float> { 1, 0, 0 }, half_pi_f);
-    check_bool("multiply 非交换", !mth::approx_equal(mth::multiply(qz, qx), mth::multiply(qx, qz), 1e-3f));
+    check_bool("multiply 非交换", !mth::approx(mth::multiply(qz, qx), mth::multiply(qx, qz), 1e-3f));
 
     // (q1 q2) 作用在向量上 == q1 作用在 (q2 作用的结果) 上
     const vec3<float> v { 1, 0, 0 };

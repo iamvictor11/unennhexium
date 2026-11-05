@@ -308,7 +308,7 @@ constexpr auto normalize(const dual_quat_T<T>& dq) noexcept
     };
 }
 
-// MARK: dot / approx_equal
+// MARK: dot / approx
 template <arithmetic T, arithmetic U>
 constexpr auto dot(const dual_quat_T<T>& a, const dual_quat_T<U>& b) noexcept
 {
@@ -319,16 +319,16 @@ constexpr auto dot(const dual_quat_T<T>& a, const dual_quat_T<U>& b) noexcept
     return math_detail::make_num<R>(acc);
 }
 template <arithmetic T, arithmetic U>
-constexpr bool approx_equal(const dual_quat_T<T>& a, const dual_quat_T<U>& b) noexcept
+constexpr bool approx(const dual_quat_T<T>& a, const dual_quat_T<U>& b) noexcept
 {
-    return ::kawaii_internal::mth::approx_equal(a.real, b.real) &&
-        ::kawaii_internal::mth::approx_equal(a.dual, b.dual);
+    return ::kawaii_internal::mth::approx(a.real, b.real) &&
+        ::kawaii_internal::mth::approx(a.dual, b.dual);
 }
 template <arithmetic T, arithmetic U, arithmetic E>
-constexpr bool approx_equal(const dual_quat_T<T>& a, const dual_quat_T<U>& b, E eps) noexcept
+constexpr bool approx(const dual_quat_T<T>& a, const dual_quat_T<U>& b, E eps) noexcept
 {
-    return ::kawaii_internal::mth::approx_equal(a.real, b.real, eps) &&
-        ::kawaii_internal::mth::approx_equal(a.dual, b.dual, eps);
+    return ::kawaii_internal::mth::approx(a.real, b.real, eps) &&
+        ::kawaii_internal::mth::approx(a.dual, b.dual, eps);
 }
 
 // MARK: rotate
@@ -446,7 +446,7 @@ using ::kawaii_internal::mth::conjugate;
 using ::kawaii_internal::mth::inverse;
 using ::kawaii_internal::mth::normalize;
 using ::kawaii_internal::mth::dot;
-using ::kawaii_internal::mth::approx_equal;
+using ::kawaii_internal::mth::approx;
 using ::kawaii_internal::mth::rotate;
 using ::kawaii_internal::mth::rotate_direction;
 using ::kawaii_internal::mth::exp;

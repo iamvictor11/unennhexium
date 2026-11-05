@@ -446,22 +446,22 @@ constexpr auto slerp(const quat_T<T>& a, const quat_T<U>& b, V t) noexcept
     };
 }
 
-// MARK: approx_equal
+// MARK: approx
 template <arithmetic T, arithmetic U>
-constexpr bool approx_equal(const quat_T<T>& a, const quat_T<U>& b) noexcept
+constexpr bool approx(const quat_T<T>& a, const quat_T<U>& b) noexcept
 {
-    return ::kawaii_internal::mth::approx_equal(a.x(), b.x()) &&
-        ::kawaii_internal::mth::approx_equal(a.y(), b.y()) &&
-        ::kawaii_internal::mth::approx_equal(a.z(), b.z()) &&
-        ::kawaii_internal::mth::approx_equal(a.w(), b.w());
+    return ::kawaii_internal::mth::approx(a.x(), b.x()) &&
+        ::kawaii_internal::mth::approx(a.y(), b.y()) &&
+        ::kawaii_internal::mth::approx(a.z(), b.z()) &&
+        ::kawaii_internal::mth::approx(a.w(), b.w());
 }
 template <arithmetic T, arithmetic U, arithmetic E>
-constexpr bool approx_equal(const quat_T<T>& a, const quat_T<U>& b, E eps) noexcept
+constexpr bool approx(const quat_T<T>& a, const quat_T<U>& b, E eps) noexcept
 {
-    return ::kawaii_internal::mth::approx_equal(a.x(), b.x(), eps) &&
-        ::kawaii_internal::mth::approx_equal(a.y(), b.y(), eps) &&
-        ::kawaii_internal::mth::approx_equal(a.z(), b.z(), eps) &&
-        ::kawaii_internal::mth::approx_equal(a.w(), b.w(), eps);
+    return ::kawaii_internal::mth::approx(a.x(), b.x(), eps) &&
+        ::kawaii_internal::mth::approx(a.y(), b.y(), eps) &&
+        ::kawaii_internal::mth::approx(a.z(), b.z(), eps) &&
+        ::kawaii_internal::mth::approx(a.w(), b.w(), eps);
 }
 
 // MARK: look_rotation
@@ -869,7 +869,7 @@ using ::kawaii_internal::mth::angle;
 using ::kawaii_internal::mth::axis;
 using ::kawaii_internal::mth::nlerp;
 using ::kawaii_internal::mth::slerp;
-using ::kawaii_internal::mth::approx_equal;
+using ::kawaii_internal::mth::approx;
 using ::kawaii_internal::mth::look_rotation;
 using axis_order = ::kawaii_internal::mth::axis_order_T;
 using ::kawaii_internal::mth::axis_order_T;

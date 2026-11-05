@@ -563,9 +563,9 @@ constexpr auto fma(T a, U b, V c) noexcept
         std::fma(static_cast<F>(a), static_cast<F>(b), static_cast<F>(c)));
 }
 
-// MARK: approx_equal / is
+// MARK: approx / is
 template <arithmetic T, arithmetic U>
-constexpr bool approx_equal(T a, U b) noexcept
+constexpr bool approx(T a, U b) noexcept
 {
     using R = math_detail::unify_t<T, U>;
 
@@ -586,7 +586,7 @@ constexpr bool approx_equal(T a, U b) noexcept
 }
 
 template <arithmetic T, arithmetic U, arithmetic E>
-constexpr bool approx_equal(T a, U b, E eps) noexcept
+constexpr bool approx(T a, U b, E eps) noexcept
 {
     using R = math_detail::unify_t<T, U, E>;
 
@@ -759,7 +759,7 @@ using ::kawaii_internal::mth::wrap;
 using ::kawaii_internal::mth::step;
 using ::kawaii_internal::mth::smoothstep;
 using ::kawaii_internal::mth::fma;
-using ::kawaii_internal::mth::approx_equal;
+using ::kawaii_internal::mth::approx;
 using ::kawaii_internal::mth::isnan;
 using ::kawaii_internal::mth::isinf;
 using ::kawaii_internal::mth::isfinite;

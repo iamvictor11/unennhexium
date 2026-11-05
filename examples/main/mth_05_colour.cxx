@@ -5,7 +5,7 @@
 // mth_05_colour —— 检验 kawaii::mth::colour_T / color_T 的颜色运算
 //
 //   1. 构造 / 访问 / swizzle / 跨精度转换 / 与 vec 互转 / traits
-//   2. 逐元素工具：abs / invert / min / max / clamp / lerp / saturate / approx_equal / any_nan / all_finite
+//   2. 逐元素工具：abs / invert / min / max / clamp / lerp / saturate / approx / any_nan / all_finite
 //   3. 颜色模型往返：from_hsv ↔ to_hsv / from_hsl ↔ to_hsl / from_cmyk ↔ to_cmyk / from_rgb8 ↔ to_rgb8
 //   4. 打包：to_rgba32 / from_rgba32 / to_rgb24 / from_rgb24 / to_rgba8 / from_rgba8
 //   5. 亮度与灰度：luminance / relative_luminance / grayscale / contrast_ratio
@@ -237,7 +237,7 @@ void test_basics()
 // MARK: 2. 逐元素工具
 void test_elementwise()
 {
-    section("2. 逐元素工具：abs / invert / min / max / clamp / lerp / saturate / approx_equal / any_nan / all_finite");
+    section("2. 逐元素工具：abs / invert / min / max / clamp / lerp / saturate / approx / any_nan / all_finite");
 
     const colour<float> mix { 0.25f, -0.5f, 1.5f, 0.25f };
     check_colour("abs", mth::abs(mix), colour<float> { 0.25f, 0.5f, 1.5f, 0.25f });
@@ -257,11 +257,11 @@ void test_elementwise()
     check_colour("lerp(la, lb, 0.25)", mth::lerp(la, lb, 0.25f), colour<float> { 0.25f, 0.625f, 0.75f, 0.75f });
     check_colour("saturate(mix)", mth::saturate(mix), colour<float> { 0.25f, 0.0f, 1.0f, 0.25f });
 
-    check_bool("approx_equal(a, a)", mth::approx_equal(a, a));
-    check_bool("approx_equal(a, a, 0)", mth::approx_equal(a, a, 0.0f));
-    check_bool("!approx_equal(a, b)", !mth::approx_equal(a, b));
-    check_bool("approx_equal(a, b, 0.5)", mth::approx_equal(a, b, 0.5f));
-    check_bool("!approx_equal(a, b, 0.25)", !mth::approx_equal(a, b, 0.25f));
+    check_bool("approx(a, a)", mth::approx(a, a));
+    check_bool("approx(a, a, 0)", mth::approx(a, a, 0.0f));
+    check_bool("!approx(a, b)", !mth::approx(a, b));
+    check_bool("approx(a, b, 0.5)", mth::approx(a, b, 0.5f));
+    check_bool("!approx(a, b, 0.25)", !mth::approx(a, b, 0.25f));
 
     const float nan_v = std::numeric_limits<float>::quiet_NaN();
     const float inf_v = std::numeric_limits<float>::infinity();
@@ -279,7 +279,7 @@ void test_elementwise()
     check_color("color: clamp", mth::clamp(color<float> { -1.0f, 0.5f, 2.0f }, 0.0f, 1.0f), color<float> { 0.0f, 0.5f, 1.0f });
     check_color("color: lerp", mth::lerp(color<float> { 0.0f, 0.0f, 0.0f }, color<float> { 1.0f, 0.5f, 0.0f }, 0.5f), color<float> { 0.5f, 0.25f, 0.0f });
     check_color("color: saturate", mth::saturate(color<float> { -1.0f, 0.5f, 2.0f }), color<float> { 0.0f, 0.5f, 1.0f });
-    check_bool("color: approx_equal", mth::approx_equal(ca, ca, 0.0f));
+    check_bool("color: approx", mth::approx(ca, ca, 0.0f));
     check_bool("color: any_nan", mth::any_nan(color<float> { 0.0f, nan_v, 0.0f }));
     check_bool("color: all_finite", mth::all_finite(color<float> { 0.0f, 0.0f, 0.0f }));
 }
@@ -507,7 +507,7 @@ void test_space()
 
     check_double("difference_cie76(白, 黑) ≈ 100", double{ mth::difference_cie76(color<float> { 1.0f, 1.0f, 1.0f }, color<float> { 0.0f, 0.0f, 0.0f }) }, 100.0, 1e-3);
     check_double("difference_cie76(c, c) == 0", double{ mth::difference_cie76(color<float> { 0.25f, 0.5f, 0.75f }, color<float> { 0.25f, 0.5f, 0.75f }) }, 0.0, 0.0);
-    check_bool("difference_cie76 与顺序无关", mth::approx_equal(
+    check_bool("difference_cie76 与顺序无关", mth::approx(
         mth::difference_cie76(color<float> { 1.0f, 0.0f, 0.0f }, color<float> { 0.0f, 0.0f, 1.0f }),
         mth::difference_cie76(color<float> { 0.0f, 0.0f, 1.0f }, color<float> { 1.0f, 0.0f, 0.0f }), 1e-4f));
 }

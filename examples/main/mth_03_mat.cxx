@@ -337,9 +337,9 @@ void test_elementwise()
         from_rows<mat3<float> >({ -1, 0.5, 2, 1.5, 0, -0.5, 1, 2.5, 3 })
     );
 
-    check_bool("approx_equal(a, a)", mth::approx_equal(g, g));
-    check_bool("!approx_equal(g, g + 1)", !mth::approx_equal(g, g + 1.0f));
-    check_bool("approx_equal(g, g + 1, 1.0f)", mth::approx_equal(g, g + 1.0f, 1.0f));
+    check_bool("approx(a, a)", mth::approx(g, g));
+    check_bool("!approx(g, g + 1)", !mth::approx(g, g + 1.0f));
+    check_bool("approx(g, g + 1, 1.0f)", mth::approx(g, g + 1.0f, 1.0f));
     check_bool("all_finite(g)", mth::all_finite(g));
     check_bool("!any_nan(g)", !mth::any_nan(g));
 }

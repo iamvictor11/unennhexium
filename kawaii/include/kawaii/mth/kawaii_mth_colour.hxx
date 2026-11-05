@@ -1306,36 +1306,36 @@ constexpr auto saturate(const color_T<T>& c) noexcept
     return colour_detail::map1(c, [](auto x) { return ::kawaii_internal::mth::saturate(x); });
 }
 
-// MARK: approx_equal / is
+// MARK: approx / is
 template <arithmetic T, arithmetic U>
-constexpr bool approx_equal(const colour_T<T>& a, const colour_T<U>& b) noexcept
+constexpr bool approx(const colour_T<T>& a, const colour_T<U>& b) noexcept
 {
     for (size_t i = 0; i < 4; ++i)
-        if (!::kawaii_internal::mth::approx_equal(a[i], b[i]))
+        if (!::kawaii_internal::mth::approx(a[i], b[i]))
             return false;
     return true;
 }
 template <arithmetic T, arithmetic U, arithmetic E>
-constexpr bool approx_equal(const colour_T<T>& a, const colour_T<U>& b, E eps) noexcept
+constexpr bool approx(const colour_T<T>& a, const colour_T<U>& b, E eps) noexcept
 {
     for (size_t i = 0; i < 4; ++i)
-        if (!::kawaii_internal::mth::approx_equal(a[i], b[i], eps))
+        if (!::kawaii_internal::mth::approx(a[i], b[i], eps))
             return false;
     return true;
 }
 template <arithmetic T, arithmetic U>
-constexpr bool approx_equal(const color_T<T>& a, const color_T<U>& b) noexcept
+constexpr bool approx(const color_T<T>& a, const color_T<U>& b) noexcept
 {
     for (size_t i = 0; i < 3; ++i)
-        if (!::kawaii_internal::mth::approx_equal(a[i], b[i]))
+        if (!::kawaii_internal::mth::approx(a[i], b[i]))
             return false;
     return true;
 }
 template <arithmetic T, arithmetic U, arithmetic E>
-constexpr bool approx_equal(const color_T<T>& a, const color_T<U>& b, E eps) noexcept
+constexpr bool approx(const color_T<T>& a, const color_T<U>& b, E eps) noexcept
 {
     for (size_t i = 0; i < 3; ++i)
-        if (!::kawaii_internal::mth::approx_equal(a[i], b[i], eps))
+        if (!::kawaii_internal::mth::approx(a[i], b[i], eps))
             return false;
     return true;
 }
@@ -1796,7 +1796,7 @@ using ::kawaii_internal::mth::max;
 using ::kawaii_internal::mth::clamp;
 using ::kawaii_internal::mth::lerp;
 using ::kawaii_internal::mth::saturate;
-using ::kawaii_internal::mth::approx_equal;
+using ::kawaii_internal::mth::approx;
 using ::kawaii_internal::mth::any_nan;
 using ::kawaii_internal::mth::all_finite;
 using ::kawaii_internal::mth::luminance;
