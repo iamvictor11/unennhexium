@@ -59,6 +59,13 @@
 - **rehash 只重接**：元素地址不变、迭代器失效（`rehash` / `reserve` 同样）；分配失败抛 `bad_alloc`。
 - **`rehash` 断言**桶数足够，unique 形态还断言不引入重复键。
 - `intrusive_unordered_*` 是视图：只保存桶数组、计数、哈希、相等谓词与负载因子。
+- **`intrusive_graph`**：**侵入式有向多重图**视图，顶点 hook 为 `intrusive_graph_vertex_node`、边 hook 为 `intrusive_graph_edge_node`；允许平行边与自环。**无向**关系用「一个边节点：`out` 侧挂在 `u`、`in` 侧挂在 `v`」表示（`opposite(v)` 即邻居），同一个边对象同时服务两个方向的邻接。
+- **`intrusive_graph` 存储**：不分配、不构造 / 拷贝 / 移动元素。图持有一条**循环顶点链**，每个顶点再持有出边表与入边表的 `first` / `last` 指针。`insert_vertex` / `insert_edge` / `erase_edge` 均 O(1)；`erase_vertex` 先摘掉**所有关联边**（两侧表）再摘顶点，不会留下悬垂边。
+- **`intrusive_graph` 遍历**：`begin()` / `end()` / `vertices()` 遍历顶点（bidirectional，`--end()` 可用）；`out_edges(v)` / `in_edges(v)` 是**前向**范围，顺序即插入顺序，因此不能在遍历中 `erase_edge(*it)` 后继续 `++`——`erase_edge` 返回**源顶点出边表**里的后继（原本是最后一条则为 `end()`），正好配合出边表遍历；遍历入边表时要先自增再删。`vertex_count()` / `edge_count()` O(1)；`out_degree` / `in_degree` / `degree` 需要走表（O(deg)）；自环在出边表与入边表各出现一次，所以 `degree(v)` 会把它算两次，`out_degree` / `in_degree` 各自精确。
+- **`intrusive_graph` 摘边**：`erase_out_edges(v)` / `erase_in_edges(v)` 摘掉该侧的边并返回摘掉的条数，**顶点保留**；由于一条边会同时从两侧表摘除，被任一调用碰到的自环会整体消失。`erase_vertex(v)` 就是「两侧都摘、再摘顶点」。
+- **`intrusive_graph` 查询**：`has_edge(u, v)` 走 `u` 的出边表（O(出度)）比对存放的 `target`，回答的是「是否有一条**直接**边 `u → v`」，不考虑可达路径；有平行边时命中任意一条即返回 `true`。
+- **`intrusive_graph` 契约**：hook 必须是**公有**基类；一个 hook 实例最多挂在一条链上，因此顶点 / 边按不同 hook 类型可各进一个图。`insert_edge` 要求**两端顶点都已挂在本图**且边 hook 是 free 的；`erase_edge` 要求边已挂链，并从**两侧表**同时摘除，返回指向其出边表后继的迭代器（可重新 `insert_edge`）。与所有侵入式容器一致：**不做 `auto_unlink`**，`erase` 只重接，销毁仍挂链的顶点 / 边 → UB。`source` / `target` / `opposite` 读取存放的端点，对未挂链的边是 UB；`opposite` 会断言该顶点确实是一个端点。
+- **`intrusive_graph` 相等**：`==` / `!=` 比较顶点顺序，以及每个顶点的出边 / 入边顺序（按地址）；两个操作数可以给同一组 `Vertex` / `Edge` 类型使用**不同的 hook**，因此同一批对象经两套归属看到的两个图可以相等。`swap` 只接受同类型，`noexcept`，整体搬移结构（顶点随身带着自己的边表）。
 
 ### 4. 层级结构
 - 两者都是**森林**：无唯一根，每节点 `0..n` 个直接子节点，顺序即插入顺序。

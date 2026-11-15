@@ -41,6 +41,7 @@
 #include "kawaii/utl/kawaii_utl_fixed_vector.hxx"
 #include "kawaii/utl/kawaii_utl_hierarchy.hxx"
 #include "kawaii/utl/kawaii_utl_intrusive_forward_list.hxx"
+#include "kawaii/utl/kawaii_utl_intrusive_graph.hxx"
 #include "kawaii/utl/kawaii_utl_intrusive_list.hxx"
 #include "kawaii/utl/kawaii_utl_intrusive_map.hxx"
 #include "kawaii/utl/kawaii_utl_intrusive_multimap.hxx"
