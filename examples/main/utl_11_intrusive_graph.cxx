@@ -2,7 +2,7 @@
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
 
-// utl_24_intrusive_graph —— 检验 kawaii::utl::intrusive_graph 的顶点 / 边 hook、出入边遍历与 constexpr 支持
+// utl_11_intrusive_graph —— 检验 kawaii::utl::intrusive_graph 的顶点 / 边 hook、出入边遍历与 constexpr 支持
 //
 //   1. insert_vertex / vertex_count / 顶点遍历（含 --end()）
 //   2. insert_edge / out_edges / in_edges / source / target / has_edge
@@ -634,7 +634,7 @@ int main()
     useUTF8();
 
     printf(
-        "%s%s utl_24_intrusive_graph: intrusive_graph 的顶点 / 边 hook、出入边遍历与 constexpr 支持 %s\n",
+        "%s%s utl_11_intrusive_graph: intrusive_graph 的顶点 / 边 hook、出入边遍历与 constexpr 支持 %s\n",
         ansi::bold.data(), ansi::fg_cyan.data(), kReset
     );
     printf(
