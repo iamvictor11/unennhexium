@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
+// License: MIT (see LICENSE)
 #pragma once
 #include <type_traits>
 
@@ -23,12 +26,10 @@
 #	endif
 #endif
 
-namespace kawaii_internal::etc
-{
-namespace
+namespace kawaii_internal::konst
 {
 template <typename Context = void, int Start = 0, int Step = 1>
-class constctr_T final
+class counter_T final
 {
 public:
     template <int Unique>
@@ -59,7 +60,7 @@ private:
     template <int Unique, int I = 0, int P = 0, bool = marked(probe_t<I + (1 << P) - 1>{})>
     static constexpr int next_impl(int) noexcept
     {
-        static_assert(P < 30, "constctr overflow (>= 2^30)");
+        static_assert(P < 30, "counter overflow (>= 2^30)");
         return next_impl<Unique, I, P + 1>(0);
     }
     template <int Unique, int I = 0, int P = 0>
@@ -71,24 +72,23 @@ private:
     template <int Unique, int I = 0, int P = 0, bool = marked(probe_t<I + (1 << P) - 1>{})>
     static constexpr int curr_impl(int) noexcept
     {
-        static_assert(P < 30, "constctr overflow (>= 2^30)");
+        static_assert(P < 30, "counter overflow (>= 2^30)");
         return curr_impl<Unique, I, P + 1>(0);
     }
     template <int Unique, int I = 0, int P = 0>
     static constexpr int curr_impl(float) noexcept
     {
-        static_assert(I != 0 || P != 0, "you must call constctr::next() before constctr::curr()!");
+        static_assert(I != 0 || P != 0, "you must call counter::next() before counter::curr()!");
         if constexpr (P == 0) return I - 1;
         else return curr_impl<Unique, I + (1 << (P - 1)), 0>(0);
     }
 };
 }
-}
 
-namespace kawaii::etc
+namespace kawaii::konst
 {
 template <typename Context = void, int Start = 0, int Step = 1>
-using constctr = ::kawaii_internal::etc::constctr_T<Context, Start, Step>;
+using counter = ::kawaii_internal::konst::counter_T<Context, Start, Step>;
 }
 
 #undef KAWAII_FRIEND_RETURN_TYPE

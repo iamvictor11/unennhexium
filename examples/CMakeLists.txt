@@ -51,7 +51,7 @@ function(target_setup TARGET_NAME)
 endfunction()
 
 target_setup(etc_01_defer)
-target_setup(etc_02_constctr)
+target_setup(etc_02_konst_counter)
 target_setup(mth_01_half)
 target_setup(mth_02_vec)
 target_setup(mth_03_mat)

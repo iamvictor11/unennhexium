@@ -4,7 +4,7 @@
 #pragma once
 #include <type_traits>
 
-namespace kawaii_internal::etc
+namespace kawaii_internal::defer
 {
 // MARK: is_noarg_noret_action
 template <typename T, typename = void>
@@ -62,13 +62,13 @@ public:
     bool should() const noexcept { return m_execute; }
 };
 template <typename Function, typename std::enable_if_t<is_noarg_noret_action_v<typename std::decay_t<Function>&>, int> = 0>
-[[nodiscard]] defer_guard_T<Function> defer(Function&& function)
+[[nodiscard]] defer_guard_T<Function> push(Function&& function)
 {
     static_assert(is_storable_action_v<Function>, "exit::Function must be storable");
     return defer_guard_T<Function>{ std::forward<Function>(function) };
 }
 }
-namespace kawaii::etc
+namespace kawaii::defer
 {
-using ::kawaii_internal::etc::defer;
+using ::kawaii_internal::defer::push;
 }

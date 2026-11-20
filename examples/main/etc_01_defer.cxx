@@ -1,16 +1,16 @@
 #include "kua.hxx"
 #include "kawaii/etc/kawaii_etc_defer.hxx"
 
-namespace etc = kawaii::etc;
+using namespace kawaii;
 
 int main(int argc, char* argv[])
 {
     useUTF8();
 
     {
-    auto a = etc::defer([]{ printf("scope exit. [a]\n"); });
-    auto b = etc::defer([]{ printf("scope exit. [b]\n"); });
-    auto c = etc::defer([]{ printf("scope exit. [c]\n"); });
+    auto a = defer::push([]{ printf("scope exit. [a]\n"); });
+    auto b = defer::push([]{ printf("scope exit. [b]\n"); });
+    auto c = defer::push([]{ printf("scope exit. [c]\n"); });
     c.dismiss();
     printf("scope enter.\n");
     }
