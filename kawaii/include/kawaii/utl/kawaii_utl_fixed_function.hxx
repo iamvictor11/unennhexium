@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace kawaii_internal::utl
+namespace kawaii_internal_utl
 {
 template <typename Signature, std::size_t Capacity, std::size_t Alignment = alignof(std::max_align_t)>
 class fixed_function_T;
@@ -377,8 +377,8 @@ constexpr void swap(
 namespace kawaii::utl
 {
 template <std::size_t Capacity, typename Signature, std::size_t Alignment = alignof(std::max_align_t)>
-using fixed_function = ::kawaii_internal::utl::fixed_function_T<Signature, Capacity, Alignment>;
-using fixed_function_type_id = ::kawaii_internal::utl::fixed_function_type_id_T;
+using fixed_function = ::kawaii_internal_utl::fixed_function_T<Signature, Capacity, Alignment>;
+using fixed_function_type_id = ::kawaii_internal_utl::fixed_function_type_id_T;
 }
 
 #endif

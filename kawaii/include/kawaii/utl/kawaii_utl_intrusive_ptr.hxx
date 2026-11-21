@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace kawaii_internal::utl
+namespace kawaii_internal_utl
 {
 template <typename T>
 class intrusive_ptr_T;
@@ -425,27 +425,27 @@ private:
 }
 namespace kawaii::utl
 {
-using intrusive_ref_counter = ::kawaii_internal::utl::intrusive_ref_counter_T;
-using atomic_intrusive_ref_counter = ::kawaii_internal::utl::atomic_intrusive_ref_counter_T;
+using intrusive_ref_counter = ::kawaii_internal_utl::intrusive_ref_counter_T;
+using atomic_intrusive_ref_counter = ::kawaii_internal_utl::atomic_intrusive_ref_counter_T;
 template <typename T>
-using intrusive_ptr = ::kawaii_internal::utl::intrusive_ptr_T<T>;
-template <typename Derived, typename Counter = ::kawaii_internal::utl::intrusive_ref_counter_T>
-using enable_intrusive_from_this = ::kawaii_internal::utl::enable_intrusive_from_this_T<Derived, Counter>;
-using ::kawaii_internal::utl::make_intrusive;
-using ::kawaii_internal::utl::static_pointer_cast;
-using ::kawaii_internal::utl::dynamic_pointer_cast;
-using ::kawaii_internal::utl::const_pointer_cast;
-using ::kawaii_internal::utl::reinterpret_pointer_cast;
-using ::kawaii_internal::utl::swap;
+using intrusive_ptr = ::kawaii_internal_utl::intrusive_ptr_T<T>;
+template <typename Derived, typename Counter = ::kawaii_internal_utl::intrusive_ref_counter_T>
+using enable_intrusive_from_this = ::kawaii_internal_utl::enable_intrusive_from_this_T<Derived, Counter>;
+using ::kawaii_internal_utl::make_intrusive;
+using ::kawaii_internal_utl::static_pointer_cast;
+using ::kawaii_internal_utl::dynamic_pointer_cast;
+using ::kawaii_internal_utl::const_pointer_cast;
+using ::kawaii_internal_utl::reinterpret_pointer_cast;
+using ::kawaii_internal_utl::swap;
 }
 
 // MARK: hash
 namespace std
 {
 template <typename T>
-struct hash<::kawaii_internal::utl::intrusive_ptr_T<T> >
+struct hash<::kawaii_internal_utl::intrusive_ptr_T<T> >
 {
-    size_t operator()(const ::kawaii_internal::utl::intrusive_ptr_T<T>& pointer) const noexcept
+    size_t operator()(const ::kawaii_internal_utl::intrusive_ptr_T<T>& pointer) const noexcept
     {
         return std::hash<T*>{}(pointer.get());
     }

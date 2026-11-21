@@ -13,7 +13,7 @@
 namespace std
 {
 template <typename CharT, std::size_t N, typename Traits>
-struct formatter<::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits>, CharT> :
+struct formatter<::kawaii_internal_utl::basic_fixed_string_T<CharT, N, Traits>, CharT> :
     formatter<basic_string_view<CharT, Traits>, CharT>
 {
     template <typename ParseContext>
@@ -22,7 +22,7 @@ struct formatter<::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits>,
         return std::formatter<basic_string_view<CharT, Traits>, CharT>::parse(context);
     }
     template <typename FormatContext>
-    auto format(const ::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits>& value,
+    auto format(const ::kawaii_internal_utl::basic_fixed_string_T<CharT, N, Traits>& value,
         FormatContext& context) const
     {
         return std::formatter<basic_string_view<CharT, Traits>, CharT>::format(value.view(), context);

@@ -20,7 +20,7 @@
 #include <utility>
 #include <version>
 
-namespace kawaii_internal::utl
+namespace kawaii_internal_utl
 {
 namespace fixed_string_detail
 {
@@ -891,20 +891,20 @@ constexpr void swap(
 // MARK: fixed_string aliases
 namespace kawaii::utl
 {
-template <std::size_t N> using fixed_string = ::kawaii_internal::utl::basic_fixed_string_T<char, N>;
-template <std::size_t N> using fixed_wstring = ::kawaii_internal::utl::basic_fixed_string_T<wchar_t, N>;
-template <std::size_t N> using fixed_u8string = ::kawaii_internal::utl::basic_fixed_string_T<char8_t, N>;
-template <std::size_t N> using fixed_u16string = ::kawaii_internal::utl::basic_fixed_string_T<char16_t, N>;
-template <std::size_t N> using fixed_u32string = ::kawaii_internal::utl::basic_fixed_string_T<char32_t, N>;
+template <std::size_t N> using fixed_string = ::kawaii_internal_utl::basic_fixed_string_T<char, N>;
+template <std::size_t N> using fixed_wstring = ::kawaii_internal_utl::basic_fixed_string_T<wchar_t, N>;
+template <std::size_t N> using fixed_u8string = ::kawaii_internal_utl::basic_fixed_string_T<char8_t, N>;
+template <std::size_t N> using fixed_u16string = ::kawaii_internal_utl::basic_fixed_string_T<char16_t, N>;
+template <std::size_t N> using fixed_u32string = ::kawaii_internal_utl::basic_fixed_string_T<char32_t, N>;
 }
 
 // MARK: hash
 namespace std
 {
 template <typename CharT, std::size_t N, typename Traits>
-struct hash<::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits> >
+struct hash<::kawaii_internal_utl::basic_fixed_string_T<CharT, N, Traits> >
 {
-    size_t operator()(const ::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits>& value) const noexcept
+    size_t operator()(const ::kawaii_internal_utl::basic_fixed_string_T<CharT, N, Traits>& value) const noexcept
     {
         return std::hash<basic_string_view<CharT, Traits> >{}(value.view());
     }

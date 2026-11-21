@@ -17,7 +17,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace kawaii_internal::utl
+namespace kawaii_internal_utl
 {
 namespace fixed_vector_detail
 {
@@ -842,7 +842,7 @@ noexcept (noexcept (lhs.swap(rhs)))
 namespace kawaii::utl
 {
 template <typename T, size_t Capacity>
-using fixed_vector = ::kawaii_internal::utl::fixed_vector_T<T, Capacity>;
+using fixed_vector = ::kawaii_internal_utl::fixed_vector_T<T, Capacity>;
 }
 
 #endif
