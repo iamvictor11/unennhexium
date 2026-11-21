@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_STRING_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_STRING_HXX
 #include <cassert>
 #include <compare>
 #include <concepts>
@@ -909,3 +910,5 @@ struct hash<::kawaii_internal::utl::basic_fixed_string_T<CharT, N, Traits> >
     }
 };
 }
+
+#endif

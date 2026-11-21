@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_HIERARCHY_HXX
+#define KAWAII_UTL_KAWAII_UTL_HIERARCHY_HXX
 #include "kawaii/internal/kawaii_utl_hierarchy_base.hxx"
 #include <cstddef>
 
@@ -72,3 +73,5 @@ namespace kawaii::utl
 template <typename T, typename Keyed = void>
 using hierarchy = ::kawaii_internal::utl::hierarchy_T<T, Keyed>;
 }
+
+#endif

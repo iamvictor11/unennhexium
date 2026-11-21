@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_INTERNAL_KAWAII_UTL_TREE_KERNEL_HXX
+#define KAWAII_INTERNAL_KAWAII_UTL_TREE_KERNEL_HXX
 #include <cassert>
 #include <utility>
 
@@ -452,3 +453,5 @@ constexpr void clear(Policy policy, typename Policy::node_type*& root) noexcept
 }
 }
 }
+
+#endif

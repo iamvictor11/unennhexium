@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_INTRUSIVE_LIST_HXX
+#define KAWAII_UTL_KAWAII_UTL_INTRUSIVE_LIST_HXX
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -615,3 +616,5 @@ using intrusive_list_node = ::kawaii_internal::utl::intrusive_list_node_T;
 template <typename T, typename Node = ::kawaii_internal::utl::intrusive_list_node_T>
 using intrusive_list = ::kawaii_internal::utl::intrusive_list_T<T, Node>;
 }
+
+#endif

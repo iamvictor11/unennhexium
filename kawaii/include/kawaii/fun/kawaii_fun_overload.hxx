@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_FUN_KAWAII_FUN_OVERLOAD_HXX
+#define KAWAII_FUN_KAWAII_FUN_OVERLOAD_HXX
 #include <cstdint>
 #include <type_traits>
 #include <utility>
@@ -52,3 +53,5 @@ using overload = ::kawaii_internal::fun::overload<Lambdas...>;
 using ::kawaii_internal::fun::match;
 using ::kawaii_internal::fun::foreach;
 }
+
+#endif

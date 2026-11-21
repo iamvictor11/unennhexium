@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_INTERNAL_KAWAII_UTL_FIXED_TREE_BASE_HXX
+#define KAWAII_INTERNAL_KAWAII_UTL_FIXED_TREE_BASE_HXX
 #include "kawaii/internal/kawaii_utl_tree_kernel.hxx"
 #include <cstddef>
 #include <iterator>
@@ -384,3 +385,5 @@ template <typename Key, typename T, size_t Capacity, typename Compare>
 using multimap_tree_T = tree_T<Key, std::pair<const Key, T>, first_key_of, Compare, true, Capacity>;
 }
 }
+
+#endif

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_FUN_KAWAII_FUN_MAYBE_HXX
+#define KAWAII_FUN_KAWAII_FUN_MAYBE_HXX
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -180,3 +181,5 @@ struct hash<kawaii::fun::maybe<T> >
     }
 };
 }
+
+#endif

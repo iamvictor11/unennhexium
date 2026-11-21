@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_INTRUSIVE_SET_HXX
+#define KAWAII_UTL_KAWAII_UTL_INTRUSIVE_SET_HXX
 #include "kawaii/internal/kawaii_utl_intrusive_tree_base.hxx"
 #include <algorithm>
 #include <compare>
@@ -94,3 +95,5 @@ using intrusive_set_node = ::kawaii_internal::utl::intrusive_set_node_T;
 template <typename T, typename Compare = std::less<T>, typename Node = ::kawaii_internal::utl::intrusive_set_node_T>
 using intrusive_set = ::kawaii_internal::utl::intrusive_set_T<T, Compare, Node>;
 }
+
+#endif

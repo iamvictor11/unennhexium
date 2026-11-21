@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_FORWARD_LIST_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_FORWARD_LIST_HXX
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -811,3 +812,5 @@ namespace kawaii::utl
 template <typename T, size_t Capacity>
 using fixed_forward_list = ::kawaii_internal::utl::fixed_forward_list_T<T, Capacity>;
 }
+
+#endif

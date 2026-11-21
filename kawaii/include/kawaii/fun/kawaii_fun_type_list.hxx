@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_FUN_KAWAII_FUN_TYPE_LIST_HXX
+#define KAWAII_FUN_KAWAII_FUN_TYPE_LIST_HXX
 #include <cstddef>
 #include <tuple>
 #include <type_traits>
@@ -68,3 +69,5 @@ using ::kawaii_internal::fun::type::append_t;
 using ::kawaii_internal::fun::type::concat;
 using ::kawaii_internal::fun::type::concat_t;
 }
+
+#endif

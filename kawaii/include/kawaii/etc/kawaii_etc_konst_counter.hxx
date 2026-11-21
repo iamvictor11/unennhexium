@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_ETC_KAWAII_ETC_KONST_COUNTER_HXX
+#define KAWAII_ETC_KAWAII_ETC_KONST_COUNTER_HXX
 #include <type_traits>
 
 #if defined(__GNUC__) && !defined(__clang__)
@@ -94,3 +95,5 @@ using counter = ::kawaii_internal::konst::counter_T<Context, Start, Step>;
 #undef KAWAII_FRIEND_RETURN_TYPE
 #undef KAWAII_FRIEND_INJECTION_PRAGMA_BEGIN
 #undef KAWAII_FRIEND_INJECTION_PRAGMA_END
+
+#endif

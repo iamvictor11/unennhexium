@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_VECTOR_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_VECTOR_HXX
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -843,3 +844,5 @@ namespace kawaii::utl
 template <typename T, size_t Capacity>
 using fixed_vector = ::kawaii_internal::utl::fixed_vector_T<T, Capacity>;
 }
+
+#endif

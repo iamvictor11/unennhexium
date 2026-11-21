@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_UNORDERED_SET_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_UNORDERED_SET_HXX
 #include <concepts>
 #include <cstddef>
 #include <functional>
@@ -225,3 +226,5 @@ namespace kawaii::utl
 template <typename T, size_t Capacity, typename Hash = std::hash<T>, typename KeyEqual = std::equal_to<T> >
 using fixed_unordered_set = ::kawaii_internal::utl::fixed_unordered_set_T<T, Capacity, Hash, KeyEqual>;
 }
+
+#endif

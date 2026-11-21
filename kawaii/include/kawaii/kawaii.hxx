@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_KAWAII_HXX
+#define KAWAII_KAWAII_HXX
 
 #include "kawaii/ecs/kawaii_ecs_world.hxx"
 #include "kawaii/etc/kawaii_etc_ansi.hxx"
@@ -56,4 +57,6 @@
 #include "kawaii/utl/kawaii_utl_trie.hxx"
 
 #ifdef KAWAII_IMPLEMENTATION
+#endif
+
 #endif

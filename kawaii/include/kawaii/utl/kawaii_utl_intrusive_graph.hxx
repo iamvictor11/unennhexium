@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_INTRUSIVE_GRAPH_HXX
+#define KAWAII_UTL_KAWAII_UTL_INTRUSIVE_GRAPH_HXX
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -810,3 +811,5 @@ template <
 >
 using intrusive_graph = ::kawaii_internal::utl::intrusive_graph_T<Vertex, Edge, VertexNode, EdgeNode>;
 }
+
+#endif

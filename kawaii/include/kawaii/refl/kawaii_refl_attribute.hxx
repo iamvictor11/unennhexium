@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_REFL_KAWAII_REFL_ATTRIBUTE_HXX
+#define KAWAII_REFL_KAWAII_REFL_ATTRIBUTE_HXX
 #include <array>
 #include <cassert>
 #include <concepts>
@@ -536,3 +537,5 @@ using ::kawaii_internal::refl::get;
 using ::kawaii_internal::refl::query;
 using ::kawaii_internal::refl::apply;
 }
+
+#endif

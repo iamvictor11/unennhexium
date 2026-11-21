@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_ETC_KAWAII_ETC_ANSI_HXX
+#define KAWAII_ETC_KAWAII_ETC_ANSI_HXX
 #include <string_view>
 #include <array>
 #include <cstdint>
@@ -89,3 +90,5 @@ namespace kawaii
 {
 namespace ansi = ::kawaii_internal::ansi;
 }
+
+#endif

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_INTRUSIVE_UNORDERED_MAP_HXX
+#define KAWAII_UTL_KAWAII_UTL_INTRUSIVE_UNORDERED_MAP_HXX
 #include "kawaii/internal/kawaii_utl_intrusive_unordered_base.hxx"
 #include <functional>
 #include <utility>
@@ -84,3 +85,5 @@ template <
 using intrusive_unordered_map =
     ::kawaii_internal::utl::intrusive_unordered_map_T<T, KeyOfValue, Hash, KeyEqual, Node>;
 }
+
+#endif

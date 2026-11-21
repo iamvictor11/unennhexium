@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_INTERNAL_KAWAII_UTL_INTRUSIVE_TREE_BASE_HXX
+#define KAWAII_INTERNAL_KAWAII_UTL_INTRUSIVE_TREE_BASE_HXX
 #include "kawaii/internal/kawaii_utl_tree_kernel.hxx"
 #include <cassert>
 #include <concepts>
@@ -776,3 +777,5 @@ private:
 };
 }
 }
+
+#endif

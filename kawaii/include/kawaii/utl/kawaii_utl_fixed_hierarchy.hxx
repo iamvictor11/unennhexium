@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_HIERARCHY_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_HIERARCHY_HXX
 #include "kawaii/internal/kawaii_utl_hierarchy_base.hxx"
 #include <cstddef>
 #include <type_traits>
@@ -90,3 +91,5 @@ namespace kawaii::utl
 template <typename T, std::size_t Capacity, typename Keyed = void>
 using fixed_hierarchy = ::kawaii_internal::utl::fixed_hierarchy_T<T, Capacity, Keyed>;
 }
+
+#endif

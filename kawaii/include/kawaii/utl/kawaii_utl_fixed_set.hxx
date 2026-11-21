@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_SET_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_SET_HXX
 #include "kawaii/internal/kawaii_utl_fixed_tree_base.hxx"
 #include <algorithm>
 #include <cassert>
@@ -306,3 +307,5 @@ namespace kawaii::utl
 template <typename T, size_t Capacity, typename Compare = std::less<T> >
 using fixed_set = ::kawaii_internal::utl::fixed_set_T<T, Capacity, Compare>;
 }
+
+#endif

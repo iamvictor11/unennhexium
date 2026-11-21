@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_MAP_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_MAP_HXX
 #include "kawaii/internal/kawaii_utl_fixed_tree_base.hxx"
 #include <algorithm>
 #include <cassert>
@@ -420,3 +421,5 @@ namespace kawaii::utl
 template <typename Key, typename T, size_t Capacity, typename Compare = std::less<Key> >
 using fixed_map = ::kawaii_internal::utl::fixed_map_T<Key, T, Capacity, Compare>;
 }
+
+#endif

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_ETC_KAWAII_ETC_BFLAG_HXX
+#define KAWAII_ETC_KAWAII_ETC_BFLAG_HXX
 #include <cstdint>
 #include <concepts>
 #include <bitset>
@@ -34,3 +35,5 @@ using ::kawaii_internal::bflag::difference;
 using ::kawaii_internal::bflag::complement;
 using ::kawaii_internal::bflag::contains;
 }
+
+#endif

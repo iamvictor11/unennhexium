@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_OOP_KAWAII_OOP_INTERFACE_HXX
+#define KAWAII_OOP_KAWAII_OOP_INTERFACE_HXX
 #include "kawaii/mpl/kawaii_mpl_type.hxx"
 #include <array>
 #include <concepts>
@@ -137,3 +138,5 @@ namespace kawaii::oop
 template <typename... Behaviors>
 using interface = ::kawaii_internal::oop::interface_T<Behaviors...>;
 }
+
+#endif

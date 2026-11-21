@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_INTRUSIVE_MULTIMAP_HXX
+#define KAWAII_UTL_KAWAII_UTL_INTRUSIVE_MULTIMAP_HXX
 #include "kawaii/internal/kawaii_utl_intrusive_tree_base.hxx"
 #include <algorithm>
 #include <compare>
@@ -104,3 +105,5 @@ template <
 >
 using intrusive_multimap = ::kawaii_internal::utl::intrusive_multimap_T<T, KeyOfValue, Compare, Node>;
 }
+
+#endif

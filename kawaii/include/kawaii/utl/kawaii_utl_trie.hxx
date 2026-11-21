@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_TRIE_HXX
+#define KAWAII_UTL_KAWAII_UTL_TRIE_HXX
 #include <bit>
 #include <cassert>
 #include <compare>
@@ -1388,3 +1389,5 @@ namespace kawaii::utl
 template <typename T> using trie = ::kawaii_internal::utl::trie_T<T>;
 using ::kawaii_internal::utl::swap;
 }
+
+#endif

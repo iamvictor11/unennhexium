@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_FIXED_UNORDERED_MAP_HXX
+#define KAWAII_UTL_KAWAII_UTL_FIXED_UNORDERED_MAP_HXX
 #include "kawaii/internal/kawaii_utl_unordered_base.hxx"
 #include <concepts>
 #include <cstddef>
@@ -344,3 +345,5 @@ template <
 >
 using fixed_unordered_map = ::kawaii_internal::utl::fixed_unordered_map_T<Key, T, Capacity, Hash, KeyEqual>;
 }
+
+#endif

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_UTL_KAWAII_UTL_SAFE_PTR_HXX
+#define KAWAII_UTL_KAWAII_UTL_SAFE_PTR_HXX
 #include <cstddef>
 #include <functional>
 #include <type_traits>
@@ -183,3 +184,5 @@ template <typename T>
 using safe_ptr = ::kawaii_internal::utl::safe_ptr_T<T>;
 using ::kawaii_internal::utl::swap;
 }
+
+#endif

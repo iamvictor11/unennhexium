@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_ETC_KAWAII_ETC_HASH_HXX
+#define KAWAII_ETC_KAWAII_ETC_HASH_HXX
 #include <array>
 #include <cstdint>
 #include <string_view>
@@ -86,3 +87,5 @@ using ::kawaii_internal::hash::primes;
 using ::kawaii_internal::hash::mod;
 using ::kawaii_internal::hash::fnv1a;
 }
+
+#endif

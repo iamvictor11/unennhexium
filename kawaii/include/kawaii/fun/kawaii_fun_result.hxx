@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_FUN_KAWAII_FUN_RESULT_HXX
+#define KAWAII_FUN_KAWAII_FUN_RESULT_HXX
 #include <memory>
 #include <cassert>
 #include <utility>
@@ -86,3 +87,5 @@ template<typename T, typename E>
 using result = ::kawaii_internal::fun::result_T<T, E>;
 using ::kawaii_internal::fun::unwrap;
 }
+
+#endif

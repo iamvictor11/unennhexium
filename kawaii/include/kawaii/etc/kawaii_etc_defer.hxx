@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_ETC_KAWAII_ETC_DEFER_HXX
+#define KAWAII_ETC_KAWAII_ETC_DEFER_HXX
 #include <type_traits>
 
 namespace kawaii_internal::defer
@@ -72,3 +73,5 @@ namespace kawaii::defer
 {
 using ::kawaii_internal::defer::push;
 }
+
+#endif

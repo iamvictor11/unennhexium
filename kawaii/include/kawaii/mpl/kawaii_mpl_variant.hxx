@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#pragma once
+#ifndef KAWAII_MPL_KAWAII_MPL_VARIANT_HXX
+#define KAWAII_MPL_KAWAII_MPL_VARIANT_HXX
 #include <cstdint>
 #include <variant>
 #include <type_traits>
@@ -30,3 +31,5 @@ namespace kawaii::mpl
 using ::kawaii_internal::mpl::variant_index;
 using ::kawaii_internal::mpl::variant_index_v;
 }
+
+#endif
