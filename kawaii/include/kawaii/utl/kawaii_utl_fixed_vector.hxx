@@ -21,6 +21,9 @@ namespace kawaii_internal_utl
 {
 namespace fixed_vector_detail
 {
+template <typename Position, typename T>
+concept element_position = std::same_as<Position, T*> || std::same_as<Position, const T*>;
+
 template <typename T, size_t N, bool Plain>
 struct fixed_vector_storage_T;
 
@@ -254,8 +257,9 @@ public:
     {
         destroy_to_(0);
     }
-    template <typename... Args>
-    constexpr iterator emplace(const_iterator position, Args&&... args)
+    template <typename Position, typename... Args>
+    requires (fixed_vector_detail::element_position<Position, value_type>)
+    constexpr iterator emplace(Position position, Args&&... args)
     {
         const size_type index = position_index_(position);
         assert(index <= m_size && "fixed_vector::emplace: position out of range");
@@ -284,15 +288,21 @@ public:
         (*this)[index] = std::move(temp);
         return ptr_at_(index);
     }
-    constexpr iterator insert(const_iterator position, const_reference value)
+    template <typename Position>
+    requires (fixed_vector_detail::element_position<Position, value_type>)
+    constexpr iterator insert(Position position, const_reference value)
     {
         return emplace(position, value);
     }
-    constexpr iterator insert(const_iterator position, value_type&& value)
+    template <typename Position>
+    requires (fixed_vector_detail::element_position<Position, value_type>)
+    constexpr iterator insert(Position position, value_type&& value)
     {
         return emplace(position, std::move(value));
     }
-    constexpr iterator insert(const_iterator position, const size_type count, const_reference value)
+    template <typename Position>
+    requires (fixed_vector_detail::element_position<Position, value_type>)
+    constexpr iterator insert(Position position, const size_type count, const_reference value)
     {
         const size_type index = position_index_(position);
         assert(index <= m_size && "fixed_vector::insert: position out of range");
@@ -319,9 +329,9 @@ public:
         swap(temp);
         return ptr_at_(index);
     }
-    template <typename InputIt>
-    requires (std::input_iterator<InputIt>)
-    constexpr iterator insert(const_iterator position, InputIt first, InputIt last)
+    template <typename Position, typename InputIt>
+    requires (fixed_vector_detail::element_position<Position, value_type> && std::input_iterator<InputIt>)
+    constexpr iterator insert(Position position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(position);
         assert(index <= m_size && "fixed_vector::insert: position out of range");
@@ -348,23 +358,29 @@ public:
         swap(temp);
         return ptr_at_(index);
     }
-    constexpr iterator insert(const_iterator position, std::initializer_list<value_type> values)
+    template <typename Position>
+    requires (fixed_vector_detail::element_position<Position, value_type>)
+    constexpr iterator insert(Position position, std::initializer_list<value_type> values)
     {
         return insert(position, values.begin(), values.end());
     }
-    template <std::ranges::input_range Range>
-    requires (std::convertible_to<std::ranges::range_reference_t<Range>, value_type>)
-    constexpr iterator insert_range(const_iterator position, Range&& range)
+    template <typename Position, std::ranges::input_range Range>
+    requires (fixed_vector_detail::element_position<Position, value_type> && std::convertible_to<std::ranges::range_reference_t<Range>, value_type>)
+    constexpr iterator insert_range(Position position, Range&& range)
     {
         return insert(position, std::ranges::begin(range), std::ranges::end(range));
     }
-    constexpr iterator erase(const_iterator position)
+    template <typename Position>
+    requires (fixed_vector_detail::element_position<Position, value_type>)
+    constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(position);
         assert(index < m_size && "fixed_vector::erase: invalid position");
-        return erase(position, position + 1);
+        return erase(cbegin() + index, cbegin() + index + 1);
     }
-    constexpr iterator erase(const_iterator first, const_iterator last)
+    template <typename First, typename Last>
+    requires (fixed_vector_detail::element_position<First, value_type> && fixed_vector_detail::element_position<Last, value_type>)
+    constexpr iterator erase(First first, Last last)
     {
         size_type index = position_index_(first);
         size_type last_index = position_index_(last);
@@ -703,8 +719,7 @@ private:
     template <typename InputIt>
     constexpr void push_range_(InputIt first, InputIt last)
     {
-        if constexpr (s_trivialCopy && std::contiguous_iterator<InputIt>
-                      && std::same_as<std::iter_value_t<InputIt>, value_type>)
+        if constexpr (s_trivialCopy && std::contiguous_iterator<InputIt> && std::same_as<std::iter_value_t<InputIt>, value_type>)
         {
             if (!std::is_constant_evaluated())
             {

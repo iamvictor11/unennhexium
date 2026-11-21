@@ -24,6 +24,9 @@ namespace kawaii_internal_utl
 {
 namespace fixed_string_detail
 {
+template <typename Position, typename CharT>
+concept char_position = std::same_as<Position, CharT*> || std::same_as<Position, const CharT*>;
+
 constexpr std::strong_ordering ordering_from_compare(const int result) noexcept
 {
     if (result < 0)
@@ -98,8 +101,7 @@ public:
             assign(str.m_data, str.m_size);
         return *this;
     }
-    constexpr basic_fixed_string_T& assign(const basic_fixed_string_T& str, const size_type pos,
-        const size_type count = npos)
+    constexpr basic_fixed_string_T& assign(const basic_fixed_string_T& str, const size_type pos, const size_type count = npos)
     {
         assert(pos <= str.m_size && "basic_fixed_string::assign: position out of range");
         return assign(str.m_data + pos, min_(count, str.m_size - pos));
@@ -225,32 +227,39 @@ public:
         const basic_fixed_string_T temp(first, last);
         return insert(pos, temp.view());
     }
-    constexpr iterator insert(const_iterator position, const value_type ch)
+    template <typename Position>
+    requires (fixed_string_detail::char_position<Position, CharT>)
+    constexpr iterator insert(Position position, const value_type ch)
     {
         const size_type index = position_index_(position);
         insert(index, size_type{ 1 }, ch);
         return begin() + index;
     }
-    constexpr iterator insert(const_iterator position, const size_type count, const value_type ch)
+    template <typename Position>
+    requires (fixed_string_detail::char_position<Position, CharT>)
+    constexpr iterator insert(Position position, const size_type count, const value_type ch)
     {
         const size_type index = position_index_(position);
         insert(index, count, ch);
         return begin() + index;
     }
-    template <std::input_iterator InputIt>
-    constexpr iterator insert(const_iterator position, InputIt first, InputIt last)
+    template <typename Position, std::input_iterator InputIt>
+    requires (fixed_string_detail::char_position<Position, CharT>)
+    constexpr iterator insert(Position position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(position);
         insert(index, first, last);
         return begin() + index;
     }
-    constexpr iterator insert(const_iterator position, std::initializer_list<value_type> values)
+    template <typename Position>
+    requires (fixed_string_detail::char_position<Position, CharT>)
+    constexpr iterator insert(Position position, std::initializer_list<value_type> values)
     {
         return insert(position, values.begin(), values.end());
     }
-    template <std::ranges::input_range Range>
-    requires (std::convertible_to<std::ranges::range_reference_t<Range>, CharT>)
-    constexpr iterator insert_range(const_iterator position, Range&& range)
+    template <typename Position, std::ranges::input_range Range>
+    requires (fixed_string_detail::char_position<Position, CharT> && std::convertible_to<std::ranges::range_reference_t<Range>, CharT>)
+    constexpr iterator insert_range(Position position, Range&& range)
     {
         return insert(position, std::ranges::begin(range), std::ranges::end(range));
     }
@@ -261,14 +270,18 @@ public:
         erase_chars_(index, min_(count, m_size - index));
         return *this;
     }
-    constexpr iterator erase(const_iterator position)
+    template <typename Position>
+    requires (fixed_string_detail::char_position<Position, CharT>)
+    constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(position);
         assert(index < m_size && "basic_fixed_string::erase: position out of range");
         erase_chars_(index, size_type{ 1 });
         return begin() + index;
     }
-    constexpr iterator erase(const_iterator first, const_iterator last)
+    template <typename First, typename Last>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr iterator erase(First first, Last last)
     {
         const size_type index = position_index_(first);
         const size_type last_index = position_index_(last);
@@ -349,14 +362,12 @@ public:
         const basic_fixed_string_T text(sv);
         return replace_at_(pos, count, text);
     }
-    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count,
-        const basic_fixed_string_T& str, const size_type pos2, const size_type count2 = npos)
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const basic_fixed_string_T& str, const size_type pos2, const size_type count2 = npos)
     {
         assert(pos2 <= str.m_size && "basic_fixed_string::replace: position out of range");
         return replace(pos, count, str.view().substr(pos2, count2));
     }
-    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count,
-        const CharT* s, const size_type count2)
+    constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const CharT* s, const size_type count2)
     {
         return replace(pos, count, string_view_type(s, count2));
     }
@@ -369,35 +380,48 @@ public:
         const basic_fixed_string_T text(count2, ch);
         return replace_at_(pos, count, text);
     }
-    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const basic_fixed_string_T& str)
+    template <typename First, typename Last>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr basic_fixed_string_T& replace(First first, Last last, const basic_fixed_string_T& str)
     {
         return replace(first, last, str.view());
     }
-    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const string_view_type sv)
+    template <typename First, typename Last>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr basic_fixed_string_T& replace(First first, Last last, const string_view_type sv)
     {
         const basic_fixed_string_T text(sv);
         return replace_range_(first, last, text);
     }
-    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const CharT* s, const size_type count2)
+    template <typename First, typename Last>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr basic_fixed_string_T& replace(First first, Last last, const CharT* s, const size_type count2)
     {
         return replace(first, last, string_view_type(s, count2));
     }
-    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const CharT* s)
+    template <typename First, typename Last>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr basic_fixed_string_T& replace(First first, Last last, const CharT* s)
     {
         return replace(first, last, string_view_type(s));
     }
-    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, const size_type count2, const value_type ch)
+    template <typename First, typename Last>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr basic_fixed_string_T& replace(First first, Last last, const size_type count2, const value_type ch)
     {
         const basic_fixed_string_T text(count2, ch);
         return replace_range_(first, last, text);
     }
-    template <std::input_iterator InputIt>
-    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, InputIt first2, InputIt last2)
+    template <typename First, typename Last, std::input_iterator InputIt>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr basic_fixed_string_T& replace(First first, Last last, InputIt first2, InputIt last2)
     {
         const basic_fixed_string_T text(first2, last2);
         return replace_range_(first, last, text);
     }
-    constexpr basic_fixed_string_T& replace(const_iterator first, const_iterator last, std::initializer_list<value_type> values)
+    template <typename First, typename Last>
+    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    constexpr basic_fixed_string_T& replace(First first, Last last, std::initializer_list<value_type> values)
     {
         return replace(first, last, values.begin(), values.end());
     }
@@ -875,6 +899,30 @@ constexpr std::basic_string<CharT, Traits> operator+(const CharT* lhs, const bas
 {
     std::basic_string<CharT, Traits> result(lhs);
     result.append(rhs.data(), rhs.size());
+    return result;
+}
+
+template <typename CharT, std::size_t N, typename Traits>
+constexpr basic_fixed_string_T<CharT, N + 1, Traits> operator+(
+    const basic_fixed_string_T<CharT, N, Traits>& lhs,
+    const CharT rhs
+)
+{
+    basic_fixed_string_T<CharT, N + 1, Traits> result;
+    result.append(lhs.view());
+    result.append(1, rhs);
+    return result;
+}
+
+template <typename CharT, std::size_t N, typename Traits>
+constexpr basic_fixed_string_T<CharT, N + 1, Traits> operator+(
+    const CharT lhs,
+    const basic_fixed_string_T<CharT, N, Traits>& rhs
+)
+{
+    basic_fixed_string_T<CharT, N + 1, Traits> result;
+    result.append(1, lhs);
+    result.append(rhs.view());
     return result;
 }
 
