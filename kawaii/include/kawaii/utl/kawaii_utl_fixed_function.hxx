@@ -12,52 +12,31 @@
 #include <new>
 #include <type_traits>
 #include <utility>
+#if defined(__cpp_rtti) || defined(_CPPRTTI)
+#include <typeinfo>
+#define KAWAII_UTL_FIXED_FUNCTION_RTTI 1
+#else
+#define KAWAII_UTL_FIXED_FUNCTION_RTTI 0
+#endif
 
 namespace kawaii_internal_utl
 {
-template <typename Signature, std::size_t Capacity, std::size_t Alignment = alignof(std::max_align_t)>
+template <typename Signature, size_t Capacity, size_t Alignment = alignof(std::max_align_t)>
 class fixed_function_T;
 
-// MARK: fixed_function_type_id_T
-class fixed_function_type_id_T final
-{
-private:
-    const void* m_tag { nullptr };
-public:
-    constexpr fixed_function_type_id_T() noexcept = default;
-    constexpr explicit fixed_function_type_id_T(const void* tag) noexcept : m_tag{ tag } {}
-public:
-    constexpr const void* tag() const noexcept { return m_tag; }
-    constexpr bool valid() const noexcept { return m_tag != nullptr; }
-    friend constexpr bool operator==(const fixed_function_type_id_T lhs, const fixed_function_type_id_T rhs) noexcept
-    {
-        return lhs.m_tag == rhs.m_tag;
-    }
-    friend constexpr bool operator!=(const fixed_function_type_id_T lhs, const fixed_function_type_id_T rhs) noexcept
-    {
-        return lhs.m_tag != rhs.m_tag;
-    }
-};
 // MARK: detail
 namespace fixed_function_detail
 {
 template <typename T>
-struct type_tag_T final
-{
-    inline static constexpr char token = 0;
-    static constexpr const void* get() noexcept { return static_cast<const void*>(&token); }
-};
-
-template <typename T>
 struct is_fixed_function_t final : std::false_type {};
 
-template <typename Signature, std::size_t Capacity, std::size_t Alignment>
+template <typename Signature, size_t Capacity, size_t Alignment>
 struct is_fixed_function_t<fixed_function_T<Signature, Capacity, Alignment> > final : std::true_type {};
 
 template <typename T>
 inline constexpr bool is_fixed_function_v = is_fixed_function_t<T>::value;
 
-template <typename F, typename Ret, std::size_t Capacity, std::size_t Alignment, typename... Args>
+template <typename F, typename Ret, size_t Capacity, size_t Alignment, typename... Args>
 concept storable_callable =
     (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T<Ret(Args...), Capacity, Alignment> >) &&
     (!is_fixed_function_v<std::remove_cvref_t<F> >) &&
@@ -89,7 +68,7 @@ const T* const_object_at(const std::byte* storage) noexcept
 }
 
 // MARK: fixed_function_T
-template <typename Ret, typename... Args, std::size_t Capacity, std::size_t Alignment>
+template <typename Ret, typename... Args, size_t Capacity, size_t Alignment>
 class fixed_function_T<Ret(Args...), Capacity, Alignment>
 {
     static_assert(Capacity > 0, "fixed_function: Capacity must be greater than 0");
@@ -109,7 +88,9 @@ private:
         copy_function copy;
         move_function move;
         destroy_function destroy;
-        const void* tag;
+#if KAWAII_UTL_FIXED_FUNCTION_RTTI
+        const std::type_info* typeInfo;
+#endif
         bool nothrow;
     };
     template <typename F>
@@ -162,7 +143,9 @@ private:
         &model_T<F>::copy,
         &model_T<F>::move,
         &model_T<F>::destroy,
-        fixed_function_detail::type_tag_T<F>::get(),
+#if KAWAII_UTL_FIXED_FUNCTION_RTTI
+        &typeid(F),
+#endif
         std::is_nothrow_invocable_r_v<Ret, F&, Args...>
     };
 private:
@@ -298,28 +281,30 @@ public:
         *this = std::move(temporary);
     }
 public:
-    constexpr fixed_function_type_id_T target_type() const noexcept
+#if KAWAII_UTL_FIXED_FUNCTION_RTTI
+    const std::type_info& target_type() const noexcept
     {
-        return fixed_function_type_id_T{ m_ops != nullptr ? m_ops->tag : nullptr };
+        return m_ops != nullptr ? *m_ops->typeInfo : typeid(void);
     }
     template <typename T>
     requires (std::is_object_v<T>)
-    constexpr T* target() noexcept
+    T* target() noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || m_ops->tag != fixed_function_detail::type_tag_T<target_object_type>::get())
+        if (m_ops == nullptr || typeid(target_object_type) != *m_ops->typeInfo)
             return nullptr;
         return fixed_function_detail::object_at<target_object_type>(m_storage);
     }
     template <typename T>
     requires (std::is_object_v<T>)
-    constexpr const T* target() const noexcept
+    const T* target() const noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || m_ops->tag != fixed_function_detail::type_tag_T<target_object_type>::get())
+        if (m_ops == nullptr || typeid(target_object_type) != *m_ops->typeInfo)
             return nullptr;
         return fixed_function_detail::const_object_at<target_object_type>(m_storage);
     }
+#endif
 private:
     template <typename F, typename... CArgs>
     void emplace_(CArgs&&... args)
@@ -339,32 +324,32 @@ private:
         m_ops = &s_ops<F>;
     }
 };
-template <typename Signature, std::size_t Capacity, std::size_t Alignment>
+template <typename Signature, size_t Capacity, size_t Alignment>
 constexpr bool operator==(const fixed_function_T<Signature, Capacity, Alignment>& function, std::nullptr_t) noexcept
 {
     return !static_cast<bool>(function);
 }
 
-template <typename Signature, std::size_t Capacity, std::size_t Alignment>
+template <typename Signature, size_t Capacity, size_t Alignment>
 constexpr bool operator==(std::nullptr_t, const fixed_function_T<Signature, Capacity, Alignment>& function) noexcept
 {
     return !static_cast<bool>(function);
 }
 
-template <typename Signature, std::size_t Capacity, std::size_t Alignment>
+template <typename Signature, size_t Capacity, size_t Alignment>
 constexpr bool operator!=(const fixed_function_T<Signature, Capacity, Alignment>& function, std::nullptr_t) noexcept
 {
     return static_cast<bool>(function);
 }
 
-template <typename Signature, std::size_t Capacity, std::size_t Alignment>
+template <typename Signature, size_t Capacity, size_t Alignment>
 constexpr bool operator!=(std::nullptr_t, const fixed_function_T<Signature, Capacity, Alignment>& function) noexcept
 {
     return static_cast<bool>(function);
 }
 
 // MARK: swap
-template <typename Signature, std::size_t Capacity, std::size_t Alignment>
+template <typename Signature, size_t Capacity, size_t Alignment>
 constexpr void swap(
     fixed_function_T<Signature, Capacity, Alignment>& lhs,
     fixed_function_T<Signature, Capacity, Alignment>& rhs
@@ -376,9 +361,9 @@ constexpr void swap(
 
 namespace kawaii::utl
 {
-template <std::size_t Capacity, typename Signature, std::size_t Alignment = alignof(std::max_align_t)>
+template <typename Signature, size_t Capacity, size_t Alignment = alignof(std::max_align_t)>
 using fixed_function = ::kawaii_internal_utl::fixed_function_T<Signature, Capacity, Alignment>;
-using fixed_function_type_id = ::kawaii_internal_utl::fixed_function_type_id_T;
 }
+#undef KAWAII_UTL_FIXED_FUNCTION_RTTI
 
 #endif

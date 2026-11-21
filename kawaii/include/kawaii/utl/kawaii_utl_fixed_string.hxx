@@ -36,7 +36,7 @@ constexpr std::strong_ordering ordering_from_compare(const int result) noexcept
 }
 
 // MARK: basic_fixed_string_T
-template <typename CharT, std::size_t N, typename Traits = std::char_traits<CharT> >
+template <typename CharT, size_t N, typename Traits = std::char_traits<CharT> >
 class basic_fixed_string_T final
 {
     static_assert(std::is_same_v<typename Traits::char_type, CharT>, "basic_fixed_string requires Traits::char_type to be CharT");
@@ -45,7 +45,7 @@ public:
     using traits_type = Traits;
     using value_type = CharT;
     using allocator_type = std::allocator<CharT>;
-    using size_type = std::size_t;
+    using size_type = size_t;
     using difference_type = std::ptrdiff_t;
     using reference = value_type&;
     using const_reference = const value_type&;
@@ -194,8 +194,7 @@ public:
     {
         return insert(pos, str.view());
     }
-    constexpr basic_fixed_string_T& insert(const size_type pos, const basic_fixed_string_T& str,
-        const size_type pos2, const size_type count = npos)
+    constexpr basic_fixed_string_T& insert(const size_type pos, const basic_fixed_string_T& str, const size_type pos2, const size_type count = npos)
     {
         assert(pos2 <= str.m_size && "basic_fixed_string::insert: position out of range");
         return insert(pos, str.view().substr(pos2, count));
@@ -315,8 +314,7 @@ public:
         return *this;
     }
     constexpr basic_fixed_string_T& append(const basic_fixed_string_T& str) { return append(str.view()); }
-    constexpr basic_fixed_string_T& append(const basic_fixed_string_T& str, const size_type pos,
-        const size_type count = npos)
+    constexpr basic_fixed_string_T& append(const basic_fixed_string_T& str, const size_type pos, const size_type count = npos)
     {
         assert(pos <= str.m_size && "basic_fixed_string::append: position out of range");
         return append(str.view().substr(pos, count));
@@ -796,7 +794,7 @@ private:
     }
 };
 
-template <typename CharT, std::size_t N1, std::size_t N2, typename Traits>
+template <typename CharT, size_t N1, size_t N2, typename Traits>
 constexpr bool operator==(
     const basic_fixed_string_T<CharT, N1, Traits>& lhs,
     const basic_fixed_string_T<CharT, N2, Traits>& rhs
@@ -805,7 +803,7 @@ constexpr bool operator==(
     return lhs.view() == rhs.view();
 }
 
-template <typename CharT, std::size_t N1, std::size_t N2, typename Traits>
+template <typename CharT, size_t N1, size_t N2, typename Traits>
 constexpr std::strong_ordering operator<=>(
     const basic_fixed_string_T<CharT, N1, Traits>& lhs,
     const basic_fixed_string_T<CharT, N2, Traits>& rhs
@@ -814,31 +812,31 @@ constexpr std::strong_ordering operator<=>(
     return fixed_string_detail::ordering_from_compare(lhs.view().compare(rhs.view()));
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr bool operator==(const basic_fixed_string_T<CharT, N, Traits>& lhs, const CharT* rhs) noexcept
 {
     return lhs.view() == std::basic_string_view<CharT, Traits>(rhs);
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr bool operator==(const CharT* lhs, const basic_fixed_string_T<CharT, N, Traits>& rhs) noexcept
 {
     return std::basic_string_view<CharT, Traits>(lhs) == rhs.view();
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(const basic_fixed_string_T<CharT, N, Traits>& lhs, const CharT* rhs) noexcept
 {
     return fixed_string_detail::ordering_from_compare(lhs.view().compare(std::basic_string_view<CharT, Traits>(rhs)));
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(const CharT* lhs, const basic_fixed_string_T<CharT, N, Traits>& rhs) noexcept
 {
     return fixed_string_detail::ordering_from_compare(std::basic_string_view<CharT, Traits>(lhs).compare(rhs.view()));
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr bool operator==(
     const basic_fixed_string_T<CharT, N, Traits>& lhs,
     const std::basic_string_view<CharT, Traits> rhs
@@ -847,7 +845,7 @@ constexpr bool operator==(
     return lhs.view() == rhs;
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr bool operator==(
     const std::basic_string_view<CharT, Traits> lhs,
     const basic_fixed_string_T<CharT, N, Traits>& rhs
@@ -856,7 +854,7 @@ constexpr bool operator==(
     return lhs == rhs.view();
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(
     const basic_fixed_string_T<CharT, N, Traits>& lhs,
     const std::basic_string_view<CharT, Traits> rhs
@@ -865,7 +863,7 @@ constexpr std::strong_ordering operator<=>(
     return fixed_string_detail::ordering_from_compare(lhs.view().compare(rhs));
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(
     const std::basic_string_view<CharT, Traits> lhs,
     const basic_fixed_string_T<CharT, N, Traits>& rhs
@@ -874,7 +872,7 @@ constexpr std::strong_ordering operator<=>(
     return fixed_string_detail::ordering_from_compare(lhs.compare(rhs.view()));
 }
 
-template <typename CharT, std::size_t N1, std::size_t N2, typename Traits>
+template <typename CharT, size_t N1, size_t N2, typename Traits>
 constexpr basic_fixed_string_T<CharT, N1 + N2, Traits> operator+(
     const basic_fixed_string_T<CharT, N1, Traits>& lhs,
     const basic_fixed_string_T<CharT, N2, Traits>& rhs
@@ -886,7 +884,7 @@ constexpr basic_fixed_string_T<CharT, N1 + N2, Traits> operator+(
     return result;
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr std::basic_string<CharT, Traits> operator+(const basic_fixed_string_T<CharT, N, Traits>& lhs, const CharT* rhs)
 {
     std::basic_string<CharT, Traits> result(lhs.data(), lhs.size());
@@ -894,7 +892,7 @@ constexpr std::basic_string<CharT, Traits> operator+(const basic_fixed_string_T<
     return result;
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr std::basic_string<CharT, Traits> operator+(const CharT* lhs, const basic_fixed_string_T<CharT, N, Traits>& rhs)
 {
     std::basic_string<CharT, Traits> result(lhs);
@@ -902,7 +900,7 @@ constexpr std::basic_string<CharT, Traits> operator+(const CharT* lhs, const bas
     return result;
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr basic_fixed_string_T<CharT, N + 1, Traits> operator+(
     const basic_fixed_string_T<CharT, N, Traits>& lhs,
     const CharT rhs
@@ -914,7 +912,7 @@ constexpr basic_fixed_string_T<CharT, N + 1, Traits> operator+(
     return result;
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr basic_fixed_string_T<CharT, N + 1, Traits> operator+(
     const CharT lhs,
     const basic_fixed_string_T<CharT, N, Traits>& rhs
@@ -926,7 +924,7 @@ constexpr basic_fixed_string_T<CharT, N + 1, Traits> operator+(
     return result;
 }
 
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 constexpr void swap(
     basic_fixed_string_T<CharT, N, Traits>& lhs,
     basic_fixed_string_T<CharT, N, Traits>& rhs
@@ -939,17 +937,17 @@ constexpr void swap(
 // MARK: fixed_string aliases
 namespace kawaii::utl
 {
-template <std::size_t N> using fixed_string = ::kawaii_internal_utl::basic_fixed_string_T<char, N>;
-template <std::size_t N> using fixed_wstring = ::kawaii_internal_utl::basic_fixed_string_T<wchar_t, N>;
-template <std::size_t N> using fixed_u8string = ::kawaii_internal_utl::basic_fixed_string_T<char8_t, N>;
-template <std::size_t N> using fixed_u16string = ::kawaii_internal_utl::basic_fixed_string_T<char16_t, N>;
-template <std::size_t N> using fixed_u32string = ::kawaii_internal_utl::basic_fixed_string_T<char32_t, N>;
+template <size_t N> using fixed_string = ::kawaii_internal_utl::basic_fixed_string_T<char, N>;
+template <size_t N> using fixed_wstring = ::kawaii_internal_utl::basic_fixed_string_T<wchar_t, N>;
+template <size_t N> using fixed_u8string = ::kawaii_internal_utl::basic_fixed_string_T<char8_t, N>;
+template <size_t N> using fixed_u16string = ::kawaii_internal_utl::basic_fixed_string_T<char16_t, N>;
+template <size_t N> using fixed_u32string = ::kawaii_internal_utl::basic_fixed_string_T<char32_t, N>;
 }
 
 // MARK: hash
 namespace std
 {
-template <typename CharT, std::size_t N, typename Traits>
+template <typename CharT, size_t N, typename Traits>
 struct hash<::kawaii_internal_utl::basic_fixed_string_T<CharT, N, Traits> >
 {
     size_t operator()(const ::kawaii_internal_utl::basic_fixed_string_T<CharT, N, Traits>& value) const noexcept
