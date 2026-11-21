@@ -97,7 +97,7 @@ public:
     {
         push_range_(first, last);
     }
-    constexpr fixed_vector_T(std::initializer_list<value_type> values) : fixed_vector_T(values.begin(), values.end()) {}
+    constexpr fixed_vector_T(std::initializer_list<value_type> values) : fixed_vector_T{ values.begin(), values.end() } {}
     constexpr fixed_vector_T(const fixed_vector_T& other)
     requires (std::copy_constructible<value_type>)
     {
@@ -493,7 +493,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range("fixed_vector::at: index out of range");
+            throw std::out_of_range{ "fixed_vector::at: index out of range" };
         return index;
     }
     constexpr void destroy_to_(const size_type count) noexcept

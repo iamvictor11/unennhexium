@@ -86,33 +86,33 @@ private:
     size_type m_capacity{ InlineCapacity };
 public:
     constexpr basic_small_string_T() = default;
-    explicit constexpr basic_small_string_T(const allocator_type& alloc) noexcept : m_alloc(alloc) {}
+    explicit constexpr basic_small_string_T(const allocator_type& alloc) noexcept : m_alloc{ alloc } {}
     constexpr basic_small_string_T(const CharT* s) { assign(s); }
-    constexpr basic_small_string_T(const CharT* s, const allocator_type& alloc) : m_alloc(alloc) { assign(s); }
+    constexpr basic_small_string_T(const CharT* s, const allocator_type& alloc) : m_alloc{ alloc } { assign(s); }
     constexpr basic_small_string_T(const CharT* s, const size_type count) { assign(s, count); }
-    constexpr basic_small_string_T(const CharT* s, const size_type count, const allocator_type& alloc) : m_alloc(alloc)
+    constexpr basic_small_string_T(const CharT* s, const size_type count, const allocator_type& alloc) : m_alloc{ alloc }
     {
         assign(s, count);
     }
     constexpr basic_small_string_T(const size_type count, const value_type ch) { assign(count, ch); }
-    constexpr basic_small_string_T(const size_type count, const value_type ch, const allocator_type& alloc) : m_alloc(alloc)
+    constexpr basic_small_string_T(const size_type count, const value_type ch, const allocator_type& alloc) : m_alloc{ alloc }
     {
         assign(count, ch);
     }
     constexpr basic_small_string_T(std::initializer_list<value_type> values) { assign(values.begin(), values.end()); }
-    constexpr basic_small_string_T(std::initializer_list<value_type> values, const allocator_type& alloc) : m_alloc(alloc)
+    constexpr basic_small_string_T(std::initializer_list<value_type> values, const allocator_type& alloc) : m_alloc{ alloc }
     {
         assign(values.begin(), values.end());
     }
     explicit constexpr basic_small_string_T(const string_view_type sv) { assign(sv); }
-    explicit constexpr basic_small_string_T(const string_view_type sv, const allocator_type& alloc) : m_alloc(alloc)
+    explicit constexpr basic_small_string_T(const string_view_type sv, const allocator_type& alloc) : m_alloc{ alloc }
     {
         assign(sv);
     }
     constexpr basic_small_string_T(
         const string_view_type sv, const size_type pos,
         const size_type count = npos, const allocator_type& alloc = allocator_type()
-    ) : m_alloc(alloc)
+    ) : m_alloc{ alloc }
     {
         assert(pos <= sv.size() && "basic_small_string: position out of range");
         const string_view_type part = sv.substr(pos, count);
@@ -121,33 +121,33 @@ public:
     template <std::input_iterator InputIt>
     constexpr basic_small_string_T(InputIt first, InputIt last) { assign_range_(first, last); }
     template <std::input_iterator InputIt>
-    constexpr basic_small_string_T(InputIt first, InputIt last, const allocator_type& alloc) : m_alloc(alloc)
+    constexpr basic_small_string_T(InputIt first, InputIt last, const allocator_type& alloc) : m_alloc{ alloc }
     {
         assign_range_(first, last);
     }
     constexpr basic_small_string_T(const basic_small_string_T& other) :
-        m_alloc(allocator_traits::select_on_container_copy_construction(other.m_alloc))
+        m_alloc{ allocator_traits::select_on_container_copy_construction(other.m_alloc) }
     {
         copy_from_(other);
     }
-    constexpr basic_small_string_T(const basic_small_string_T& other, const allocator_type& alloc) : m_alloc(alloc)
+    constexpr basic_small_string_T(const basic_small_string_T& other, const allocator_type& alloc) : m_alloc{ alloc }
     {
         copy_from_(other);
     }
     constexpr basic_small_string_T(
         const basic_small_string_T& other, const size_type pos,
         const size_type count = npos, const allocator_type& alloc = allocator_type()
-    ) : m_alloc(alloc)
+    ) : m_alloc{ alloc }
     {
         assert(pos <= other.m_size && "basic_small_string: position out of range");
         assign_ptr_(other.data_() + pos, min_of_(count, other.m_size - pos));
     }
     constexpr basic_small_string_T(basic_small_string_T&& other)
-    noexcept (std::is_nothrow_move_constructible_v<allocator_type>) : m_alloc(std::move(other.m_alloc))
+    noexcept (std::is_nothrow_move_constructible_v<allocator_type>) : m_alloc{ std::move(other.m_alloc) }
     {
         steal_from_(other);
     }
-    constexpr basic_small_string_T(basic_small_string_T&& other, const allocator_type& alloc) : m_alloc(alloc)
+    constexpr basic_small_string_T(basic_small_string_T&& other, const allocator_type& alloc) : m_alloc{ alloc }
     {
         if constexpr (s_alwaysEqual)
         {
@@ -227,7 +227,7 @@ public:
     constexpr basic_small_string_T& assign(const size_type count, const value_type ch)
     {
         if (count > max_size_())
-            throw std::length_error("basic_small_string::assign: count exceeds max_size");
+            throw std::length_error{ "basic_small_string::assign: count exceeds max_size" };
         ensure_capacity_(count);
         assign_chars_(data_(), count, ch);
         m_size = count;
@@ -255,7 +255,7 @@ public:
     template <std::input_iterator InputIt>
     constexpr basic_small_string_T& assign(InputIt first, InputIt last)
     {
-        basic_small_string_T temp(first, last, m_alloc);
+        basic_small_string_T temp{ first, last, m_alloc };
         swap(temp);
         return *this;
     }
@@ -305,7 +305,7 @@ public:
         if (new_capacity <= m_capacity)
             return;
         if (new_capacity > max_size_())
-            throw std::length_error("basic_small_string::reserve: capacity exceeds max_size");
+            throw std::length_error{ "basic_small_string::reserve: capacity exceeds max_size" };
         reallocate_(new_capacity);
     }
     constexpr void shrink_to_fit()
@@ -347,11 +347,11 @@ public:
     }
     constexpr basic_small_string_T& insert(const size_type pos, const CharT* s, const size_type count)
     {
-        return insert(pos, string_view_type(s, count));
+        return insert(pos, string_view_type{ s, count });
     }
     constexpr basic_small_string_T& insert(const size_type pos, const CharT* s)
     {
-        return insert(pos, string_view_type(s));
+        return insert(pos, string_view_type{ s });
     }
     constexpr basic_small_string_T& insert(const size_type pos, const size_type count, const value_type ch)
     {
@@ -359,7 +359,7 @@ public:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error("basic_small_string::insert: size exceeds max_size");
+            throw std::length_error{ "basic_small_string::insert: size exceeds max_size" };
         if (m_size + count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(m_size + count);
@@ -387,7 +387,7 @@ public:
     constexpr basic_small_string_T& insert(const size_type pos, InputIt first, InputIt last)
     {
         assert(pos <= m_size && "basic_small_string::insert: position out of range");
-        const basic_small_string_T temp(first, last, m_alloc);
+        const basic_small_string_T temp{ first, last, m_alloc };
         return insert(pos, temp.view());
     }
     template <typename Position>
@@ -460,7 +460,7 @@ public:
     constexpr void push_back(const value_type ch)
     {
         if (m_size == max_size_())
-            throw std::length_error("basic_small_string::push_back: size exceeds max_size");
+            throw std::length_error{ "basic_small_string::push_back: size exceeds max_size" };
         ensure_capacity_(m_size + 1);
         traits_type::assign(data_()[m_size], ch);
         ++m_size;
@@ -477,7 +477,7 @@ public:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error("basic_small_string::append: size exceeds max_size");
+            throw std::length_error{ "basic_small_string::append: size exceeds max_size" };
         ensure_capacity_(m_size + count);
         assign_chars_(data_() + m_size, count, ch);
         m_size += count;
@@ -492,14 +492,14 @@ public:
     }
     constexpr basic_small_string_T& append(const CharT* s, const size_type count)
     {
-        return append(string_view_type(s, count));
+        return append(string_view_type{ s, count });
     }
-    constexpr basic_small_string_T& append(const CharT* s) { return append(string_view_type(s)); }
+    constexpr basic_small_string_T& append(const CharT* s) { return append(string_view_type{ s }); }
     constexpr basic_small_string_T& append(const string_view_type sv) { return append_ptr_(sv.data(), sv.size()); }
     template <std::input_iterator InputIt>
     constexpr basic_small_string_T& append(InputIt first, InputIt last)
     {
-        const basic_small_string_T temp(first, last, m_alloc);
+        const basic_small_string_T temp{ first, last, m_alloc };
         return append(temp.view());
     }
     constexpr basic_small_string_T& append(std::initializer_list<value_type> values)
@@ -544,18 +544,18 @@ public:
         const CharT* s, const size_type count2
     )
     {
-        return replace(pos, count, string_view_type(s, count2));
+        return replace(pos, count, string_view_type{ s, count2 });
     }
     constexpr basic_small_string_T& replace(const size_type pos, const size_type count, const CharT* s)
     {
-        return replace(pos, count, string_view_type(s));
+        return replace(pos, count, string_view_type{ s });
     }
     constexpr basic_small_string_T& replace(
         const size_type pos, const size_type count,
         const size_type count2, const value_type ch
     )
     {
-        const basic_small_string_T text(count2, ch, m_alloc);
+        const basic_small_string_T text{ count2, ch, m_alloc };
         return replace(pos, count, text.view());
     }
     template <typename First, typename Last>
@@ -574,26 +574,26 @@ public:
     requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const CharT* s, const size_type count2)
     {
-        return replace(first, last, string_view_type(s, count2));
+        return replace(first, last, string_view_type{ s, count2 });
     }
     template <typename First, typename Last>
     requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const CharT* s)
     {
-        return replace(first, last, string_view_type(s));
+        return replace(first, last, string_view_type{ s });
     }
     template <typename First, typename Last>
     requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const size_type count2, const value_type ch)
     {
-        const basic_small_string_T text(count2, ch, m_alloc);
+        const basic_small_string_T text{ count2, ch, m_alloc };
         return replace(first, last, text.view());
     }
     template <typename First, typename Last, std::input_iterator InputIt>
     requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, InputIt first2, InputIt last2)
     {
-        const basic_small_string_T text(first2, last2, m_alloc);
+        const basic_small_string_T text{ first2, last2, m_alloc };
         return replace(first, last, text.view());
     }
     template <typename First, typename Last>
@@ -633,17 +633,17 @@ public:
     {
         return compare(pos1, count1, str.view(), pos2, count2);
     }
-    constexpr int compare(const CharT* s) const { return compare(string_view_type(s)); }
+    constexpr int compare(const CharT* s) const { return compare(string_view_type{ s }); }
     constexpr int compare(const size_type pos1, const size_type count1, const CharT* s) const
     {
-        return compare(pos1, count1, string_view_type(s));
+        return compare(pos1, count1, string_view_type{ s });
     }
     constexpr int compare(
         const size_type pos1, const size_type count1, const CharT* s,
         const size_type count2
     ) const
     {
-        return compare(pos1, count1, string_view_type(s, count2));
+        return compare(pos1, count1, string_view_type{ s, count2 });
     }
 public:
     constexpr bool starts_with(const string_view_type sv) const noexcept
@@ -654,7 +654,7 @@ public:
     {
         return !empty() && traits_type::eq(data_()[0], ch);
     }
-    constexpr bool starts_with(const CharT* s) const { return starts_with(string_view_type(s)); }
+    constexpr bool starts_with(const CharT* s) const { return starts_with(string_view_type{ s }); }
     constexpr bool ends_with(const string_view_type sv) const noexcept
     {
         return sv.empty() ||
@@ -664,15 +664,15 @@ public:
     {
         return !empty() && traits_type::eq(data_()[m_size - 1], ch);
     }
-    constexpr bool ends_with(const CharT* s) const { return ends_with(string_view_type(s)); }
+    constexpr bool ends_with(const CharT* s) const { return ends_with(string_view_type{ s }); }
     constexpr bool contains(const string_view_type sv) const noexcept { return find(sv) != npos; }
     constexpr bool contains(const value_type ch) const noexcept { return find(ch) != npos; }
-    constexpr bool contains(const CharT* s) const { return contains(string_view_type(s)); }
+    constexpr bool contains(const CharT* s) const { return contains(string_view_type{ s }); }
 public:
     constexpr basic_small_string_T substr(const size_type pos = 0, const size_type count = npos) const
     {
         assert(pos <= m_size && "basic_small_string::substr: position out of range");
-        return basic_small_string_T(*this, pos, min_of_(count, m_size - pos));
+        return basic_small_string_T{ *this, pos, min_of_(count, m_size - pos) };
     }
     constexpr size_type copy(pointer dest, const size_type count, const size_type pos = 0) const
     {
@@ -696,11 +696,11 @@ public:
     }
     constexpr size_type find(const CharT* s, const size_type pos, const size_type count) const
     {
-        return find(string_view_type(s, count), pos);
+        return find(string_view_type{ s, count }, pos);
     }
     constexpr size_type find(const CharT* s, const size_type pos = 0) const
     {
-        return find(string_view_type(s), pos);
+        return find(string_view_type{ s }, pos);
     }
     constexpr size_type rfind(const string_view_type sv, const size_type pos = npos) const noexcept
     {
@@ -716,11 +716,11 @@ public:
     }
     constexpr size_type rfind(const CharT* s, const size_type pos, const size_type count) const
     {
-        return rfind(string_view_type(s, count), pos);
+        return rfind(string_view_type{ s, count }, pos);
     }
     constexpr size_type rfind(const CharT* s, const size_type pos = npos) const
     {
-        return rfind(string_view_type(s), pos);
+        return rfind(string_view_type{ s }, pos);
     }
     constexpr size_type find_first_of(const string_view_type sv, const size_type pos = 0) const noexcept
     {
@@ -736,11 +736,11 @@ public:
     }
     constexpr size_type find_first_of(const CharT* s, const size_type pos, const size_type count) const
     {
-        return find_first_of(string_view_type(s, count), pos);
+        return find_first_of(string_view_type{ s, count }, pos);
     }
     constexpr size_type find_first_of(const CharT* s, const size_type pos = 0) const
     {
-        return find_first_of(string_view_type(s), pos);
+        return find_first_of(string_view_type{ s }, pos);
     }
     constexpr size_type find_last_of(const string_view_type sv, const size_type pos = npos) const noexcept
     {
@@ -756,11 +756,11 @@ public:
     }
     constexpr size_type find_last_of(const CharT* s, const size_type pos, const size_type count) const
     {
-        return find_last_of(string_view_type(s, count), pos);
+        return find_last_of(string_view_type{ s, count }, pos);
     }
     constexpr size_type find_last_of(const CharT* s, const size_type pos = npos) const
     {
-        return find_last_of(string_view_type(s), pos);
+        return find_last_of(string_view_type{ s }, pos);
     }
     constexpr size_type find_first_not_of(const string_view_type sv, const size_type pos = 0) const noexcept
     {
@@ -776,11 +776,11 @@ public:
     }
     constexpr size_type find_first_not_of(const CharT* s, const size_type pos, const size_type count) const
     {
-        return find_first_not_of(string_view_type(s, count), pos);
+        return find_first_not_of(string_view_type{ s, count }, pos);
     }
     constexpr size_type find_first_not_of(const CharT* s, const size_type pos = 0) const
     {
-        return find_first_not_of(string_view_type(s), pos);
+        return find_first_not_of(string_view_type{ s }, pos);
     }
     constexpr size_type find_last_not_of(const string_view_type sv, const size_type pos = npos) const noexcept
     {
@@ -796,17 +796,17 @@ public:
     }
     constexpr size_type find_last_not_of(const CharT* s, const size_type pos, const size_type count) const
     {
-        return find_last_not_of(string_view_type(s, count), pos);
+        return find_last_not_of(string_view_type{ s, count }, pos);
     }
     constexpr size_type find_last_not_of(const CharT* s, const size_type pos = npos) const
     {
-        return find_last_not_of(string_view_type(s), pos);
+        return find_last_not_of(string_view_type{ s }, pos);
     }
 public:
     constexpr void resize(const size_type count)
     {
         if (count > max_size_())
-            throw std::length_error("basic_small_string::resize: count exceeds max_size");
+            throw std::length_error{ "basic_small_string::resize: count exceeds max_size" };
         if (count > m_size)
         {
             ensure_capacity_(count);
@@ -818,7 +818,7 @@ public:
     constexpr void resize(const size_type count, const value_type ch)
     {
         if (count > max_size_())
-            throw std::length_error("basic_small_string::resize: count exceeds max_size");
+            throw std::length_error{ "basic_small_string::resize: count exceeds max_size" };
         if (count > m_size)
         {
             ensure_capacity_(count);
@@ -831,7 +831,7 @@ public:
     constexpr void resize_and_overwrite(const size_type count, Operation op)
     {
         if (count > max_size_())
-            throw std::length_error("basic_small_string::resize_and_overwrite: count exceeds max_size");
+            throw std::length_error{ "basic_small_string::resize_and_overwrite: count exceeds max_size" };
         ensure_capacity_(count);
         if (count > m_size)
             assign_chars_(data_() + m_size, count - m_size, value_type{});
@@ -900,7 +900,7 @@ public:
         inline_side.m_size = heap_count;
     }
 public:
-    constexpr string_view_type view() const noexcept { return string_view_type(data_(), m_size); }
+    constexpr string_view_type view() const noexcept { return string_view_type{ data_(), m_size }; }
     constexpr operator string_view_type() const noexcept { return view(); }
 private:
     constexpr pointer data_() noexcept { return m_heap != nullptr ? m_heap : m_inline; }
@@ -927,7 +927,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range("basic_small_string::at: index out of range");
+            throw std::out_of_range{ "basic_small_string::at: index out of range" };
         return index;
     }
     static constexpr size_type length_of_(const_pointer s) noexcept
@@ -998,7 +998,7 @@ private:
         if (needed <= m_capacity)
             return;
         if (needed > max_size_())
-            throw std::length_error("basic_small_string: requested size exceeds max_size");
+            throw std::length_error{ "basic_small_string: requested size exceeds max_size" };
         reallocate_(grown_capacity_(needed));
     }
     static constexpr void assign_chars_(pointer dest, const size_type count, const value_type ch) noexcept
@@ -1051,7 +1051,7 @@ private:
     constexpr basic_small_string_T& assign_ptr_(const_pointer s, const size_type count)
     {
         if (count > max_size_())
-            throw std::length_error("basic_small_string::assign: count exceeds max_size");
+            throw std::length_error{ "basic_small_string::assign: count exceeds max_size" };
         if (count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(count);
@@ -1076,7 +1076,7 @@ private:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error("basic_small_string::append: size exceeds max_size");
+            throw std::length_error{ "basic_small_string::append: size exceeds max_size" };
         if (m_size + count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(m_size + count);
@@ -1142,10 +1142,10 @@ private:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error("basic_small_string::insert: size exceeds max_size");
+            throw std::length_error{ "basic_small_string::insert: size exceeds max_size" };
         if (std::is_constant_evaluated() || inside_storage_(s))
         {
-            const basic_small_string_T temp(s, count, m_alloc);
+            const basic_small_string_T temp{ s, count, m_alloc };
             insert_external_(index, temp.data_(), count);
             return *this;
         }
@@ -1192,10 +1192,10 @@ private:
         assert(pos <= m_size && "basic_small_string::replace: position out of range");
         const size_type removed = min_of_(count, m_size - pos);
         if (text_count > max_size_() - (m_size - removed))
-            throw std::length_error("basic_small_string::replace: size exceeds max_size");
+            throw std::length_error{ "basic_small_string::replace: size exceeds max_size" };
         if (text_count > 0 && (std::is_constant_evaluated() || inside_storage_(text)))
         {
-            const basic_small_string_T temp(text, text_count, m_alloc);
+            const basic_small_string_T temp{ text, text_count, m_alloc };
             replace_external_(pos, removed, temp.data_(), text_count);
             return *this;
         }
@@ -1386,7 +1386,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity1 + InlineCapacity2, Traits,
     const basic_small_string_T<CharT, InlineCapacity2, Traits, Allocator>& rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity1 + InlineCapacity2, Traits, Allocator> result(lhs.get_allocator());
+    basic_small_string_T<CharT, InlineCapacity1 + InlineCapacity2, Traits, Allocator> result{ lhs.get_allocator() };
     result.append(lhs.view());
     result.append(rhs.view());
     return result;
@@ -1398,7 +1398,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> operato
     const CharT* rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result(lhs.get_allocator());
+    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result{ lhs.get_allocator() };
     result.append(lhs.view());
     result.append(rhs);
     return result;
@@ -1410,7 +1410,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> operato
     const basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result(rhs.get_allocator());
+    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result{ rhs.get_allocator() };
     result.append(lhs);
     result.append(rhs.view());
     return result;
@@ -1422,7 +1422,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> ope
     const CharT rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result(lhs.get_allocator());
+    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result{ lhs.get_allocator() };
     result.append(lhs.view());
     result.push_back(rhs);
     return result;
@@ -1434,7 +1434,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> ope
     const basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result(rhs.get_allocator());
+    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result{ rhs.get_allocator() };
     result.push_back(lhs);
     result.append(rhs.view());
     return result;

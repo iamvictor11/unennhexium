@@ -90,7 +90,7 @@ private:
     size_type m_capacity{ InlineCapacity };
 public:
     constexpr small_vector_T() = default;
-    explicit constexpr small_vector_T(const allocator_type& alloc) noexcept : m_alloc(alloc) {}
+    explicit constexpr small_vector_T(const allocator_type& alloc) noexcept : m_alloc{ alloc } {}
     explicit constexpr small_vector_T(const size_type count)
     requires (std::default_initializable<value_type>)
     {
@@ -98,7 +98,7 @@ public:
     }
     constexpr small_vector_T(const size_type count, const allocator_type& alloc)
     requires (std::default_initializable<value_type>)
-        : m_alloc(alloc)
+        : m_alloc{ alloc }
     {
         grow_default_(count);
     }
@@ -109,7 +109,7 @@ public:
     }
     constexpr small_vector_T(const size_type count, const_reference value, const allocator_type& alloc)
     requires (std::copy_constructible<value_type>)
-        : m_alloc(alloc)
+        : m_alloc{ alloc }
     {
         grow_fill_(count, value);
     }
@@ -122,33 +122,33 @@ public:
     template <typename InputIt>
     requires (std::input_iterator<InputIt>)
     constexpr small_vector_T(InputIt first, InputIt last, const allocator_type& alloc)
-        : m_alloc(alloc)
+        : m_alloc{ alloc }
     {
         push_range_(first, last);
     }
-    constexpr small_vector_T(std::initializer_list<value_type> values) : small_vector_T(values.begin(), values.end()) {}
+    constexpr small_vector_T(std::initializer_list<value_type> values) : small_vector_T{ values.begin(), values.end() } {}
     constexpr small_vector_T(std::initializer_list<value_type> values, const allocator_type& alloc)
-        : small_vector_T(values.begin(), values.end(), alloc) {}
+        : small_vector_T{ values.begin(), values.end(), alloc } {}
     constexpr small_vector_T(const small_vector_T& other)
     requires (std::copy_constructible<value_type>)
-        : m_alloc(allocator_traits::select_on_container_copy_construction(other.m_alloc))
+        : m_alloc{ allocator_traits::select_on_container_copy_construction(other.m_alloc) }
     {
         copy_from_(other);
     }
     constexpr small_vector_T(const small_vector_T& other, const allocator_type& alloc)
     requires (std::copy_constructible<value_type>)
-        : m_alloc(alloc)
+        : m_alloc{ alloc }
     {
         copy_from_(other);
     }
     constexpr small_vector_T(small_vector_T&& other)
     noexcept (std::is_nothrow_move_constructible_v<allocator_type> && std::is_nothrow_move_constructible_v<value_type>)
-        : m_alloc(std::move(other.m_alloc))
+        : m_alloc{ std::move(other.m_alloc) }
     {
         steal_from_(other);
     }
     constexpr small_vector_T(small_vector_T&& other, const allocator_type& alloc)
-        : m_alloc(alloc)
+        : m_alloc{ alloc }
     {
         if constexpr (s_alwaysEqual)
         {
@@ -237,7 +237,7 @@ public:
     requires (std::copy_constructible<value_type>)
     {
         if (count > max_size_())
-            throw std::length_error("small_vector::assign: count exceeds max_size");
+            throw std::length_error{ "small_vector::assign: count exceeds max_size" };
         if (count == 0)
         {
             destroy_elements_();
@@ -272,7 +272,7 @@ public:
                 return;
             }
         }
-        const value_type value_copy(value);
+        const value_type value_copy{ value };
         destroy_elements_();
         fill_append_(count, value_copy);
     }
@@ -289,7 +289,7 @@ public:
                 assert(distance >= 0 && "small_vector::assign: invalid range");
                 const size_type count = static_cast<size_type>(distance);
                 if (count > max_size_())
-                    throw std::length_error("small_vector::assign: range exceeds max_size");
+                    throw std::length_error{ "small_vector::assign: range exceeds max_size" };
                 if (count > m_capacity)
                 {
                     const size_type new_capacity = grown_capacity_(count);
@@ -309,7 +309,7 @@ public:
                 return;
             }
         }
-        small_vector_T temp(first, last, m_alloc);
+        small_vector_T temp{ first, last, m_alloc };
         swap(temp);
     }
     constexpr void assign(std::initializer_list<value_type> values)
@@ -369,7 +369,7 @@ public:
         if (new_capacity <= m_capacity)
             return;
         if (new_capacity > max_size_())
-            throw std::length_error("small_vector::reserve: capacity exceeds max_size");
+            throw std::length_error{ "small_vector::reserve: capacity exceeds max_size" };
         reallocate_(new_capacity);
     }
     constexpr void shrink_to_fit()
@@ -421,7 +421,7 @@ public:
         {
             const size_type needed = m_size + 1;
             if (needed > max_size_())
-                throw std::length_error("small_vector::emplace: size exceeds max_size");
+                throw std::length_error{ "small_vector::emplace: size exceeds max_size" };
             if (index == m_size)
                 return grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
             value_type value = make_value_(std::forward<Args>(args)...);
@@ -445,8 +445,8 @@ public:
         if (count == 0)
             return ptr_at_(index);
         if (count > max_size_() - m_size)
-            throw std::length_error("small_vector::insert: size exceeds max_size");
-        const value_type value_copy(value);
+            throw std::length_error{ "small_vector::insert: size exceeds max_size" };
+        const value_type value_copy{ value };
         ensure_capacity_(m_size + count);
         insert_fill_(index, count, value_copy);
         return ptr_at_(index);
@@ -457,11 +457,11 @@ public:
     {
         const size_type index = position_index_(position);
         assert(index <= m_size && "small_vector::insert: position out of range");
-        small_vector_T inserted(first, last, m_alloc);
+        small_vector_T inserted{ first, last, m_alloc };
         if (inserted.m_size == 0)
             return ptr_at_(index);
         if (inserted.m_size > max_size_() - m_size)
-            throw std::length_error("small_vector::insert: size exceeds max_size");
+            throw std::length_error{ "small_vector::insert: size exceeds max_size" };
         ensure_capacity_(m_size + inserted.m_size);
         insert_copy_(index, inserted);
         return ptr_at_(index);
@@ -528,7 +528,7 @@ public:
         }
         const size_type needed = m_size + 1;
         if (needed > max_size_())
-            throw std::length_error("small_vector::emplace_back: size exceeds max_size");
+            throw std::length_error{ "small_vector::emplace_back: size exceeds max_size" };
         return *grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
     }
     template <std::ranges::input_range Range>
@@ -586,7 +586,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range("small_vector::at: index out of range");
+            throw std::out_of_range{ "small_vector::at: index out of range" };
         return index;
     }
     static constexpr size_type min_of_(const size_type lhs, const size_type rhs) noexcept
@@ -618,6 +618,7 @@ private:
     template <typename... Args>
     static constexpr value_type make_value_(Args&&... args)
     {
+        // parentheses are required: braces would prefer the initializer_list constructor
         return value_type(std::forward<Args>(args)...);
     }
     template <typename... Args>
@@ -829,7 +830,7 @@ private:
         if (needed <= m_capacity)
             return;
         if (needed > max_size_())
-            throw std::length_error("small_vector: requested size exceeds max_size");
+            throw std::length_error{ "small_vector: requested size exceeds max_size" };
         reallocate_(grown_capacity_(needed));
     }
     constexpr void fill_append_(const size_type count, const_reference value)
@@ -908,7 +909,7 @@ private:
             return;
         if (count > m_capacity)
         {
-            const value_type value_copy(value);
+            const value_type value_copy{ value };
             ensure_capacity_(count);
             fill_append_(count, value_copy);
             return;
@@ -1195,7 +1196,7 @@ private:
                 assert(distance >= 0 && "small_vector: invalid range");
                 const size_type count = static_cast<size_type>(distance);
                 if (count > max_size_())
-                    throw std::length_error("small_vector: range exceeds max_size");
+                    throw std::length_error{ "small_vector: range exceeds max_size" };
                 if (count > InlineCapacity)
                 {
                     pointer buffer = allocate_(count);

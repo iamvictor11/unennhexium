@@ -250,13 +250,13 @@ public:
     Ret operator()(Args... args)
     {
         if (m_ops == nullptr)
-            throw std::bad_function_call();
+            throw std::bad_function_call{};
         return m_ops->invoke(m_storage, std::forward<Args>(args)...);
     }
     Ret operator()(Args... args) const
     {
         if (m_ops == nullptr)
-            throw std::bad_function_call();
+            throw std::bad_function_call{};
         return m_ops->invokeConst(m_storage, std::forward<Args>(args)...);
     }
     constexpr bool is_nothrow_invocable() const noexcept
