@@ -7,15 +7,21 @@
 #include <utility>
 #include <optional>
 
-namespace kawaii_internal::fun
+namespace kawaii::fun
 {
 template <typename>
 inline constexpr bool exception_unspecialized_false = false;
 template <typename E>
-struct exception_T
+struct exception
 {
     static bool failed(E v) noexcept { static_assert(exception_unspecialized_false<E>, "kawaii::fun::exception::failed(E) unspecialized!"); return true; }
 };
+}
+
+namespace kawaii_internal::fun
+{
+template <typename E>
+using exception_T = ::kawaii::fun::exception<E>;
 
 template<typename T, typename E>
 class result_T final
@@ -76,8 +82,6 @@ public:
 }
 namespace kawaii::fun
 {
-template <typename E>
-using exception = ::kawaii_internal::fun::exception_T<E>;
 template<typename T, typename E>
 using result = ::kawaii_internal::fun::result_T<T, E>;
 using ::kawaii_internal::fun::unwrap;
