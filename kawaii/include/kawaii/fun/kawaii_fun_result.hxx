@@ -19,7 +19,7 @@ struct exception
 };
 }
 
-namespace kawaii_internal::fun
+namespace kawaii_internal_fun
 {
 template <typename E>
 using exception_T = ::kawaii::fun::exception<E>;
@@ -84,8 +84,8 @@ public:
 namespace kawaii::fun
 {
 template<typename T, typename E>
-using result = ::kawaii_internal::fun::result_T<T, E>;
-using ::kawaii_internal::fun::unwrap;
+using result = ::kawaii_internal_fun::result_T<T, E>;
+using ::kawaii_internal_fun::unwrap;
 }
 
 #endif

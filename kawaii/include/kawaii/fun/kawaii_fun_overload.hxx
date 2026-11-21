@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-namespace kawaii_internal::fun
+namespace kawaii_internal_fun
 {
 // MARK: overload
 template <typename... Lambdas>
@@ -49,9 +49,9 @@ void foreach(F&& fn, Ts&&... args)
 namespace kawaii::fun
 {
 template <typename... Lambdas>
-using overload = ::kawaii_internal::fun::overload<Lambdas...>;
-using ::kawaii_internal::fun::match;
-using ::kawaii_internal::fun::foreach;
+using overload = ::kawaii_internal_fun::overload<Lambdas...>;
+using ::kawaii_internal_fun::match;
+using ::kawaii_internal_fun::foreach;
 }
 
 #endif

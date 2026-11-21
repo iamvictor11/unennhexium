@@ -24,7 +24,7 @@
 #endif
 #endif
 
-namespace kawaii_internal::refl
+namespace kawaii_internal_refl
 {
 namespace attribute_detail
 {
@@ -172,7 +172,7 @@ concept registry_like = requires { typename T::registry_marker; };
 // MARK: combine operator
 #if KAWAII_REFL_ATTRIBUTE_REGISTRY_TREE
 template <typename Left, typename Right>
-requires (attribute_detail::registry_like<Left> && attribute_detail::registry_like<Right>)
+requires (registry_like<Left> && registry_like<Right>)
 constexpr auto operator+(const Left& left, const Right& right)
 {
     return registry_group<Left, Right>{ left, right };
@@ -221,13 +221,13 @@ constexpr auto combine() noexcept
 }
 #if KAWAII_REFL_ATTRIBUTE_REGISTRY_TREE
 template <typename Only>
-requires (attribute_detail::registry_like<Only>)
+requires (registry_like<Only>)
 constexpr auto combine(Only only)
 {
     return only;
 }
 template <typename First, typename Second, typename... Rest>
-requires (attribute_detail::registry_like<First> && attribute_detail::registry_like<Second> && (attribute_detail::registry_like<Rest> && ...))
+requires (registry_like<First> && registry_like<Second> && (registry_like<Rest> && ...))
 constexpr auto combine(First first, Second second, Rest... rest)
 {
     return registry_group<First, Second, Rest...>{ first, second, rest... };
@@ -286,38 +286,38 @@ constexpr const Attribute* field_attribute_in(const Registry& registries, Field 
 }
 // MARK: has
 template <typename T, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry>)
+requires (registry_like<Registry>)
 constexpr bool has(const Registry&) noexcept
 {
     return std::is_base_of_v<attribute_entry<type_key<T>, Attribute>, Registry>;
 }
 template <typename T, auto Item, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_enum_v<T>)
+requires (registry_like<Registry> && std::is_enum_v<T>)
 constexpr bool has(const Registry&) noexcept
 {
     return std::is_base_of_v<attribute_entry<item_key<T, Item>, Attribute>, Registry>;
 }
 template <typename T, auto Field, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_member_object_pointer_v<decltype(Field)>)
+requires (registry_like<Registry> && std::is_member_object_pointer_v<decltype(Field)>)
 constexpr bool has(const Registry&) noexcept
 {
     return std::is_base_of_v<attribute_entry<field_key<T, Field>, Attribute>, Registry>;
 }
 template <typename T, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_enum_v<T>)
+requires (registry_like<Registry> && std::is_enum_v<T>)
 constexpr bool has(const Registry& registries, T item) noexcept
 {
-    return item_attribute_in<T, Attribute>(registries, item, attribute_detail::entries_list_t<Registry>{}) != nullptr;
+    return item_attribute_in<T, Attribute>(registries, item, entries_list_t<Registry>{}) != nullptr;
 }
 template <typename T, typename Attribute, typename Field, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
+requires (registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
 constexpr bool has(const Registry& registries, Field field) noexcept
 {
-    return field_attribute_in<T, Attribute>(registries, field, attribute_detail::entries_list_t<Registry>{}) != nullptr;
+    return field_attribute_in<T, Attribute>(registries, field, entries_list_t<Registry>{}) != nullptr;
 }
 // MARK: get
 template <typename T, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry>)
+requires (registry_like<Registry>)
 constexpr const Attribute& get(const Registry& registries) noexcept
 {
     static_assert(
@@ -327,7 +327,7 @@ constexpr const Attribute& get(const Registry& registries) noexcept
     return static_cast<const attribute_entry<type_key<T>, Attribute>&>(registries).value;
 }
 template <typename T, auto Item, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_enum_v<T>)
+requires (registry_like<Registry> && std::is_enum_v<T>)
 constexpr const Attribute& get(const Registry& registries) noexcept
 {
     static_assert(
@@ -337,7 +337,7 @@ constexpr const Attribute& get(const Registry& registries) noexcept
     return static_cast<const attribute_entry<item_key<T, Item>, Attribute>&>(registries).value;
 }
 template <typename T, auto Field, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_member_object_pointer_v<decltype(Field)>)
+requires (registry_like<Registry> && std::is_member_object_pointer_v<decltype(Field)>)
 constexpr const Attribute& get(const Registry& registries) noexcept
 {
     static_assert(
@@ -347,18 +347,18 @@ constexpr const Attribute& get(const Registry& registries) noexcept
     return static_cast<const attribute_entry<field_key<T, Field>, Attribute>&>(registries).value;
 }
 template <typename T, typename Attribute, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_enum_v<T>)
+requires (registry_like<Registry> && std::is_enum_v<T>)
 constexpr const Attribute& get(const Registry& registries, T item) noexcept
 {
-    const Attribute* found = item_attribute_in<T, Attribute>(registries, item, attribute_detail::entries_list_t<Registry>{});
+    const Attribute* found = item_attribute_in<T, Attribute>(registries, item, entries_list_t<Registry>{});
     assert(found != nullptr && "kawaii::refl: item attribute not registered");
     return *found;
 }
 template <typename T, typename Attribute, typename Field, typename Registry>
-requires (attribute_detail::registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
+requires (registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
 constexpr const Attribute& get(const Registry& registries, Field field) noexcept
 {
-    const Attribute* found = field_attribute_in<T, Attribute>(registries, field, attribute_detail::entries_list_t<Registry>{});
+    const Attribute* found = field_attribute_in<T, Attribute>(registries, field, entries_list_t<Registry>{});
     assert(found != nullptr && "kawaii::refl: field attribute not registered");
     return *found;
 }
@@ -442,7 +442,7 @@ public:
     {
         if (m_registry == nullptr)
             return false;
-        const auto& table = attribute_detail::present_table_v<Registry, Attribute>;
+        const auto& table = present_table_v<Registry, Attribute>;
         return m_anchor < table.size() && table[m_anchor];
     }
     template <typename Attribute>
@@ -450,16 +450,16 @@ public:
     {
         assert(m_registry != nullptr);
 #if KAWAII_REFL_ATTRIBUTE_JUMP_TABLE_GET
-        const auto& table = attribute_detail::reader_table_v<Registry, Attribute>;
+        const auto& table = reader_table_v<Registry, Attribute>;
         const Attribute* found = m_anchor < table.size() ? table[m_anchor](*m_registry) : nullptr;
 #else
-        constexpr std::size_t count = attribute_detail::entries_count_v<Registry>;
+        constexpr std::size_t count = entries_count_v<Registry>;
         const Attribute* found = m_anchor < count
-            ? attribute_detail::attribute_value_at<Attribute>(
+            ? attribute_value_at<Attribute>(
                 m_anchor,
                 *m_registry,
                 std::make_index_sequence<count>{},
-                attribute_detail::entries_list_t<Registry>{})
+                entries_list_t<Registry>{})
             : nullptr;
 #endif
         assert(found != nullptr);
@@ -496,11 +496,11 @@ constexpr auto query_registry(const Registry& registry, entry_list<Entries...>)
 }
 // MARK: query
 template <typename T, typename... Attributes, typename Registry>
-requires (sizeof...(Attributes) > 0 && attribute_detail::registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T> || std::is_union_v<T>))
+requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T> || std::is_union_v<T>))
 constexpr auto query(const Registry& registry)
 {
     using key_tag = std::conditional_t<std::is_enum_v<T>, key_tag_item, key_tag_field>;
-    return attribute_detail::query_registry<T, key_tag, attribute_pack<Attributes...> >(registry, attribute_detail::entries_list_t<Registry>{});
+    return query_registry<T, key_tag, attribute_pack<Attributes...> >(registry, entries_list_t<Registry>{});
 }
 // MARK: apply detail
 namespace attribute_detail
@@ -519,23 +519,23 @@ constexpr void apply_registry(const Registry&, Function& function, entry_list<En
 }
 // MARK: apply
 template <typename T, typename... Attributes, typename Registry, typename Function>
-requires (sizeof...(Attributes) > 0 && attribute_detail::registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T> || std::is_union_v<T>))
+requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_v<T> || std::is_class_v<T> || std::is_union_v<T>))
 constexpr void apply(const Registry& registry, Function&& function)
 {
     using key_tag = std::conditional_t<std::is_enum_v<T>, key_tag_item, key_tag_field>;
-    attribute_detail::apply_registry<T, key_tag, attribute_pack<Attributes...> >(registry, function, attribute_detail::entries_list_t<Registry>{});
+    apply_registry<T, key_tag, attribute_pack<Attributes...> >(registry, function, entries_list_t<Registry>{});
 }
 }
 namespace kawaii::refl
 {
-using ::kawaii_internal::refl::type;
-using ::kawaii_internal::refl::item;
-using ::kawaii_internal::refl::field;
-using ::kawaii_internal::refl::combine;
-using ::kawaii_internal::refl::has;
-using ::kawaii_internal::refl::get;
-using ::kawaii_internal::refl::query;
-using ::kawaii_internal::refl::apply;
+using ::kawaii_internal_refl::type;
+using ::kawaii_internal_refl::item;
+using ::kawaii_internal_refl::field;
+using ::kawaii_internal_refl::combine;
+using ::kawaii_internal_refl::has;
+using ::kawaii_internal_refl::get;
+using ::kawaii_internal_refl::query;
+using ::kawaii_internal_refl::apply;
 }
 
 #endif

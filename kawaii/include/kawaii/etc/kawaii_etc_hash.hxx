@@ -8,7 +8,7 @@
 #include <string_view>
 #include <source_location>
 
-namespace kawaii_internal::hash
+namespace kawaii_internal_hash
 {
 // MARK: prime
 inline constexpr auto primes = std::to_array<uint64_t>({
@@ -83,9 +83,9 @@ inline constexpr uint64_t fnv1a(std::string_view s)
 }
 namespace kawaii::hash
 {
-using ::kawaii_internal::hash::primes;
-using ::kawaii_internal::hash::mod;
-using ::kawaii_internal::hash::fnv1a;
+using ::kawaii_internal_hash::primes;
+using ::kawaii_internal_hash::mod;
+using ::kawaii_internal_hash::fnv1a;
 }
 
 #endif

@@ -5,7 +5,7 @@
 #define KAWAII_ETC_KAWAII_ETC_DEFER_HXX
 #include <type_traits>
 
-namespace kawaii_internal::defer
+namespace kawaii_internal_defer
 {
 // MARK: is_noarg_noret_action
 template <typename T, typename = void>
@@ -63,15 +63,15 @@ public:
     bool should() const noexcept { return m_execute; }
 };
 template <typename Function, typename std::enable_if_t<is_noarg_noret_action_v<typename std::decay_t<Function>&>, int> = 0>
-[[nodiscard]] defer_guard_T<Function> push(Function&& function)
+[[nodiscard]] defer_guard_T<Function> defer(Function&& function)
 {
     static_assert(is_storable_action_v<Function>, "exit::Function must be storable");
     return defer_guard_T<Function>{ std::forward<Function>(function) };
 }
 }
-namespace kawaii::defer
+namespace kawaii
 {
-using ::kawaii_internal::defer::push;
+using ::kawaii_internal_defer::defer;
 }
 
 #endif

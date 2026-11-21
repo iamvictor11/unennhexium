@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-namespace kawaii_internal::fun::type
+namespace kawaii_internal_fun::type
 {
 // MARK: list
 template <typename... Ts>
@@ -63,11 +63,11 @@ using concat_t = typename concat<Lists...>::type;
 
 namespace kawaii::fun::type
 {
-using ::kawaii_internal::fun::type::list;
-using ::kawaii_internal::fun::type::append;
-using ::kawaii_internal::fun::type::append_t;
-using ::kawaii_internal::fun::type::concat;
-using ::kawaii_internal::fun::type::concat_t;
+using ::kawaii_internal_fun::type::list;
+using ::kawaii_internal_fun::type::append;
+using ::kawaii_internal_fun::type::append_t;
+using ::kawaii_internal_fun::type::concat;
+using ::kawaii_internal_fun::type::concat_t;
 }
 
 #endif

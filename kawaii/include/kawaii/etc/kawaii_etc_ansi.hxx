@@ -7,7 +7,7 @@
 #include <array>
 #include <cstdint>
 
-namespace kawaii_internal::ansi
+namespace kawaii_internal_ansi
 {
 inline constexpr std::string_view reset     = "\033[0m";
 inline constexpr std::string_view bold      = "\033[1m";
@@ -88,7 +88,7 @@ inline constexpr std::string_view bg256(uint8_t n) noexcept { return { detail::b
 }
 namespace kawaii
 {
-namespace ansi = ::kawaii_internal::ansi;
+namespace ansi = ::kawaii_internal_ansi;
 }
 
 #endif

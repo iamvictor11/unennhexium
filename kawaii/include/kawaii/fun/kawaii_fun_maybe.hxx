@@ -10,7 +10,7 @@
 #include <utility>
 #include <compare>
 
-namespace kawaii_internal::fun
+namespace kawaii_internal_fun
 {
 template <typename T> class maybe_T;
 
@@ -161,12 +161,10 @@ inline constexpr maybe_T<T> nothing = std::nullopt;
 }
 namespace kawaii::fun
 {
-using ::kawaii_internal::fun::is_maybe;
-using ::kawaii_internal::fun::is_maybe_v;
 template <typename T>
-using maybe = ::kawaii_internal::fun::maybe_T<T>;
-using ::kawaii_internal::fun::just;
-using ::kawaii_internal::fun::nothing;
+using maybe = ::kawaii_internal_fun::maybe_T<T>;
+using ::kawaii_internal_fun::just;
+using ::kawaii_internal_fun::nothing;
 }
 // MARK: hash
 namespace std

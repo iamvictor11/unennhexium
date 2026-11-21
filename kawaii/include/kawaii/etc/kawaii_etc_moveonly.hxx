@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace kawaii_internal::raii
+namespace kawaii_internal_raii
 {
 template <typename Fields, typename Deleter>
 class moveonly_T
@@ -42,7 +42,7 @@ public:
 namespace kawaii::raii
 {
 template <typename Fields, typename Deleter>
-using moveonly = ::kawaii_internal::raii::moveonly_T<Fields, Deleter>;
+using moveonly = ::kawaii_internal_raii::moveonly_T<Fields, Deleter>;
 }
 
 #endif

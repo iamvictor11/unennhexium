@@ -3,14 +3,27 @@
 // License: MIT (see LICENSE)
 #ifndef KAWAII_OOP_KAWAII_OOP_INTERFACE_HXX
 #define KAWAII_OOP_KAWAII_OOP_INTERFACE_HXX
-#include "kawaii/mpl/kawaii_mpl_type.hxx"
 #include <array>
-#include <concepts>
 #include <memory>
+#include <concepts>
 #include <typeinfo>
+#include <type_traits>
 
-namespace kawaii_internal::oop
+namespace kawaii_internal_oop
 {
+// MARK: detail
+namespace fixed_string_detail
+{
+template <typename T, typename... Ts>
+constexpr bool has_duplicate_with_v = (std::is_same_v<T, Ts> || ...);
+template <typename... Ts>
+struct has_duplicates : std::false_type {};
+template <typename T, typename... Rest>
+struct has_duplicates<T, Rest...> : std::bool_constant<has_duplicate_with_v<T, Rest...> || has_duplicates<Rest...>::value> {};
+template <typename... Ts>
+constexpr bool has_duplicates_v = has_duplicates<Ts...>::value;
+}
+using namespace fixed_string_detail;
 // MARK: behavior
 template <typename Behavior, typename Function>
 struct behavior_trait;
@@ -89,7 +102,7 @@ concept interface_concept = is_interface_v<std::decay_t<T> >;
 template <typename... Behaviors>
 class interface_T final
 {
-    static_assert(!mpl::has_duplicates_v<Behaviors...>, "interface_T: duplicate Behaviors are not allowed");
+    static_assert(!has_duplicates_v<Behaviors...>, "interface_T: duplicate Behaviors are not allowed");
     static_assert(sizeof...(Behaviors) > 0, "interface_T: at least one Behavior is required");
 private:
     static constexpr bool s_isConst = (behavior_trait_t<Behaviors>::is_const && ...);
@@ -136,7 +149,7 @@ public:
 namespace kawaii::oop
 {
 template <typename... Behaviors>
-using interface = ::kawaii_internal::oop::interface_T<Behaviors...>;
+using interface = ::kawaii_internal_oop::interface_T<Behaviors...>;
 }
 
 #endif

@@ -7,7 +7,7 @@
 #include <concepts>
 #include <bitset>
 
-namespace kawaii_internal::bflag
+namespace kawaii_internal_bflag
 {
 template <std::unsigned_integral UnsignedInteger>
 inline constexpr size_t count(UnsignedInteger flags) noexcept
@@ -28,12 +28,12 @@ template <size_t N> inline constexpr bool contains(const std::bitset<N>& super, 
 }
 namespace kawaii::bflag
 {
-using ::kawaii_internal::bflag::count;
-using ::kawaii_internal::bflag::intersection;
-using ::kawaii_internal::bflag::unionization;
-using ::kawaii_internal::bflag::difference;
-using ::kawaii_internal::bflag::complement;
-using ::kawaii_internal::bflag::contains;
+using ::kawaii_internal_bflag::count;
+using ::kawaii_internal_bflag::intersection;
+using ::kawaii_internal_bflag::unionization;
+using ::kawaii_internal_bflag::difference;
+using ::kawaii_internal_bflag::complement;
+using ::kawaii_internal_bflag::contains;
 }
 
 #endif

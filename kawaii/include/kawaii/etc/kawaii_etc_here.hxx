@@ -8,7 +8,7 @@
 #include <cstdint>
 
 #if __cpp_lib_source_location
-namespace kawaii_internal::here
+namespace kawaii_internal_here
 {
 struct frame_T final
 {
@@ -33,7 +33,7 @@ public:
 }
 namespace kawaii::here
 {
-using frame = ::kawaii_internal::here::frame_T;
+using frame = ::kawaii_internal_here::frame_T;
 }
 #endif
 

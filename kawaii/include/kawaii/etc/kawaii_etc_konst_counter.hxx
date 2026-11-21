@@ -27,7 +27,7 @@
 #	endif
 #endif
 
-namespace kawaii_internal::konst
+namespace kawaii_internal_konst
 {
 template <typename Context = void, int Start = 0, int Step = 1>
 class counter_T final
@@ -89,7 +89,7 @@ private:
 namespace kawaii::konst
 {
 template <typename Context = void, int Start = 0, int Step = 1>
-using counter = ::kawaii_internal::konst::counter_T<Context, Start, Step>;
+using counter = ::kawaii_internal_konst::counter_T<Context, Start, Step>;
 }
 
 #undef KAWAII_FRIEND_RETURN_TYPE
