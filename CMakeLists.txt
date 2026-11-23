@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(kawaiilib LANGUAGES C CXX)
+project(unennhexiumlib LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -15,5 +15,5 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_DIR})
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${OUTPUT_DIR})
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${INT_DIR})
 
-add_subdirectory("${CMAKE_SOURCE_DIR}/kawaii")
+add_subdirectory("${CMAKE_SOURCE_DIR}/unennhexium")
 add_subdirectory("${CMAKE_SOURCE_DIR}/examples")

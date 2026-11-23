@@ -1,8 +1,8 @@
 #include "kua.hxx"
-#include "kawaii/oop/kawaii_oop_interface.hxx"
+#include "unennhexium/oop/unennhexium_oop_interface.hxx"
 #include <format>
 
-namespace oop = kawaii::oop;
+namespace oop = unennhexium::oop;
 
 struct Attribute_Range final
 {

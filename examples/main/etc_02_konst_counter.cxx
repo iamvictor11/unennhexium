@@ -1,7 +1,7 @@
 #include "kua.hxx"
-#include "kawaii/etc/kawaii_etc_konst_counter.hxx"
+#include "unennhexium/etc/unennhexium_etc_konst_counter.hxx"
 
-using namespace kawaii;
+using namespace unennhexium;
 
 template <int I>
 struct C final {};

@@ -1,10 +1,10 @@
 #include "kua.hxx"
-#include "kawaii/refl/kawaii_refl_attribute.hxx"
+#include "unennhexium/refl/unennhexium_refl_attribute.hxx"
 #include <cstdint>
 #include <climits>
 #include <string_view>
 
-namespace refl = kawaii::refl;
+namespace refl = unennhexium::refl;
 
 namespace
 {

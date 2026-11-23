@@ -1,20 +1,20 @@
-# kawaii
+# unennhexium
 [![Bilibili](https://img.shields.io/badge/Bilibili-00A2D8?style=flat-square&logo=bilibili&logoColor=white)](https://space.bilibili.com/589597433)  
 **[English](README.md) | [简中](README.zh-Hans.md)**
 ## 构建
-`kawaii`是一个**纯头文件库**，无任何第三方依赖。  
+`unennhexium`是一个**纯头文件库**，无任何第三方依赖。  
 ## 使用
 1. 在项目中创建一个`.cxx`源文件。
-2. **在包含头文件之前**，定义`KAWAII_IMPLEMENTATION`宏。
+2. **在包含头文件之前**，定义`UNENNHEXIUM_IMPLEMENTATION`宏。
 ```c
-#define KAWAII_IMPLEMENTATION
-#include "kawaii/kawaii.hxx"
+#define UNENNHEXIUM_IMPLEMENTATION
+#include "unennhexium/unennhexium.hxx"
 ```
 ## 配置宏
-要在每个 `#include "kawaii/kawaii.hxx"` 前定义。
+要在每个 `#include "unennhexium/unennhexium.hxx"` 前定义。
 | 名称 | 说明 |
 | :--- | :--- |
-| `KAWAII_XXX` | XXX |
+| `UNENNHEXIUM_XXX` | XXX |
 ## 契约性 UB
 以下 UB 由调用方违反前置条件触发，并非实现引入。
 
@@ -129,4 +129,4 @@
 ### 7. 分配器 / 其它
 - **`fixed_function`**：可调用对象须满足 `sizeof <= Capacity`、`alignof <= Alignment`、可拷贝、移动构造与析构 `noexcept` → 否则 UB。
 ## 许可证
-`kawaii`使用[MIT License](LICENSE)。
+`unennhexium`使用[MIT License](LICENSE)。

@@ -2,19 +2,19 @@
 [![Bilibili](https://img.shields.io/badge/Bilibili-00A2D8?style=flat-square&logo=bilibili&logoColor=white)](https://space.bilibili.com/589597433)  
 **[English](README.md) | [简中](README.zh-Hans.md)**
 ## Build
-`kawaii` is a **header-only library** with no third-party dependencies.  
+`unennhexium` is a **header-only library** with no third-party dependencies.  
 ## Usage
 1. Create a `.cxx` source file in your project.
-2. **Before including the header**, define the `KAWAII_IMPLEMENTATION` macro.
+2. **Before including the header**, define the `UNENNHEXIUM_IMPLEMENTATION` macro.
 ```c
-#define KAWAII_IMPLEMENTATION
-#include "kawaii/kawaii.hxx"
+#define UNENNHEXIUM_IMPLEMENTATION
+#include "unennhexium/unennhexium.hxx"
 ```
 ## Configuration Macros
-Must be defined before each `#include "kawaii/kawaii.hxx"`.
+Must be defined before each `#include "unennhexium/unennhexium.hxx"`.
 | Name | Description |
 | :--- | :--- |
-| `KAWAII_XXX` | XXX |
+| `UNENNHEXIUM_XXX` | XXX |
 ## Contractual UB
 The undefined behavior below is triggered only when the caller violates a precondition; it is not introduced by the implementation.
 
@@ -129,4 +129,4 @@ The undefined behavior below is triggered only when the caller violates a precon
 ### 7. Allocator / misc
 - **`fixed_function`**: the callable must satisfy `sizeof <= Capacity`, `alignof <= Alignment`, be copy constructible, and have a `noexcept` move constructor and destructor → otherwise UB.
 ## License
-`kawaii` is licensed under the [MIT License](LICENSE).
+`unennhexium` is licensed under the [MIT License](LICENSE).

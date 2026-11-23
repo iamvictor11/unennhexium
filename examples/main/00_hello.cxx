@@ -1,7 +1,7 @@
 #include "kua.hxx"
-#include "kawaii/utl/kawaii_utl_small_vector.hxx"
+#include "unennhexium/unennhexium_small_vector.hxx"
 
-using namespace kawaii;
+using namespace unennhexium;
 
 int main(int argc, char* argv[])
 {

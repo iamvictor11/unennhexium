@@ -1,7 +1,7 @@
 #include "kua.hxx"
-#include "kawaii/etc/kawaii_etc_defer.hxx"
+#include "unennhexium/etc/unennhexium_etc_defer.hxx"
 
-using namespace kawaii;
+using namespace unennhexium;
 
 int main(int argc, char* argv[])
 {
