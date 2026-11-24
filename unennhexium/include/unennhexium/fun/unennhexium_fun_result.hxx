@@ -28,15 +28,15 @@ template<typename T, typename E>
 class result_T final
 {
 private:
-    E m_error;
+    E m_code;
     std::optional<T> m_value;
 public:
     template <typename... Args>
-    constexpr result_T(E err, Args&&... args) : m_error{ err }, m_value{ std::in_place, std::forward<Args>(args)... } {}
-    constexpr result_T(E err, T&& val) : m_error{ err }, m_value{ std::move(val) } {}
-    constexpr result_T(E err) : m_error{ err }, m_value{ std::nullopt } {}
+    constexpr result_T(E err, Args&&... args) : m_code{ err }, m_value{ std::in_place, std::forward<Args>(args)... } {}
+    constexpr result_T(E err, T&& val) : m_code{ err }, m_value{ std::move(val) } {}
+    constexpr result_T(E err) : m_code{ err }, m_value{ std::nullopt } {}
 public:
-    constexpr bool okay() const noexcept { return !exception_T<E>::failed(m_error); }
+    constexpr bool okay() const noexcept { return !exception_T<E>::failed(m_code); }
 public:
     constexpr T& value() &
     {
@@ -53,10 +53,9 @@ public:
         assert(okay() && "unennhexium::fun::result is failed, not hava value");
         return std::move(*m_value);
     }
-    constexpr E error() const
+    constexpr E code() const
     {
-        assert(!okay() && "unennhexium::fun::result is failed, not hava error");
-        return m_error;
+        return m_code;
     }
 };
 template <typename T, typename E>
@@ -68,16 +67,15 @@ template <typename E>
 class result_T<void, E> final
 {
 private:
-    E m_error;
+    E m_code;
 public:
-    constexpr result_T(E err) : m_error{ err } {}
+    constexpr result_T(E err) : m_code{ err } {}
 public:
-    constexpr bool okay() const noexcept { return !exception_T<E>::failed(m_error); }
+    constexpr bool okay() const noexcept { return !exception_T<E>::failed(m_code); }
 public:
-    constexpr E error() const
+    constexpr E code() const
     {
-        assert(!okay() && "unennhexium::fun::result is failed, not hava error");
-        return m_error;
+        return m_code;
     }
 };
 }
