@@ -28,7 +28,7 @@ concept char_position = std::same_as<Position, CharT*> || std::same_as<Position,
 }
 
 // MARK: basic_small_string_T
-template <typename CharT, size_t InlineCapacity, typename Traits = std::char_traits<CharT>, typename Allocator = std::allocator<CharT> >
+template <typename CharT, size_t InlineCapacity, typename Traits = std::char_traits<CharT>, typename Allocator = std::allocator<CharT>>
 class basic_small_string_T final
 {
     static_assert(
@@ -1453,15 +1453,15 @@ constexpr void swap(
 // MARK: small_string aliases
 namespace unennhexium
 {
-template <size_t InlineCapacity, typename Traits = std::char_traits<char>, typename Allocator = std::allocator<char> >
+template <size_t InlineCapacity, typename Traits = std::char_traits<char>, typename Allocator = std::allocator<char>>
 using small_string = ::unennhexium_internal::basic_small_string_T<char, InlineCapacity, Traits, Allocator>;
-template <size_t InlineCapacity, typename Traits = std::char_traits<wchar_t>, typename Allocator = std::allocator<wchar_t> >
+template <size_t InlineCapacity, typename Traits = std::char_traits<wchar_t>, typename Allocator = std::allocator<wchar_t>>
 using small_wstring = ::unennhexium_internal::basic_small_string_T<wchar_t, InlineCapacity, Traits, Allocator>;
-template <size_t InlineCapacity, typename Traits = std::char_traits<char8_t>, typename Allocator = std::allocator<char8_t> >
+template <size_t InlineCapacity, typename Traits = std::char_traits<char8_t>, typename Allocator = std::allocator<char8_t>>
 using small_u8string = ::unennhexium_internal::basic_small_string_T<char8_t, InlineCapacity, Traits, Allocator>;
-template <size_t InlineCapacity, typename Traits = std::char_traits<char16_t>, typename Allocator = std::allocator<char16_t> >
+template <size_t InlineCapacity, typename Traits = std::char_traits<char16_t>, typename Allocator = std::allocator<char16_t>>
 using small_u16string = ::unennhexium_internal::basic_small_string_T<char16_t, InlineCapacity, Traits, Allocator>;
-template <size_t InlineCapacity, typename Traits = std::char_traits<char32_t>, typename Allocator = std::allocator<char32_t> >
+template <size_t InlineCapacity, typename Traits = std::char_traits<char32_t>, typename Allocator = std::allocator<char32_t>>
 using small_u32string = ::unennhexium_internal::basic_small_string_T<char32_t, InlineCapacity, Traits, Allocator>;
 }
 
@@ -1469,11 +1469,11 @@ using small_u32string = ::unennhexium_internal::basic_small_string_T<char32_t, I
 namespace std
 {
 template <typename CharT, size_t InlineCapacity, typename Traits, typename Allocator>
-struct hash<::unennhexium_internal::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> >
+struct hash<::unennhexium_internal::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>>
 {
     size_t operator()(const ::unennhexium_internal::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& value) const noexcept
     {
-        return std::hash<basic_string_view<CharT, Traits> >{}(value.view());
+        return std::hash<basic_string_view<CharT, Traits>>{}(value.view());
     }
 };
 }

@@ -32,7 +32,7 @@ public:
 template <typename A, typename B>
 struct append;
 template <typename... As, typename... Bs>
-struct append<list<As...>, list<Bs...> > final
+struct append<list<As...>, list<Bs...>> final
 {
     using type = list<As..., Bs...>;
 };

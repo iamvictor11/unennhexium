@@ -43,7 +43,7 @@ struct small_vector_storage_T<T, N, false> final
 }
 
 // MARK: small_vector_T
-template <typename T, size_t InlineCapacity, typename Allocator = std::allocator<T> >
+template <typename T, size_t InlineCapacity, typename Allocator = std::allocator<T>>
 class small_vector_T final
 {
     static_assert(InlineCapacity > 0, "small_vector inline capacity must be greater than 0");
@@ -1321,7 +1321,7 @@ noexcept (noexcept (lhs.swap(rhs)))
 // MARK: small_vector aliases
 namespace unennhexium
 {
-template <typename T, size_t InlineCapacity, typename Allocator = std::allocator<T> >
+template <typename T, size_t InlineCapacity, typename Allocator = std::allocator<T>>
 using small_vector = ::unennhexium_internal::small_vector_T<T, InlineCapacity, Allocator>;
 }
 

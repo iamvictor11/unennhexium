@@ -30,7 +30,7 @@ namespace attribute_detail
 {
 // MARK: concept
 template <typename Attribute>
-concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute> >;
+concept attributable = std::is_trivially_copyable_v<std::remove_cvref_t<Attribute>>;
 // MARK: traits
 template <typename T>
 struct member_pointer_class;
@@ -77,7 +77,7 @@ struct entry_list final {};
 template <typename Left, typename Right>
 struct entry_list_join;
 template <typename... Left, typename... Right>
-struct entry_list_join<entry_list<Left...>, entry_list<Right...> > final
+struct entry_list_join<entry_list<Left...>, entry_list<Right...>> final
 {
     using type = entry_list<Left..., Right...>;
 };
@@ -103,7 +103,7 @@ using entry_lists_join_t = typename entry_lists_join<Lists...>::type;
 template <typename List>
 struct entry_list_size;
 template <typename... Entries>
-struct entry_list_size<entry_list<Entries...> > final
+struct entry_list_size<entry_list<Entries...>> final
 {
     static constexpr std::size_t value = sizeof...(Entries);
 };
@@ -125,10 +125,10 @@ inline constexpr bool entry_present_v =
 template <typename Registry, typename Entry, typename T, typename KeyTag, typename AttributeList>
 inline constexpr bool entry_matches_v = false;
 template <typename Registry, typename Entry, typename T, typename KeyTag, typename... Attributes>
-inline constexpr bool entry_matches_v<Registry, Entry, T, KeyTag, attribute_pack<Attributes...> > =
+inline constexpr bool entry_matches_v<Registry, Entry, T, KeyTag, attribute_pack<Attributes...>> =
     std::is_same_v<typename Entry::key_type::tag, KeyTag> &&
     std::is_same_v<typename Entry::owner_type, T> &&
-    std::is_same_v<typename Entry::attribute_type, first_type_t<Attributes...> > &&
+    std::is_same_v<typename Entry::attribute_type, first_type_t<Attributes...>> &&
     (std::is_base_of_v<attribute_entry<typename Entry::key_type, Attributes>, Registry> && ...);
 }
 using namespace attribute_detail;
@@ -153,19 +153,19 @@ namespace attribute_detail
 template <typename Registry>
 struct entries_of;
 template <typename... Entries>
-struct entries_of<registry<Entries...> > final
+struct entries_of<registry<Entries...>> final
 {
     using type = entry_list<Entries...>;
 };
 template <typename... Registries>
-struct entries_of<registry_group<Registries...> > final
+struct entries_of<registry_group<Registries...>> final
 {
     using type = entry_lists_join_t<typename entries_of<Registries>::type...>;
 };
 template <typename Registry>
-using entries_list_t = typename entries_of<std::remove_cvref_t<Registry> >::type;
+using entries_list_t = typename entries_of<std::remove_cvref_t<Registry>>::type;
 template <typename Registry>
-inline constexpr std::size_t entries_count_v = entry_list_size<entries_list_t<Registry> >::value;
+inline constexpr std::size_t entries_count_v = entry_list_size<entries_list_t<Registry>>::value;
 template <typename T>
 concept registry_like = requires { typename T::registry_marker; };
 }
@@ -191,27 +191,27 @@ constexpr auto operator+(const registry<LeftEntries...>& left, const registry<Ri
 template <typename T, attributable... Attributes>
 constexpr auto type(Attributes... attributes)
 {
-    using view_type = registry<attribute_entry<type_key<T>, std::remove_cvref_t<Attributes> >...>;
+    using view_type = registry<attribute_entry<type_key<T>, std::remove_cvref_t<Attributes>>...>;
     return view_type{
-        attribute_entry<type_key<T>, std::remove_cvref_t<Attributes> >{ attributes }...
+        attribute_entry<type_key<T>, std::remove_cvref_t<Attributes>>{ attributes }...
     };
 }
 template <typename T, auto Item, attributable... Attributes>
-requires (std::is_enum_v<T> && std::is_same_v<std::remove_cv_t<T>, std::remove_cv_t<decltype(Item)> >)
+requires (std::is_enum_v<T> && std::is_same_v<std::remove_cv_t<T>, std::remove_cv_t<decltype(Item)>>)
 constexpr auto item(Attributes... attributes)
 {
-    using view_type = registry<attribute_entry<item_key<T, Item>, std::remove_cvref_t<Attributes> >...>;
+    using view_type = registry<attribute_entry<item_key<T, Item>, std::remove_cvref_t<Attributes>>...>;
     return view_type{
-        attribute_entry<item_key<T, Item>, std::remove_cvref_t<Attributes> >{ attributes }...
+        attribute_entry<item_key<T, Item>, std::remove_cvref_t<Attributes>>{ attributes }...
     };
 }
 template <typename T, auto Field, attributable... Attributes>
-requires (std::is_member_object_pointer_v<decltype(Field)> && std::is_same_v<T, member_pointer_class_t<decltype(Field)> >)
+requires (std::is_member_object_pointer_v<decltype(Field)> && std::is_same_v<T, member_pointer_class_t<decltype(Field)>>)
 constexpr auto field(Attributes... attributes)
 {
-    using view_type = registry<attribute_entry<field_key<T, Field>, std::remove_cvref_t<Attributes> >...>;
+    using view_type = registry<attribute_entry<field_key<T, Field>, std::remove_cvref_t<Attributes>>...>;
     return view_type{
-        attribute_entry<field_key<T, Field>, std::remove_cvref_t<Attributes> >{ attributes }...
+        attribute_entry<field_key<T, Field>, std::remove_cvref_t<Attributes>>{ attributes }...
     };
 }
 // MARK: combine
@@ -269,7 +269,7 @@ constexpr const Attribute* field_attribute_at_entry([[maybe_unused]] const Regis
                   std::is_same_v<typename Entry::owner_type, T> &&
                   std::is_same_v<typename Entry::attribute_type, Attribute>)
     {
-        if constexpr (std::is_same_v<std::remove_cv_t<Field>, std::remove_cv_t<decltype(Entry::key_type::value)> >)
+        if constexpr (std::is_same_v<std::remove_cv_t<Field>, std::remove_cv_t<decltype(Entry::key_type::value)>>)
         {
             if (Entry::key_type::value == field)
                 return std::addressof(static_cast<const attribute_entry<typename Entry::key_type, Attribute>&>(registries).value);
@@ -310,7 +310,7 @@ constexpr bool has(const Registry& registries, T item) noexcept
     return item_attribute_in<T, Attribute>(registries, item, entries_list_t<Registry>{}) != nullptr;
 }
 template <typename T, typename Attribute, typename Field, typename Registry>
-requires (registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
+requires (registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field>>)
 constexpr bool has(const Registry& registries, Field field) noexcept
 {
     return field_attribute_in<T, Attribute>(registries, field, entries_list_t<Registry>{}) != nullptr;
@@ -355,7 +355,7 @@ constexpr const Attribute& get(const Registry& registries, T item) noexcept
     return *found;
 }
 template <typename T, typename Attribute, typename Field, typename Registry>
-requires (registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field> >)
+requires (registry_like<Registry> && std::is_member_object_pointer_v<Field> && std::is_same_v<T, member_pointer_class_t<Field>>)
 constexpr const Attribute& get(const Registry& registries, Field field) noexcept
 {
     const Attribute* found = field_attribute_in<T, Attribute>(registries, field, entries_list_t<Registry>{});
@@ -500,7 +500,7 @@ requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_
 constexpr auto query(const Registry& registry)
 {
     using key_tag = std::conditional_t<std::is_enum_v<T>, key_tag_item, key_tag_field>;
-    return query_registry<T, key_tag, attribute_pack<Attributes...> >(registry, entries_list_t<Registry>{});
+    return query_registry<T, key_tag, attribute_pack<Attributes...>>(registry, entries_list_t<Registry>{});
 }
 // MARK: apply detail
 namespace attribute_detail
@@ -523,7 +523,7 @@ requires (sizeof...(Attributes) > 0 && registry_like<Registry> && (std::is_enum_
 constexpr void apply(const Registry& registry, Function&& function)
 {
     using key_tag = std::conditional_t<std::is_enum_v<T>, key_tag_item, key_tag_field>;
-    apply_registry<T, key_tag, attribute_pack<Attributes...> >(registry, function, entries_list_t<Registry>{});
+    apply_registry<T, key_tag, attribute_pack<Attributes...>>(registry, function, entries_list_t<Registry>{});
 }
 }
 namespace unennhexium::refl

@@ -34,7 +34,7 @@ concept transparent_lookup =
 // MARK: vector_map_T
 template <
     typename Key, typename T, typename Compare = std::less<Key>,
-    typename Vector = std::vector<std::pair<Key, T> >
+    typename Vector = std::vector<std::pair<Key, T>>
 >
 class vector_map_T final
 {
@@ -43,7 +43,7 @@ class vector_map_T final
         "vector_map requires Vector::iterator to be a random access iterator"
     );
     static_assert(
-        std::is_same_v<typename Vector::value_type, std::pair<Key, T> >,
+        std::is_same_v<typename Vector::value_type, std::pair<Key, T>>,
         "vector_map requires Vector::value_type to be std::pair<Key, T>"
     );
 public:
@@ -452,7 +452,7 @@ namespace unennhexium
 {
 template <
     typename Key, typename T, typename Compare = std::less<Key>,
-    typename Vector = std::vector<std::pair<Key, T> >
+    typename Vector = std::vector<std::pair<Key, T>>
 >
 using vector_map = ::unennhexium_internal::vector_map_T<Key, T, Compare, Vector>;
 }

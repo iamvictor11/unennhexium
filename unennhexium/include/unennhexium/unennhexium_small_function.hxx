@@ -31,15 +31,15 @@ template <typename T>
 struct is_small_function_t final : std::false_type {};
 
 template <typename Signature, size_t InlineCapacity, size_t Alignment>
-struct is_small_function_t<small_function_T<Signature, InlineCapacity, Alignment> > final : std::true_type {};
+struct is_small_function_t<small_function_T<Signature, InlineCapacity, Alignment>> final : std::true_type {};
 
 template <typename T>
 inline constexpr bool is_small_function_v = is_small_function_t<T>::value;
 
 template <typename F, typename Ret, size_t InlineCapacity, size_t Alignment, typename... Args>
 concept storable_callable =
-    (!std::is_same_v<std::remove_cvref_t<F>, small_function_T<Ret(Args...), InlineCapacity, Alignment> >) &&
-    (!is_small_function_v<std::remove_cvref_t<F> >) &&
+    (!std::is_same_v<std::remove_cvref_t<F>, small_function_T<Ret(Args...), InlineCapacity, Alignment>>) &&
+    (!is_small_function_v<std::remove_cvref_t<F>>) &&
     std::is_object_v<F> &&
     std::is_copy_constructible_v<F> &&
     std::is_nothrow_move_constructible_v<F> &&
@@ -254,7 +254,7 @@ public:
     )
     constexpr small_function_T(F&& function)
     {
-        emplace_<std::decay_t<F> >(std::forward<F>(function));
+        emplace_<std::decay_t<F>>(std::forward<F>(function));
     }
     template <typename T, typename... CArgs>
     requires (
@@ -388,7 +388,7 @@ private:
     constexpr void emplace_(CArgs&&... args)
     {
         static_assert(
-            !small_function_detail::is_small_function_v<std::remove_cvref_t<F> >,
+            !small_function_detail::is_small_function_v<std::remove_cvref_t<F>>,
             "small_function: a small_function cannot be stored as a target"
         );
         static_assert(std::is_object_v<F>, "small_function: callable object must be an object type");

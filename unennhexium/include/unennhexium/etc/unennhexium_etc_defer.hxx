@@ -11,11 +11,11 @@ namespace unennhexium_internal_defer
 template <typename T, typename = void>
 struct is_noarg_noret_action final : std::false_type {};
 template <typename T>
-struct is_noarg_noret_action<T, std::enable_if_t<std::is_void_v<decltype(std::declval<T>()())> > > final : std::true_type {};
+struct is_noarg_noret_action<T, std::enable_if_t<std::is_void_v<decltype(std::declval<T>()())>>> final : std::true_type {};
 template <typename T>
 inline constexpr bool is_noarg_noret_action_v = is_noarg_noret_action<T>::value;
 // MARK: is_nothrow_action
-template <typename T, bool = is_noarg_noret_action_v<T> >
+template <typename T, bool = is_noarg_noret_action_v<T>>
 struct is_nothrow_action final : std::false_type {};
 template <typename T>
 struct is_nothrow_action<T, true> final : std::integral_constant<bool, noexcept((std::declval<T>())())> {};
@@ -23,7 +23,7 @@ template <typename T>
 inline constexpr bool is_nothrow_action_v = is_nothrow_action<T>::value;
 // MARK: is_storable_action
 template <typename T>
-struct is_storable_action final : std::integral_constant<bool, std::is_convertible_v<T&&, typename std::decay_t<T>&&> && std::is_move_constructible_v<typename std::decay_t<T> > > {};
+struct is_storable_action final : std::integral_constant<bool, std::is_convertible_v<T&&, typename std::decay_t<T>&&> && std::is_move_constructible_v<typename std::decay_t<T>>> {};
 template <typename T>
 inline constexpr bool is_storable_action_v = is_storable_action<T>::value;
 // MARK: defer_guard_T

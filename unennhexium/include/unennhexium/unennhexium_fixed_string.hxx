@@ -36,7 +36,7 @@ constexpr std::strong_ordering ordering_from_compare(const int result) noexcept
 }
 
 // MARK: basic_fixed_string_T
-template <typename CharT, size_t N, typename Traits = std::char_traits<CharT> >
+template <typename CharT, size_t N, typename Traits = std::char_traits<CharT>>
 class basic_fixed_string_T final
 {
     static_assert(std::is_same_v<typename Traits::char_type, CharT>, "basic_fixed_string requires Traits::char_type to be CharT");
@@ -950,11 +950,11 @@ template <size_t N> using fixed_u32string = ::unennhexium_internal::basic_fixed_
 namespace std
 {
 template <typename CharT, size_t N, typename Traits>
-struct hash<::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits> >
+struct hash<::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits>>
 {
     size_t operator()(const ::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits>& value) const noexcept
     {
-        return std::hash<basic_string_view<CharT, Traits> >{}(value.view());
+        return std::hash<basic_string_view<CharT, Traits>>{}(value.view());
     }
 };
 }

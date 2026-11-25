@@ -31,15 +31,15 @@ template <typename T>
 struct is_fixed_function_t final : std::false_type {};
 
 template <typename Signature, size_t Capacity, size_t Alignment>
-struct is_fixed_function_t<fixed_function_T<Signature, Capacity, Alignment> > final : std::true_type {};
+struct is_fixed_function_t<fixed_function_T<Signature, Capacity, Alignment>> final : std::true_type {};
 
 template <typename T>
 inline constexpr bool is_fixed_function_v = is_fixed_function_t<T>::value;
 
 template <typename F, typename Ret, size_t Capacity, size_t Alignment, typename... Args>
 concept storable_callable =
-    (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T<Ret(Args...), Capacity, Alignment> >) &&
-    (!is_fixed_function_v<std::remove_cvref_t<F> >) &&
+    (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T<Ret(Args...), Capacity, Alignment>>) &&
+    (!is_fixed_function_v<std::remove_cvref_t<F>>) &&
     std::is_object_v<F> &&
     std::is_copy_constructible_v<F> &&
     std::is_nothrow_move_constructible_v<F> &&
@@ -175,7 +175,7 @@ public:
     )
     constexpr fixed_function_T(F&& function)
     {
-        emplace_<std::decay_t<F> >(std::forward<F>(function));
+        emplace_<std::decay_t<F>>(std::forward<F>(function));
     }
     template <typename T, typename... CArgs>
     requires (
@@ -309,7 +309,7 @@ private:
     template <typename F, typename... CArgs>
     void emplace_(CArgs&&... args)
     {
-        static_assert(!fixed_function_detail::is_fixed_function_v<std::remove_cvref_t<F> >, "fixed_function: a fixed_function cannot be stored as a target");
+        static_assert(!fixed_function_detail::is_fixed_function_v<std::remove_cvref_t<F>>, "fixed_function: a fixed_function cannot be stored as a target");
         static_assert(std::is_object_v<F>, "fixed_function: callable object must be an object type");
         static_assert(std::is_copy_constructible_v<F>, "fixed_function: callable object must be copy constructible");
         static_assert(std::is_nothrow_move_constructible_v<F>, "fixed_function: callable object must be nothrow move constructible");

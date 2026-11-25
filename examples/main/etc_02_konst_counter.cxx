@@ -5,7 +5,7 @@ using namespace unennhexium;
 
 template <int I>
 struct C final {};
-using C0 = konst::counter<C<0> >;
+using C0 = konst::counter<C<0>>;
 using C1 = konst::counter<C<1>, 100, -10>;
 
 inline constexpr int counts_0_0[] { C0::next<__COUNTER__>(), C0::next<__COUNTER__>(), C0::next<__COUNTER__>() };

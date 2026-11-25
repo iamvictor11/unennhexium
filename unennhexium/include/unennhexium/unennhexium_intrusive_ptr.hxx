@@ -52,7 +52,7 @@ public:
 // MARK: enable_intrusive_from_this_derived
 class enable_intrusive_from_this_derived {};
 template <typename T>
-inline constexpr bool is_intrusive_enabled_v = std::is_base_of_v<enable_intrusive_from_this_derived, std::remove_cv_t<T> >;
+inline constexpr bool is_intrusive_enabled_v = std::is_base_of_v<enable_intrusive_from_this_derived, std::remove_cv_t<T>>;
 
 // MARK: intrusive_ptr_T
 template <typename T>
@@ -443,7 +443,7 @@ using ::unennhexium_internal::swap;
 namespace std
 {
 template <typename T>
-struct hash<::unennhexium_internal::intrusive_ptr_T<T> >
+struct hash<::unennhexium_internal::intrusive_ptr_T<T>>
 {
     size_t operator()(const ::unennhexium_internal::intrusive_ptr_T<T>& pointer) const noexcept
     {

@@ -733,7 +733,7 @@ private:
                 return;
             }
         }
-        if constexpr (std::is_pointer_v<InputIt> && std::is_nothrow_constructible_v<value_type, std::iter_reference_t<InputIt> >)
+        if constexpr (std::is_pointer_v<InputIt> && std::is_nothrow_constructible_v<value_type, std::iter_reference_t<InputIt>>)
         {
             for (; first != last; ++first)
             {

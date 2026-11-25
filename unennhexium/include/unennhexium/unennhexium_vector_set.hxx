@@ -30,7 +30,7 @@ concept transparent_lookup =
 }
 
 // MARK: vector_set_T
-template <typename Key, typename Compare = std::less<Key>, typename Vector = std::vector<Key> >
+template <typename Key, typename Compare = std::less<Key>, typename Vector = std::vector<Key>>
 class vector_set_T final
 {
     static_assert(
@@ -313,7 +313,7 @@ constexpr void swap(
 
 namespace unennhexium
 {
-template <typename Key, typename Compare = std::less<Key>, typename Vector = std::vector<Key> >
+template <typename Key, typename Compare = std::less<Key>, typename Vector = std::vector<Key>>
 using vector_set = ::unennhexium_internal::vector_set_T<Key, Compare, Vector>;
 }
 

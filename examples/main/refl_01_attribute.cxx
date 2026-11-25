@@ -89,9 +89,9 @@ int main()
     useUTF8();
 
     static_assert(refl::has<Foo, Name>(registry));
-    static_assert(refl::has<Foo, &Foo::flag, Range<int> >(registry));
+    static_assert(refl::has<Foo, &Foo::flag, Range<int>>(registry));
     static_assert(refl::has<Foo, &Foo::number, Name>(registry));
-    static_assert(refl::has<Foo, &Foo::number, Range<float> >(registry));
+    static_assert(refl::has<Foo, &Foo::number, Range<float>>(registry));
     static_assert(refl::has<Colour, Colour::Red, Name>(registry));
 
     printf("struct Foo");
@@ -100,27 +100,27 @@ int main()
     printf("\n{\n");
     for (auto field : refl::query<Foo, Inspectable, Name>(registry))
     {
-        if (field.has<Range<int> >())
+        if (field.has<Range<int>>())
         {
-            auto range = field.get<Range<int> >();
+            auto range = field.get<Range<int>>();
             printf(
                 "    [[range{ %d, %d }]]\n",
                 range.min,
                 range.max
             );
         }
-        else if (field.has<Range<float> >())
+        else if (field.has<Range<float>>())
         {
-            auto range = field.get<Range<float> >();
+            auto range = field.get<Range<float>>();
             printf(
                 "    [[range{ %f, %f }]]\n",
                 range.min,
                 range.max
             );
         }
-        if (field.has<TypeSpecifier<int> >())
+        if (field.has<TypeSpecifier<int>>())
             printf("    int ");
-        else if (field.has<TypeSpecifier<float> >())
+        else if (field.has<TypeSpecifier<float>>())
             printf("    float ");
         printf("%s;\n", field.get<Name>().text);
     }
@@ -129,33 +129,33 @@ int main()
     printf("\n{\n");
     for (auto field : refl::query<Bar, Inspectable, Name>(registry))
     {
-        if (field.has<Range<int> >())
+        if (field.has<Range<int>>())
         {
-            auto range = field.get<Range<int> >();
+            auto range = field.get<Range<int>>();
             printf(
                 "    [[range{ %d, %d }]]\n",
                 range.min,
                 range.max
             );
         }
-        else if (field.has<Range<float> >())
+        else if (field.has<Range<float>>())
         {
-            auto range = field.get<Range<float> >();
+            auto range = field.get<Range<float>>();
             printf(
                 "    [[range{ %f, %f }]]\n",
                 range.min,
                 range.max
             );
         }
-        if (field.has<TypeSpecifier<int> >())
+        if (field.has<TypeSpecifier<int>>())
             printf("    int ");
-        else if (field.has<TypeSpecifier<float> >())
+        else if (field.has<TypeSpecifier<float>>())
             printf("    float ");
         printf("%s;\n", field.get<Name>().text);
     }
     printf("};\n");
     printf("enum Colour");
-    if (refl::has<Colour, TypeSpecifier<uint8_t> >(registry))
+    if (refl::has<Colour, TypeSpecifier<uint8_t>>(registry))
         printf(" : uint8_t");
     printf("\n{\n");
     refl::apply<Colour, Name>(registry, [](auto item) {

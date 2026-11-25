@@ -39,7 +39,7 @@ void foreach(F&& fn, Ts&&... args)
     }
     else
     {
-        if constexpr ((std::is_same_v<std::remove_cvref_t<std::invoke_result_t<F&, Ts> >, bool> && ...))
+        if constexpr ((std::is_same_v<std::remove_cvref_t<std::invoke_result_t<F&, Ts>>, bool> && ...))
             (fn(std::forward<Ts>(args)) && ...);
         else
             (fn(std::forward<Ts>(args)), ...);

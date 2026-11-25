@@ -94,11 +94,11 @@ class interface_T;
 template <typename T>
 struct is_interface : std::false_type {};
 template <typename... Behaviors>
-struct is_interface<interface_T<Behaviors...> > : std::true_type {};
+struct is_interface<interface_T<Behaviors...>> : std::true_type {};
 template <typename T>
 constexpr auto is_interface_v = is_interface<T>::value;
 template <typename T>
-concept interface_concept = is_interface_v<std::decay_t<T> >;
+concept interface_concept = is_interface_v<std::decay_t<T>>;
 template <typename... Behaviors>
 class interface_T final
 {
@@ -114,11 +114,11 @@ public:
     template <typename T>
     requires (!std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
     constexpr explicit interface_T(T& object) noexcept :
-        m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
+        m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T>>() } {}
     template <typename T>
     requires (s_isConst && std::is_const_v<T> && !std::is_array_v<T> && !std::is_function_v<T>)
     constexpr explicit interface_T(T& object) noexcept :
-        m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T> >() } {}
+        m_pSelf{ std::addressof(object) }, m_pVtable{ vtable_type::template pointer<std::remove_cvref_t<T>>() } {}
 public:
     template <typename Behavior, typename... Args>
     constexpr decltype(auto) invoke(Args&&... args) const { return m_pVtable->template get<Behavior>()(m_pSelf, static_cast<Args&&>(args)...); }
@@ -126,7 +126,7 @@ public:
     template <typename T>
     constexpr bool is() noexcept
     {
-        return m_pVtable == vtable_type::template pointer<std::remove_cvref_t<T> >();
+        return m_pVtable == vtable_type::template pointer<std::remove_cvref_t<T>>();
     }
     template <typename T>
     constexpr auto* self() noexcept
