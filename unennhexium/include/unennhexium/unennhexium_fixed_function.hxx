@@ -24,7 +24,6 @@ namespace unennhexium_internal
 template <typename Signature, size_t Capacity, size_t Alignment = alignof(std::max_align_t)>
 class fixed_function_T;
 
-// MARK: detail
 namespace fixed_function_detail
 {
 template <typename T>
@@ -71,9 +70,18 @@ const T* const_object_at(const std::byte* storage) noexcept
 template <typename Ret, typename... Args, size_t Capacity, size_t Alignment>
 class fixed_function_T<Ret(Args...), Capacity, Alignment>
 {
-    static_assert(Capacity > 0, "fixed_function: Capacity must be greater than 0");
-    static_assert(Alignment >= 1, "fixed_function: Alignment must be greater than 0");
-    static_assert((Alignment & (Alignment - 1)) == 0, "fixed_function: Alignment must be a power of two");
+    static_assert(
+        Capacity > 0,
+        "fixed_function: Capacity must be greater than 0"
+    );
+    static_assert(
+        Alignment >= 1,
+        "fixed_function: Alignment must be greater than 0"
+    );
+    static_assert(
+        (Alignment & (Alignment - 1)) == 0,
+        "fixed_function: Alignment must be a power of two"
+    );
 public:
     using signature_type = Ret(Args...);
 private:
@@ -309,14 +317,38 @@ private:
     template <typename F, typename... CArgs>
     void emplace_(CArgs&&... args)
     {
-        static_assert(!fixed_function_detail::is_fixed_function_v<std::remove_cvref_t<F>>, "fixed_function: a fixed_function cannot be stored as a target");
-        static_assert(std::is_object_v<F>, "fixed_function: callable object must be an object type");
-        static_assert(std::is_copy_constructible_v<F>, "fixed_function: callable object must be copy constructible");
-        static_assert(std::is_nothrow_move_constructible_v<F>, "fixed_function: callable object must be nothrow move constructible");
-        static_assert(std::is_nothrow_destructible_v<F>, "fixed_function: callable object must be nothrow destructible");
-        static_assert(sizeof(F) <= Capacity, "fixed_function: callable object is larger than Capacity");
-        static_assert(alignof(F) <= Alignment, "fixed_function: callable object alignment exceeds Alignment");
-        static_assert(std::is_invocable_r_v<Ret, F&, Args...>, "fixed_function: callable object does not match the signature");
+        static_assert(
+            !fixed_function_detail::is_fixed_function_v<std::remove_cvref_t<F>>,
+            "fixed_function: a fixed_function cannot be stored as a target"
+        );
+        static_assert(
+            std::is_object_v<F>,
+            "fixed_function: callable object must be an object type"
+        );
+        static_assert(
+            std::is_copy_constructible_v<F>,
+            "fixed_function: callable object must be copy constructible"
+        );
+        static_assert(
+            std::is_nothrow_move_constructible_v<F>,
+            "fixed_function: callable object must be nothrow move constructible"
+        );
+        static_assert(
+            std::is_nothrow_destructible_v<F>,
+            "fixed_function: callable object must be nothrow destructible"
+        );
+        static_assert(
+            sizeof(F) <= Capacity,
+            "fixed_function: callable object is larger than Capacity"
+        );
+        static_assert(
+            alignof(F) <= Alignment,
+            "fixed_function: callable object alignment exceeds Alignment"
+        );
+        static_assert(
+            std::is_invocable_r_v<Ret, F&, Args...>,
+            "fixed_function: callable object does not match the signature"
+        );
 
         assert(m_ops == nullptr && "fixed_function::emplace_: a target is already stored");
 

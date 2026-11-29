@@ -174,7 +174,6 @@ public:
     template <typename... Args>
     constexpr std::pair<iterator, bool> emplace(Args&&... args)
     {
-        // parentheses are required: braces would prefer the initializer_list constructor
         value_type value(std::forward<Args>(args)...);
         return insert(std::move(value));
     }

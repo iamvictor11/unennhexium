@@ -189,7 +189,8 @@ public:
         return *this;
     }
     constexpr basic_small_string_T& operator=(basic_small_string_T&& other)
-    noexcept ((s_propagateOnMoveAssignment || s_alwaysEqual) && (!s_propagateOnMoveAssignment || std::is_nothrow_move_assignable_v<allocator_type>))
+    noexcept ((s_propagateOnMoveAssignment || s_alwaysEqual)
+        && (!s_propagateOnMoveAssignment || std::is_nothrow_move_assignable_v<allocator_type>))
     {
         if (this == &other)
             return *this;
@@ -1450,7 +1451,7 @@ constexpr void swap(
 }
 }
 
-// MARK: small_string aliases
+// MARK: aliases
 namespace unennhexium
 {
 template <size_t InlineCapacity, typename Traits = std::char_traits<char>, typename Allocator = std::allocator<char>>

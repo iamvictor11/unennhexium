@@ -48,10 +48,22 @@ struct fixed_vector_storage_T<T, N, false> final
 template <typename T, size_t Capacity>
 class fixed_vector_T final
 {
-    static_assert(Capacity > 0, "fixed_vector capacity must be greater than 0");
-    static_assert(std::destructible<T>, "fixed_vector requires a destructible element type");
-    static_assert(!std::is_const_v<T>, "fixed_vector requires a non-const element type");
-    static_assert(!std::is_reference_v<T>, "fixed_vector requires an object type");
+    static_assert(
+        Capacity > 0,
+        "fixed_vector capacity must be greater than 0"
+    );
+    static_assert(
+        std::destructible<T>,
+        "fixed_vector requires a destructible element type"
+    );
+    static_assert(
+        !std::is_const_v<T>,
+        "fixed_vector requires a non-const element type"
+    );
+    static_assert(
+        !std::is_reference_v<T>,
+        "fixed_vector requires an object type"
+    );
 public:
     using value_type = T;
     using size_type = size_t;

@@ -24,7 +24,6 @@ namespace unennhexium_internal
 template <typename Signature, size_t InlineCapacity, size_t Alignment = alignof(std::max_align_t)>
 class small_function_T;
 
-// MARK: detail
 namespace small_function_detail
 {
 template <typename T>
@@ -108,9 +107,18 @@ void destroy_target(F* object) noexcept
 template <typename Ret, typename... Args, size_t InlineCapacity, size_t Alignment>
 class small_function_T<Ret(Args...), InlineCapacity, Alignment>
 {
-    static_assert(InlineCapacity > 0, "small_function: InlineCapacity must be greater than 0");
-    static_assert(Alignment >= 1, "small_function: Alignment must be greater than 0");
-    static_assert((Alignment & (Alignment - 1)) == 0, "small_function: Alignment must be a power of two");
+    static_assert(
+        InlineCapacity > 0,
+        "small_function: InlineCapacity must be greater than 0"
+    );
+    static_assert(
+        Alignment >= 1,
+        "small_function: Alignment must be greater than 0"
+    );
+    static_assert(
+        (Alignment & (Alignment - 1)) == 0,
+        "small_function: Alignment must be a power of two"
+    );
 public:
     using signature_type = Ret(Args...);
 private:
@@ -391,13 +399,22 @@ private:
             !small_function_detail::is_small_function_v<std::remove_cvref_t<F>>,
             "small_function: a small_function cannot be stored as a target"
         );
-        static_assert(std::is_object_v<F>, "small_function: callable object must be an object type");
-        static_assert(std::is_copy_constructible_v<F>, "small_function: callable object must be copy constructible");
+        static_assert(
+            std::is_object_v<F>,
+            "small_function: callable object must be an object type"
+        );
+        static_assert(
+            std::is_copy_constructible_v<F>,
+            "small_function: callable object must be copy constructible"
+        );
         static_assert(
             std::is_nothrow_move_constructible_v<F>,
             "small_function: callable object must be nothrow move constructible"
         );
-        static_assert(std::is_nothrow_destructible_v<F>, "small_function: callable object must be nothrow destructible");
+        static_assert(
+            std::is_nothrow_destructible_v<F>,
+            "small_function: callable object must be nothrow destructible"
+        );
         static_assert(
             std::is_invocable_r_v<Ret, F&, Args...>,
             "small_function: callable object does not match the signature"

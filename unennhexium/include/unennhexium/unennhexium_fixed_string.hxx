@@ -39,8 +39,14 @@ constexpr std::strong_ordering ordering_from_compare(const int result) noexcept
 template <typename CharT, size_t N, typename Traits = std::char_traits<CharT>>
 class basic_fixed_string_T final
 {
-    static_assert(std::is_same_v<typename Traits::char_type, CharT>, "basic_fixed_string requires Traits::char_type to be CharT");
-    static_assert(std::is_trivially_copyable_v<CharT>, "basic_fixed_string requires a trivially copyable character type");
+    static_assert(
+        std::is_same_v<typename Traits::char_type, CharT>,
+        "basic_fixed_string requires Traits::char_type to be CharT"
+    );
+    static_assert(
+        std::is_trivially_copyable_v<CharT>,
+        "basic_fixed_string requires a trivially copyable character type"
+    );
 public:
     using traits_type = Traits;
     using value_type = CharT;
@@ -375,7 +381,6 @@ public:
     }
     constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const size_type count2, const value_type ch)
     {
-        // braces would select the initializer_list constructor instead (narrowing count)
         const basic_fixed_string_T text(count2, ch);
         return replace_at_(pos, count, text);
     }
@@ -408,7 +413,6 @@ public:
     requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, const size_type count2, const value_type ch)
     {
-        // braces would select the initializer_list constructor instead (narrowing count)
         const basic_fixed_string_T text(count2, ch);
         return replace_range_(first, last, text);
     }
@@ -936,7 +940,7 @@ constexpr void swap(
 }
 }
 
-// MARK: fixed_string aliases
+// MARK: aliases
 namespace unennhexium
 {
 template <size_t N> using fixed_string = ::unennhexium_internal::basic_fixed_string_T<char, N>;

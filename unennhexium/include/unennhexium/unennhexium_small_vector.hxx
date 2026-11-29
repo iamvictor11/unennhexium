@@ -46,10 +46,22 @@ struct small_vector_storage_T<T, N, false> final
 template <typename T, size_t InlineCapacity, typename Allocator = std::allocator<T>>
 class small_vector_T final
 {
-    static_assert(InlineCapacity > 0, "small_vector inline capacity must be greater than 0");
-    static_assert(std::destructible<T>, "small_vector requires a destructible element type");
-    static_assert(!std::is_const_v<T>, "small_vector requires a non-const element type");
-    static_assert(!std::is_reference_v<T>, "small_vector requires an object type");
+    static_assert(
+        InlineCapacity > 0,
+        "small_vector inline capacity must be greater than 0"
+    );
+    static_assert(
+        std::destructible<T>,
+        "small_vector requires a destructible element type"
+    );
+    static_assert(
+        !std::is_const_v<T>,
+        "small_vector requires a non-const element type"
+    );
+    static_assert(
+        !std::is_reference_v<T>,
+        "small_vector requires an object type"
+    );
 public:
     using allocator_type = Allocator;
     using value_type = T;
@@ -65,12 +77,18 @@ public:
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 private:
     using allocator_traits = std::allocator_traits<allocator_type>;
-    static_assert(std::is_same_v<typename allocator_traits::value_type, value_type>,
-        "small_vector requires an allocator whose value_type matches the element type");
-    static_assert(std::is_same_v<pointer, value_type*>,
-        "small_vector requires an allocator whose pointer type is value_type*");
-    static_assert(std::is_same_v<const_pointer, const value_type*>,
-        "small_vector requires an allocator whose const_pointer type is const value_type*");
+    static_assert(
+        std::is_same_v<typename allocator_traits::value_type, value_type>,
+        "small_vector requires an allocator whose value_type matches the element type"
+    );
+    static_assert(
+        std::is_same_v<pointer, value_type*>,
+        "small_vector requires an allocator whose pointer type is value_type*"
+    );
+    static_assert(
+        std::is_same_v<const_pointer, const value_type*>,
+        "small_vector requires an allocator whose const_pointer type is const value_type*"
+    );
     static constexpr bool s_propagateOnCopyAssignment = allocator_traits::propagate_on_container_copy_assignment::value;
     static constexpr bool s_propagateOnMoveAssignment = allocator_traits::propagate_on_container_move_assignment::value;
     static constexpr bool s_propagateOnSwap = allocator_traits::propagate_on_container_swap::value;
@@ -97,8 +115,7 @@ public:
         grow_default_(count);
     }
     constexpr small_vector_T(const size_type count, const allocator_type& alloc)
-    requires (std::default_initializable<value_type>)
-        : m_alloc{ alloc }
+    requires (std::default_initializable<value_type>) : m_alloc{ alloc }
     {
         grow_default_(count);
     }
@@ -108,8 +125,7 @@ public:
         grow_fill_(count, value);
     }
     constexpr small_vector_T(const size_type count, const_reference value, const allocator_type& alloc)
-    requires (std::copy_constructible<value_type>)
-        : m_alloc{ alloc }
+    requires (std::copy_constructible<value_type>) : m_alloc{ alloc }
     {
         grow_fill_(count, value);
     }
@@ -121,34 +137,33 @@ public:
     }
     template <typename InputIt>
     requires (std::input_iterator<InputIt>)
-    constexpr small_vector_T(InputIt first, InputIt last, const allocator_type& alloc)
-        : m_alloc{ alloc }
+    constexpr small_vector_T(InputIt first, InputIt last, const allocator_type& alloc) :
+        m_alloc{ alloc }
     {
         push_range_(first, last);
     }
     constexpr small_vector_T(std::initializer_list<value_type> values) : small_vector_T{ values.begin(), values.end() } {}
-    constexpr small_vector_T(std::initializer_list<value_type> values, const allocator_type& alloc)
-        : small_vector_T{ values.begin(), values.end(), alloc } {}
+    constexpr small_vector_T(std::initializer_list<value_type> values, const allocator_type& alloc) :
+        small_vector_T{ values.begin(), values.end(), alloc } {}
     constexpr small_vector_T(const small_vector_T& other)
-    requires (std::copy_constructible<value_type>)
-        : m_alloc{ allocator_traits::select_on_container_copy_construction(other.m_alloc) }
+    requires (std::copy_constructible<value_type>) :
+        m_alloc{ allocator_traits::select_on_container_copy_construction(other.m_alloc) }
     {
         copy_from_(other);
     }
     constexpr small_vector_T(const small_vector_T& other, const allocator_type& alloc)
-    requires (std::copy_constructible<value_type>)
-        : m_alloc{ alloc }
+    requires (std::copy_constructible<value_type>) : m_alloc{ alloc }
     {
         copy_from_(other);
     }
     constexpr small_vector_T(small_vector_T&& other)
-    noexcept (std::is_nothrow_move_constructible_v<allocator_type> && std::is_nothrow_move_constructible_v<value_type>)
-        : m_alloc{ std::move(other.m_alloc) }
+    noexcept (std::is_nothrow_move_constructible_v<allocator_type> && std::is_nothrow_move_constructible_v<value_type>) :
+        m_alloc{ std::move(other.m_alloc) }
     {
         steal_from_(other);
     }
-    constexpr small_vector_T(small_vector_T&& other, const allocator_type& alloc)
-        : m_alloc{ alloc }
+    constexpr small_vector_T(small_vector_T&& other, const allocator_type& alloc) :
+        m_alloc{ alloc }
     {
         if constexpr (s_alwaysEqual)
         {
@@ -201,8 +216,8 @@ public:
     }
     constexpr small_vector_T& operator=(small_vector_T&& other)
     noexcept ((s_propagateOnMoveAssignment || s_alwaysEqual)
-              && std::is_nothrow_move_constructible_v<value_type>
-              && (!s_propagateOnMoveAssignment || std::is_nothrow_move_assignable_v<allocator_type>))
+        && std::is_nothrow_move_constructible_v<value_type>
+        && (!s_propagateOnMoveAssignment || std::is_nothrow_move_assignable_v<allocator_type>))
     {
         if (this == &other)
             return *this;
@@ -545,8 +560,8 @@ public:
     }
     constexpr void swap(small_vector_T& other)
     noexcept ((!s_propagateOnSwap || std::is_nothrow_swappable_v<allocator_type>)
-              && std::is_nothrow_move_constructible_v<value_type>
-              && std::is_nothrow_move_assignable_v<value_type>)
+        && std::is_nothrow_move_constructible_v<value_type>
+        && std::is_nothrow_move_assignable_v<value_type>)
     {
         if (this == &other)
             return;
@@ -618,7 +633,6 @@ private:
     template <typename... Args>
     static constexpr value_type make_value_(Args&&... args)
     {
-        // parentheses are required: braces would prefer the initializer_list constructor
         return value_type(std::forward<Args>(args)...);
     }
     template <typename... Args>
@@ -1318,7 +1332,6 @@ noexcept (noexcept (lhs.swap(rhs)))
 }
 }
 
-// MARK: small_vector aliases
 namespace unennhexium
 {
 template <typename T, size_t InlineCapacity, typename Allocator = std::allocator<T>>
