@@ -34,21 +34,21 @@ template <typename T>
 struct hive_slot_T
 {
     alignas(T) std::byte storage[sizeof(T)];
-    hive_block_T<T>* owner{ nullptr };
-    hive_slot_T* next_free{ nullptr };
-    bool occupied{ false };
+    hive_block_T<T>* owner { nullptr };
+    hive_slot_T* next_free { nullptr };
+    bool occupied { false };
 };
 
 // MARK: hive_block_T
 template <typename T>
 struct hive_block_T
 {
-    hive_block_T* next{ nullptr };
-    hive_block_T* prev{ nullptr };
-    hive_slot_T<T>* slots{ nullptr };
-    size_t capacity{ 0 };
-    size_t used{ 0 };
-    size_t size{ 0 };
+    hive_block_T* next { nullptr };
+    hive_block_T* prev { nullptr };
+    hive_slot_T<T>* slots { nullptr };
+    size_t capacity { 0 };
+    size_t used { 0 };
+    size_t size { 0 };
 };
 
 // MARK: hive_iterator_T
@@ -60,8 +60,8 @@ public:
     using slot_type = hive_slot_T<T>;
 private:
     using block_pointer = std::conditional_t<Const, const block_type*, block_type*>;
-    block_pointer m_block{ nullptr };
-    size_t m_index{ 0 };
+    block_pointer m_block { nullptr };
+    size_t m_index { 0 };
     hive_iterator_T(block_pointer block, const size_t index) noexcept :
         m_block{ block }, m_index{ index } {}
 public:
@@ -105,7 +105,7 @@ public:
     }
     hive_iterator_T operator++(int) noexcept
     {
-        const hive_iterator_T copy{ *this };
+        const hive_iterator_T copy { *this };
         ++(*this);
         return copy;
     }
@@ -134,7 +134,7 @@ public:
     }
     hive_iterator_T operator--(int) noexcept
     {
-        const hive_iterator_T copy{ *this };
+        const hive_iterator_T copy { *this };
         --(*this);
         return copy;
     }
@@ -197,12 +197,12 @@ private:
     using slot_allocator_traits = std::allocator_traits<slot_allocator>;
     static constexpr size_type s_initial_block_capacity = FirstBlockCapacity;
 private:
-    [[no_unique_address]] allocator_type m_alloc{};
-    block_type m_sentinel{};
-    block_type* m_append_block{ nullptr };
-    node_type* m_free_head{ nullptr };
-    size_type m_size{ 0 };
-    size_type m_capacity{ 0 };
+    [[no_unique_address]] allocator_type m_alloc {};
+    block_type m_sentinel {};
+    block_type* m_append_block { nullptr };
+    node_type* m_free_head { nullptr };
+    size_type m_size { 0 };
+    size_type m_capacity { 0 };
 public:
     hive_T() noexcept { reset_(); }
     explicit hive_T(const allocator_type& alloc) noexcept : m_alloc{ alloc } { reset_(); }
@@ -543,10 +543,10 @@ private:
     }
     block_type* create_block_(const size_type capacity)
     {
-        block_allocator block_alloc{ m_alloc };
+        block_allocator block_alloc { m_alloc };
         block_type* block = block_allocator_traits::allocate(block_alloc, 1);
         std::construct_at(block);
-        slot_allocator slot_alloc{ m_alloc };
+        slot_allocator slot_alloc { m_alloc };
         try
         {
             block->slots = slot_allocator_traits::allocate(slot_alloc, capacity);
@@ -572,11 +572,11 @@ private:
         block->prev->next = block->next;
         block->next->prev = block->prev;
         m_capacity -= block->capacity;
-        slot_allocator slot_alloc{ m_alloc };
+        slot_allocator slot_alloc { m_alloc };
         for (size_type index = 0; index < block->capacity; ++index)
             std::destroy_at(block->slots + index);
         slot_allocator_traits::deallocate(slot_alloc, block->slots, block->capacity);
-        block_allocator block_alloc{ m_alloc };
+        block_allocator block_alloc { m_alloc };
         std::destroy_at(block);
         block_allocator_traits::deallocate(block_alloc, block, 1);
     }

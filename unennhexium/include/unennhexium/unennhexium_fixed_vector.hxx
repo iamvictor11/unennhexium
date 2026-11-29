@@ -88,7 +88,7 @@ private:
     using storage_type = fixed_vector_detail::fixed_vector_storage_T<value_type, Capacity, s_plainStorage>;
 private:
     storage_type m_storage;
-    size_type m_size{ 0 };
+    size_type m_size { 0 };
 public:
     constexpr fixed_vector_T() noexcept = default;
     explicit constexpr fixed_vector_T(const size_type count)
@@ -181,7 +181,7 @@ public:
                 return;
             }
         }
-        fixed_vector_T temp{ first, last };
+        fixed_vector_T temp { first, last };
         swap(temp);
     }
     constexpr void assign(std::initializer_list<value_type> values)
@@ -282,7 +282,7 @@ public:
             ++m_size;
             return ptr_at_(index);
         }
-        value_type temp{ std::forward<Args>(args)... };
+        value_type temp { std::forward<Args>(args)... };
         if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
@@ -325,7 +325,7 @@ public:
         {
             if (!std::is_constant_evaluated())
             {
-                const value_type value_copy{ value };
+                const value_type value_copy { value };
                 if (index < m_size)
                     std::memmove(ptr_at_(index + count), ptr_at_(index), (m_size - index) * sizeof(value_type));
                 fill_trivial_(index, count, value_copy);
@@ -333,7 +333,7 @@ public:
                 return ptr_at_(index);
             }
         }
-        fixed_vector_T temp{};
+        fixed_vector_T temp {};
         temp.append_copy_(*this, 0, index);
         for (size_type i = 0; i < count; ++i)
             temp.emplace_back(value);
@@ -347,7 +347,7 @@ public:
     {
         const size_type index = position_index_(position);
         assert(index <= m_size && "fixed_vector::insert: position out of range");
-        fixed_vector_T inserted{ first, last };
+        fixed_vector_T inserted { first, last };
         assert(inserted.m_size <= Capacity - m_size && "fixed_vector::insert: capacity exceeded");
         if (inserted.empty())
             return ptr_at_(index);
@@ -363,7 +363,7 @@ public:
                 return ptr_at_(index);
             }
         }
-        fixed_vector_T temp{};
+        fixed_vector_T temp {};
         temp.append_copy_(*this, 0, index);
         temp.append_copy_(inserted, 0, inserted.m_size);
         temp.append_copy_(*this, index, m_size);
@@ -598,7 +598,7 @@ private:
                 return;
             }
         }
-        const value_type value_copy{ value };
+        const value_type value_copy { value };
         if constexpr (std::is_nothrow_copy_constructible_v<value_type>)
         {
             for (; m_size < count; ++m_size)

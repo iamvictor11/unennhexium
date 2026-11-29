@@ -79,11 +79,11 @@ private:
     static constexpr bool s_propagateOnSwap = allocator_traits::propagate_on_container_swap::value;
     static constexpr bool s_alwaysEqual = allocator_traits::is_always_equal::value;
 private:
-    [[no_unique_address]] allocator_type m_alloc{};
+    [[no_unique_address]] allocator_type m_alloc {};
     value_type m_inline[InlineCapacity + 1] {};
-    pointer m_heap{ nullptr };
-    size_type m_size{ 0 };
-    size_type m_capacity{ InlineCapacity };
+    pointer m_heap { nullptr };
+    size_type m_size { 0 };
+    size_type m_capacity { InlineCapacity };
 public:
     constexpr basic_small_string_T() = default;
     explicit constexpr basic_small_string_T(const allocator_type& alloc) noexcept : m_alloc{ alloc } {}
@@ -256,7 +256,7 @@ public:
     template <std::input_iterator InputIt>
     constexpr basic_small_string_T& assign(InputIt first, InputIt last)
     {
-        basic_small_string_T temp{ first, last, m_alloc };
+        basic_small_string_T temp { first, last, m_alloc };
         swap(temp);
         return *this;
     }
@@ -388,7 +388,7 @@ public:
     constexpr basic_small_string_T& insert(const size_type pos, InputIt first, InputIt last)
     {
         assert(pos <= m_size && "basic_small_string::insert: position out of range");
-        const basic_small_string_T temp{ first, last, m_alloc };
+        const basic_small_string_T temp { first, last, m_alloc };
         return insert(pos, temp.view());
     }
     template <typename Position>
@@ -500,7 +500,7 @@ public:
     template <std::input_iterator InputIt>
     constexpr basic_small_string_T& append(InputIt first, InputIt last)
     {
-        const basic_small_string_T temp{ first, last, m_alloc };
+        const basic_small_string_T temp { first, last, m_alloc };
         return append(temp.view());
     }
     constexpr basic_small_string_T& append(std::initializer_list<value_type> values)
@@ -556,7 +556,7 @@ public:
         const size_type count2, const value_type ch
     )
     {
-        const basic_small_string_T text{ count2, ch, m_alloc };
+        const basic_small_string_T text { count2, ch, m_alloc };
         return replace(pos, count, text.view());
     }
     template <typename First, typename Last>
@@ -587,14 +587,14 @@ public:
     requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const size_type count2, const value_type ch)
     {
-        const basic_small_string_T text{ count2, ch, m_alloc };
+        const basic_small_string_T text { count2, ch, m_alloc };
         return replace(first, last, text.view());
     }
     template <typename First, typename Last, std::input_iterator InputIt>
     requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, InputIt first2, InputIt last2)
     {
-        const basic_small_string_T text{ first2, last2, m_alloc };
+        const basic_small_string_T text { first2, last2, m_alloc };
         return replace(first, last, text.view());
     }
     template <typename First, typename Last>
@@ -1036,7 +1036,7 @@ private:
     {
         if (std::is_constant_evaluated())
             return false;
-        const std::less<const_pointer> less{};
+        const std::less<const_pointer> less {};
         const_pointer first = cbegin();
         const_pointer last = cbegin() + m_size;
         return !less(s, first) && !less(last, s);
@@ -1146,7 +1146,7 @@ private:
             throw std::length_error{ "basic_small_string::insert: size exceeds max_size" };
         if (std::is_constant_evaluated() || inside_storage_(s))
         {
-            const basic_small_string_T temp{ s, count, m_alloc };
+            const basic_small_string_T temp { s, count, m_alloc };
             insert_external_(index, temp.data_(), count);
             return *this;
         }
@@ -1196,7 +1196,7 @@ private:
             throw std::length_error{ "basic_small_string::replace: size exceeds max_size" };
         if (text_count > 0 && (std::is_constant_evaluated() || inside_storage_(text)))
         {
-            const basic_small_string_T temp{ text, text_count, m_alloc };
+            const basic_small_string_T temp { text, text_count, m_alloc };
             replace_external_(pos, removed, temp.data_(), text_count);
             return *this;
         }
@@ -1387,7 +1387,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity1 + InlineCapacity2, Traits,
     const basic_small_string_T<CharT, InlineCapacity2, Traits, Allocator>& rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity1 + InlineCapacity2, Traits, Allocator> result{ lhs.get_allocator() };
+    basic_small_string_T<CharT, InlineCapacity1 + InlineCapacity2, Traits, Allocator> result { lhs.get_allocator() };
     result.append(lhs.view());
     result.append(rhs.view());
     return result;
@@ -1399,7 +1399,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> operato
     const CharT* rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result{ lhs.get_allocator() };
+    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result { lhs.get_allocator() };
     result.append(lhs.view());
     result.append(rhs);
     return result;
@@ -1411,7 +1411,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> operato
     const basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result{ rhs.get_allocator() };
+    basic_small_string_T<CharT, InlineCapacity, Traits, Allocator> result { rhs.get_allocator() };
     result.append(lhs);
     result.append(rhs.view());
     return result;
@@ -1423,7 +1423,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> ope
     const CharT rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result{ lhs.get_allocator() };
+    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result { lhs.get_allocator() };
     result.append(lhs.view());
     result.push_back(rhs);
     return result;
@@ -1435,7 +1435,7 @@ constexpr basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> ope
     const basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& rhs
 )
 {
-    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result{ rhs.get_allocator() };
+    basic_small_string_T<CharT, InlineCapacity + 1, Traits, Allocator> result { rhs.get_allocator() };
     result.push_back(lhs);
     result.append(rhs.view());
     return result;

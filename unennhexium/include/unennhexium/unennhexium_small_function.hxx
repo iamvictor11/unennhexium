@@ -125,7 +125,7 @@ private:
     struct storage_T final
     {
         alignas(Alignment) std::byte bytes[InlineCapacity]{};
-        void* heap{ nullptr };
+        void* heap { nullptr };
     };
     using invoke_function = Ret (*)(storage_T&, Args&&...);
     using copy_function = void (*)(storage_T&, const storage_T&);
@@ -223,7 +223,7 @@ private:
         static const void* const_object(const storage_T& storage) noexcept { return const_pointer(storage); }
     };
     template <typename F>
-    inline static constexpr ops_T s_ops{
+    inline static constexpr ops_T s_ops {
         &model_T<F>::invoke,
         &model_T<F>::invoke_const,
         &model_T<F>::copy,
@@ -237,7 +237,7 @@ private:
         std::is_nothrow_invocable_r_v<Ret, F&, Args...>
     };
 private:
-    mutable storage_T m_storage{};
+    mutable storage_T m_storage {};
     const ops_T* m_ops { nullptr };
 public:
     constexpr small_function_T() noexcept = default;
@@ -293,7 +293,7 @@ public:
     {
         if (this != &other)
         {
-            small_function_T temporary{ other };
+            small_function_T temporary { other };
             swap(temporary);
         }
         return *this;
@@ -324,7 +324,7 @@ public:
     )
     constexpr small_function_T& operator=(F&& function)
     {
-        small_function_T temporary{ std::forward<F>(function) };
+        small_function_T temporary { std::forward<F>(function) };
         swap(temporary);
         return *this;
     }
@@ -362,7 +362,7 @@ public:
     {
         if (this == &other)
             return;
-        small_function_T temporary{ std::move(other) };
+        small_function_T temporary { std::move(other) };
         other = std::move(*this);
         *this = std::move(temporary);
     }

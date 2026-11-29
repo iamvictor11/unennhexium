@@ -21,7 +21,7 @@ template <typename T, auto KeyOfValue>
 constexpr auto key_type_helper()
 {
     using spec_type = std::remove_cv_t<decltype(KeyOfValue)>;
-    if constexpr (requires { typename spec_type::key_type; })
+    if constexpr (requires{ typename spec_type::key_type; })
         return std::type_identity<typename spec_type::key_type>{};
     else
         return std::type_identity<std::remove_cvref_t<std::invoke_result_t<spec_type, const T&>>>{};
@@ -53,8 +53,8 @@ template <typename Tag>
 class intrusive_map_node_T
 {
 private:
-    intrusive_map_node_T* m_next{ nullptr };
-    intrusive_map_node_T* m_pprev{ nullptr };
+    intrusive_map_node_T* m_next { nullptr };
+    intrusive_map_node_T* m_pprev { nullptr };
 public:
     constexpr bool is_linked() const noexcept { return m_pprev != nullptr; }
 private:
@@ -74,9 +74,9 @@ public:
 private:
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
     using bucket_pointer = node_type**;
-    node_pointer m_node{ nullptr };
-    bucket_pointer m_bucket{ nullptr };
-    bucket_pointer m_bucket_end{ nullptr };
+    node_pointer m_node { nullptr };
+    bucket_pointer m_bucket { nullptr };
+    bucket_pointer m_bucket_end { nullptr };
     constexpr intrusive_map_iterator_T(
         node_pointer node, bucket_pointer bucket, bucket_pointer bucket_end
     ) noexcept :
@@ -112,7 +112,7 @@ public:
     }
     constexpr intrusive_map_iterator_T operator++(int) noexcept
     {
-        const intrusive_map_iterator_T copy{ *this };
+        const intrusive_map_iterator_T copy { *this };
         ++(*this);
         return copy;
     }
@@ -167,13 +167,13 @@ private:
     using bucket_allocator = typename std::allocator_traits<Allocator>::template rebind_alloc<node_type*>;
     using bucket_allocator_traits = std::allocator_traits<bucket_allocator>;
 private:
-    node_type** m_buckets{ nullptr };
-    size_type m_bucket_count{ 0 };
-    size_type m_size{ 0 };
-    [[no_unique_address]] Hash m_hash{};
-    [[no_unique_address]] KeyEqual m_equal{};
-    [[no_unique_address]] Allocator m_alloc{};
-    float m_max_load_factor{ 1.0f };
+    node_type** m_buckets { nullptr };
+    size_type m_bucket_count { 0 };
+    size_type m_size { 0 };
+    [[no_unique_address]] Hash m_hash {};
+    [[no_unique_address]] KeyEqual m_equal {};
+    [[no_unique_address]] Allocator m_alloc {};
+    float m_max_load_factor { 1.0f };
 public:
     constexpr intrusive_map_T() :
         intrusive_map_T{ size_type{ 1 }, Hash{}, KeyEqual{}, Allocator{} } {}
@@ -352,7 +352,7 @@ public:
             return { end(), end() };
         const_iterator last = first;
         ++last;
-        return { to_iterator_(first), to_iterator_(last) };
+        return{ to_iterator_(first), to_iterator_(last) };
     }
     constexpr std::pair<const_iterator, const_iterator> equal_range(const key_type& key) const
     {
@@ -361,7 +361,7 @@ public:
             return { cend(), cend() };
         const_iterator last = first;
         ++last;
-        return { first, last };
+        return{ first, last };
     }
 public:
     constexpr size_type bucket_count() const noexcept { return m_bucket_count; }
@@ -536,7 +536,7 @@ private:
     }
     constexpr node_type** allocate_buckets_(const size_type count) const
     {
-        bucket_allocator allocator{ m_alloc };
+        bucket_allocator allocator { m_alloc };
         node_type** buckets = bucket_allocator_traits::allocate(allocator, count);
         for (size_type index = 0; index < count; ++index)
             bucket_allocator_traits::construct(allocator, buckets + index, nullptr);
@@ -544,7 +544,7 @@ private:
     }
     constexpr void deallocate_buckets_(node_type** buckets, const size_type count) const noexcept
     {
-        bucket_allocator allocator{ m_alloc };
+        bucket_allocator allocator { m_alloc };
         for (size_type index = 0; index < count; ++index)
             bucket_allocator_traits::destroy(allocator, buckets + index);
         bucket_allocator_traits::deallocate(allocator, buckets, count);

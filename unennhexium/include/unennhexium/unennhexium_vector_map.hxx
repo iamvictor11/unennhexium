@@ -56,7 +56,7 @@ public:
     class value_compare final
     {
     private:
-        Compare m_compare{};
+        Compare m_compare {};
     public:
         constexpr value_compare() = default;
         constexpr explicit value_compare(const Compare& compare) noexcept : m_compare{ compare } {}
@@ -75,8 +75,8 @@ public:
     using const_reverse_iterator = typename Vector::const_reverse_iterator;
     using vector_type = Vector;
 private:
-    [[no_unique_address]] Compare m_compare{};
-    Vector m_data{};
+    [[no_unique_address]] Compare m_compare {};
+    Vector m_data {};
 public:
     constexpr vector_map_T() = default;
     constexpr explicit vector_map_T(const Compare& comp) : m_compare{ comp } {}
@@ -189,7 +189,7 @@ public:
         const iterator position = lower_bound(key);
         if (position != m_data.end() && !m_compare(key, position->first))
             return { position, false };
-        return {
+        return{
             m_data.emplace(
                 position, std::piecewise_construct,
                 std::forward_as_tuple(key), std::forward_as_tuple(std::forward<Args>(args)...)
@@ -203,7 +203,7 @@ public:
         const iterator position = lower_bound(key);
         if (position != m_data.end() && !m_compare(key, position->first))
             return { position, false };
-        return {
+        return{
             m_data.emplace(
                 position, std::piecewise_construct,
                 std::forward_as_tuple(std::move(key)), std::forward_as_tuple(std::forward<Args>(args)...)
@@ -218,9 +218,9 @@ public:
         if (position != m_data.end() && !m_compare(key, position->first))
         {
             position->second = std::forward<M>(object);
-            return { position, false };
+            return{ position, false };
         }
-        return {
+        return{
             m_data.emplace(
                 position, std::piecewise_construct,
                 std::forward_as_tuple(key), std::forward_as_tuple(std::forward<M>(object))
@@ -235,9 +235,9 @@ public:
         if (position != m_data.end() && !m_compare(key, position->first))
         {
             position->second = std::forward<M>(object);
-            return { position, false };
+            return{ position, false };
         }
-        return {
+        return{
             m_data.emplace(
                 position, std::piecewise_construct,
                 std::forward_as_tuple(std::move(key)), std::forward_as_tuple(std::forward<M>(object))
@@ -282,11 +282,11 @@ public:
     constexpr const_iterator upper_bound(const key_type& key) const { return upper_bound_(key); }
     constexpr std::pair<iterator, iterator> equal_range(const key_type& key)
     {
-        return { lower_bound(key), upper_bound(key) };
+        return{ lower_bound(key), upper_bound(key) };
     }
     constexpr std::pair<const_iterator, const_iterator> equal_range(const key_type& key) const
     {
-        return { lower_bound(key), upper_bound(key) };
+        return{ lower_bound(key), upper_bound(key) };
     }
 public:
     constexpr key_compare key_comp() const noexcept { return m_compare; }
@@ -329,13 +329,13 @@ public:
     requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
     constexpr std::pair<iterator, iterator> equal_range(const K& key)
     {
-        return { lower_bound(key), upper_bound(key) };
+        return{ lower_bound(key), upper_bound(key) };
     }
     template <typename K>
     requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
     constexpr std::pair<const_iterator, const_iterator> equal_range(const K& key) const
     {
-        return { lower_bound(key), upper_bound(key) };
+        return{ lower_bound(key), upper_bound(key) };
     }
 private:
     template <typename K>
@@ -370,7 +370,7 @@ private:
         const iterator position = lower_bound(key);
         if (position != m_data.end() && !m_compare(key, position->first))
             return { position, false };
-        return { m_data.insert(position, std::forward<V>(value)), true };
+        return{ m_data.insert(position, std::forward<V>(value)), true };
     }
     constexpr void sort_and_unique_()
     {
@@ -391,7 +391,7 @@ private:
     template <std::input_iterator InputIt>
     constexpr void insert_range_impl_(InputIt first, InputIt last)
     {
-        Vector incoming{};
+        Vector incoming {};
         for (; first != last; ++first)
             incoming.push_back(*first);
         if (incoming.empty())

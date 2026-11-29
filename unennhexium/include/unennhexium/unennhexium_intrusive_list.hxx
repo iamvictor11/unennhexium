@@ -29,8 +29,8 @@ template <typename Tag>
 class intrusive_list_node_T
 {
 private:
-    intrusive_list_node_T* m_prev{ nullptr };
-    intrusive_list_node_T* m_next{ nullptr };
+    intrusive_list_node_T* m_prev { nullptr };
+    intrusive_list_node_T* m_next { nullptr };
 public:
     constexpr bool is_linked() const noexcept { return m_next != nullptr; }
 private:
@@ -46,7 +46,7 @@ public:
     using node_type = intrusive_list_node_T<Tag>;
 private:
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
-    node_pointer m_node{ nullptr };
+    node_pointer m_node { nullptr };
     constexpr explicit intrusive_list_iterator_T(node_pointer node) noexcept : m_node{ node } {}
 public:
     using iterator_concept = std::bidirectional_iterator_tag;
@@ -70,7 +70,7 @@ public:
     }
     constexpr intrusive_list_iterator_T operator++(int) noexcept
     {
-        const intrusive_list_iterator_T copy{ *this };
+        const intrusive_list_iterator_T copy { *this };
         m_node = m_node->m_next;
         return copy;
     }
@@ -81,7 +81,7 @@ public:
     }
     constexpr intrusive_list_iterator_T operator--(int) noexcept
     {
-        const intrusive_list_iterator_T copy{ *this };
+        const intrusive_list_iterator_T copy { *this };
         m_node = m_node->m_prev;
         return copy;
     }
@@ -123,8 +123,8 @@ public:
     using reverse_iterator = std::reverse_iterator<iterator>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 private:
-    node_type m_sentinel{};
-    size_type m_size{ 0 };
+    node_type m_sentinel {};
+    size_type m_size { 0 };
 public:
     constexpr intrusive_list_T() noexcept { reset_(); }
     constexpr ~intrusive_list_T() = default;

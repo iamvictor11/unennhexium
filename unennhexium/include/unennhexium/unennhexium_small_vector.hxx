@@ -101,11 +101,11 @@ private:
         !std::is_copy_constructible_v<value_type>;
     using storage_type = small_vector_detail::small_vector_storage_T<value_type, InlineCapacity, s_plainStorage>;
 private:
-    [[no_unique_address]] allocator_type m_alloc{};
+    [[no_unique_address]] allocator_type m_alloc {};
     storage_type m_storage;
-    pointer m_heap{ nullptr };
-    size_type m_size{ 0 };
-    size_type m_capacity{ InlineCapacity };
+    pointer m_heap { nullptr };
+    size_type m_size { 0 };
+    size_type m_capacity { InlineCapacity };
 public:
     constexpr small_vector_T() = default;
     explicit constexpr small_vector_T(const allocator_type& alloc) noexcept : m_alloc{ alloc } {}
@@ -287,7 +287,7 @@ public:
                 return;
             }
         }
-        const value_type value_copy{ value };
+        const value_type value_copy { value };
         destroy_elements_();
         fill_append_(count, value_copy);
     }
@@ -324,7 +324,7 @@ public:
                 return;
             }
         }
-        small_vector_T temp{ first, last, m_alloc };
+        small_vector_T temp { first, last, m_alloc };
         swap(temp);
     }
     constexpr void assign(std::initializer_list<value_type> values)
@@ -461,7 +461,7 @@ public:
             return ptr_at_(index);
         if (count > max_size_() - m_size)
             throw std::length_error{ "small_vector::insert: size exceeds max_size" };
-        const value_type value_copy{ value };
+        const value_type value_copy { value };
         ensure_capacity_(m_size + count);
         insert_fill_(index, count, value_copy);
         return ptr_at_(index);
@@ -472,7 +472,7 @@ public:
     {
         const size_type index = position_index_(position);
         assert(index <= m_size && "small_vector::insert: position out of range");
-        small_vector_T inserted{ first, last, m_alloc };
+        small_vector_T inserted { first, last, m_alloc };
         if (inserted.m_size == 0)
             return ptr_at_(index);
         if (inserted.m_size > max_size_() - m_size)
@@ -923,7 +923,7 @@ private:
             return;
         if (count > m_capacity)
         {
-            const value_type value_copy{ value };
+            const value_type value_copy { value };
             ensure_capacity_(count);
             fill_append_(count, value_copy);
             return;

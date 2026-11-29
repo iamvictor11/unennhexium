@@ -145,7 +145,7 @@ private:
         }
     };
     template <typename F>
-    inline static constexpr ops_T s_ops{
+    inline static constexpr ops_T s_ops {
         &model_T<F>::invoke,
         &model_T<F>::invoke_const,
         &model_T<F>::copy,
@@ -214,7 +214,7 @@ public:
     {
         if (this != &other)
         {
-            fixed_function_T temporary{ other };
+            fixed_function_T temporary { other };
             swap(temporary);
         }
         return *this;
@@ -246,7 +246,7 @@ public:
     )
     constexpr fixed_function_T& operator=(F&& function)
     {
-        fixed_function_T temporary{ std::forward<F>(function) };
+        fixed_function_T temporary { std::forward<F>(function) };
         swap(temporary);
         return *this;
     }
@@ -284,7 +284,7 @@ public:
     {
         if (this == &other)
             return;
-        fixed_function_T temporary{ std::move(other) };
+        fixed_function_T temporary { std::move(other) };
         other = std::move(*this);
         *this = std::move(temporary);
     }

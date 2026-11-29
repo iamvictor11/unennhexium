@@ -58,8 +58,8 @@ public:
     using const_reverse_iterator = typename Vector::const_reverse_iterator;
     using vector_type = Vector;
 private:
-    [[no_unique_address]] Compare m_compare{};
-    Vector m_data{};
+    [[no_unique_address]] Compare m_compare {};
+    Vector m_data {};
 public:
     constexpr vector_set_T() = default;
     constexpr explicit vector_set_T(const Compare& comp) : m_compare{ comp } {}
@@ -175,7 +175,7 @@ public:
     constexpr iterator upper_bound(const key_type& key) const { return upper_bound_(key); }
     constexpr std::pair<iterator, iterator> equal_range(const key_type& key) const
     {
-        return { lower_bound_(key), upper_bound_(key) };
+        return{ lower_bound_(key), upper_bound_(key) };
     }
 public:
     constexpr key_compare key_comp() const noexcept { return m_compare; }
@@ -204,7 +204,7 @@ public:
     requires (vector_set_detail::transparent_lookup<Compare, K, Key>)
     constexpr std::pair<iterator, iterator> equal_range(const K& key) const
     {
-        return { lower_bound_(key), upper_bound_(key) };
+        return{ lower_bound_(key), upper_bound_(key) };
     }
 private:
     constexpr bool element_less_(const value_type& lhs, const value_type& rhs) const
@@ -233,7 +233,7 @@ private:
         const iterator position = lower_bound_(value);
         if (position != cend() && !element_less_(value, *position))
             return { position, false };
-        return { m_data.insert(position, std::forward<V>(value)), true };
+        return{ m_data.insert(position, std::forward<V>(value)), true };
     }
     constexpr void sort_and_unique_()
     {
@@ -254,7 +254,7 @@ private:
     template <std::input_iterator InputIt>
     constexpr void insert_range_impl_(InputIt first, InputIt last)
     {
-        Vector incoming{};
+        Vector incoming {};
         for (; first != last; ++first)
             incoming.push_back(*first);
         if (incoming.empty())
