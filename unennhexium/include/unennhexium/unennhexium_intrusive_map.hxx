@@ -73,11 +73,12 @@ public:
     using node_type = intrusive_map_node_T<Tag>;
 private:
     using node_pointer = std::conditional_t<Const, const node_type*, node_type*>;
+    using bucket_pointer = node_type**;
     node_pointer m_node{ nullptr };
-    node_pointer m_bucket{ nullptr };
-    node_pointer m_bucket_end{ nullptr };
+    bucket_pointer m_bucket{ nullptr };
+    bucket_pointer m_bucket_end{ nullptr };
     constexpr intrusive_map_iterator_T(
-        node_pointer node, node_pointer bucket, node_pointer bucket_end
+        node_pointer node, bucket_pointer bucket, bucket_pointer bucket_end
     ) noexcept :
         m_node{ node }, m_bucket{ bucket }, m_bucket_end{ bucket_end } {}
 public:
@@ -100,15 +101,12 @@ public:
     constexpr intrusive_map_iterator_T& operator++() noexcept
     {
         m_node = m_node->m_next;
-        while (m_node == m_bucket)
+        while (m_node == nullptr)
         {
             ++m_bucket;
             if (m_bucket == m_bucket_end)
-            {
-                m_node = nullptr;
                 return *this;
-            }
-            m_node = m_bucket->m_next;
+            m_node = *m_bucket;
         }
         return *this;
     }
@@ -166,10 +164,10 @@ public:
     using iterator = intrusive_map_iterator_T<Tag, T, KeyOfValue, Hash, KeyEqual, Allocator, false>;
     using const_iterator = intrusive_map_iterator_T<Tag, T, KeyOfValue, Hash, KeyEqual, Allocator, true>;
 private:
-    using node_allocator = typename std::allocator_traits<Allocator>::template rebind_alloc<node_type>;
-    using node_allocator_traits = std::allocator_traits<node_allocator>;
+    using bucket_allocator = typename std::allocator_traits<Allocator>::template rebind_alloc<node_type*>;
+    using bucket_allocator_traits = std::allocator_traits<bucket_allocator>;
 private:
-    node_type* m_buckets{ nullptr };
+    node_type** m_buckets{ nullptr };
     size_type m_bucket_count{ 0 };
     size_type m_size{ 0 };
     [[no_unique_address]] Hash m_hash{};
@@ -203,13 +201,13 @@ public:
 public:
     constexpr iterator begin() noexcept
     {
-        node_type* bucket = m_buckets;
-        node_type* end = buckets_end_();
-        while (bucket != end && bucket->m_next == bucket)
+        node_type** bucket = m_buckets;
+        node_type** end = buckets_end_();
+        while (bucket != end && *bucket == nullptr)
             ++bucket;
         if (bucket == end)
             return iterator{ nullptr, end, end };
-        return iterator{ bucket->m_next, bucket, end };
+        return iterator{ *bucket, bucket, end };
     }
     constexpr const_iterator begin() const noexcept
     {
@@ -254,17 +252,16 @@ public:
     {
         for (size_type index = 0; index < m_bucket_count; ++index)
         {
-            node_type* bucket = m_buckets + index;
-            node_type* node = bucket->m_next;
-            while (node != bucket)
+            node_type** bucket = m_buckets + index;
+            node_type* node = *bucket;
+            while (node != nullptr)
             {
                 node_type* next = node->m_next;
                 node->m_next = nullptr;
                 node->m_pprev = nullptr;
                 node = next;
             }
-            bucket->m_next = bucket;
-            bucket->m_pprev = nullptr;
+            *bucket = nullptr;
         }
         m_size = 0;
     }
@@ -284,9 +281,10 @@ public:
             rehash(target);
         }
         const size_type new_index = hash & (m_bucket_count - 1);
-        link_at_head_(m_buckets + new_index, *node);
+        node_type** bucket = m_buckets + new_index;
+        link_at_head_(bucket, *node);
         ++m_size;
-        return iterator{ node, m_buckets + new_index, buckets_end_() };
+        return iterator{ node, bucket, buckets_end_() };
     }
     constexpr iterator insert(const_iterator hint, reference value)
     {
@@ -299,18 +297,18 @@ public:
         assert(node->is_linked());
         const_iterator next = position;
         ++next;
-        unlink_(*node);
+        unlink_(*node, position.m_bucket);
         return to_iterator_(next);
     }
     constexpr size_type erase(const key_type& key)
     {
         const size_type index = bucket_index_(key);
-        node_type* bucket = m_buckets + index;
-        for (node_type* node = bucket->m_next; node != bucket; node = node->m_next)
+        node_type** bucket = m_buckets + index;
+        for (node_type* node = *bucket; node != nullptr; node = node->m_next)
         {
             if (m_equal(key_of_(static_cast<const_reference>(*node)), key))
             {
-                unlink_(*node);
+                unlink_(*node, bucket);
                 return 1;
             }
         }
@@ -369,14 +367,14 @@ public:
     constexpr size_type bucket_count() const noexcept { return m_bucket_count; }
     constexpr size_type max_bucket_count() const noexcept
     {
-        return std::numeric_limits<size_type>::max() / sizeof(node_type);
+        return std::numeric_limits<size_type>::max() / sizeof(node_type*);
     }
     constexpr size_type bucket_size(const size_type index) const
     {
         assert(index < m_bucket_count);
-        const node_type* bucket = m_buckets + index;
+        node_type* const* bucket = m_buckets + index;
         size_type count = 0;
-        for (const node_type* node = bucket->m_next; node != bucket; node = node->m_next)
+        for (const node_type* node = *bucket; node != nullptr; node = node->m_next)
             ++count;
         return count;
     }
@@ -402,12 +400,11 @@ public:
         const size_type target = next_power_of_two_((count > minimum) ? count : minimum);
         if (target == m_bucket_count)
             return;
-        node_type* buckets = allocate_buckets_(target);
+        node_type** buckets = allocate_buckets_(target);
         for (size_type index = 0; index < m_bucket_count; ++index)
         {
-            node_type* bucket = m_buckets + index;
-            node_type* node = bucket->m_next;
-            while (node != bucket)
+            node_type* node = m_buckets[index];
+            while (node != nullptr)
             {
                 node_type* next = node->m_next;
                 const size_type new_index = m_hash(key_of_(static_cast<const_reference>(*node))) & (target - 1);
@@ -437,32 +434,32 @@ public:
 private:
     constexpr const_iterator cbegin_() const noexcept
     {
-        const node_type* bucket = m_buckets;
-        const node_type* end = m_buckets + m_bucket_count;
-        while (bucket != end && bucket->m_next == bucket)
+        node_type** bucket = m_buckets;
+        node_type** end = m_buckets + m_bucket_count;
+        while (bucket != end && *bucket == nullptr)
             ++bucket;
         if (bucket == end)
             return const_iterator{ nullptr, end, end };
-        return const_iterator{ bucket->m_next, bucket, end };
+        return const_iterator{ *bucket, bucket, end };
     }
     constexpr const_iterator cend_() const noexcept
     {
-        const node_type* end = m_buckets + m_bucket_count;
+        node_type** end = m_buckets + m_bucket_count;
         return const_iterator{ nullptr, end, end };
     }
     static constexpr iterator to_iterator_(const const_iterator& position) noexcept
     {
         return iterator{
             const_cast<node_type*>(position.m_node),
-            const_cast<node_type*>(position.m_bucket),
-            const_cast<node_type*>(position.m_bucket_end)
+            position.m_bucket,
+            position.m_bucket_end
         };
     }
-    static constexpr node_type* buckets_end_of_(node_type* buckets, const size_type count) noexcept
+    static constexpr node_type** buckets_end_of_(node_type** buckets, const size_type count) noexcept
     {
         return buckets + count;
     }
-    constexpr node_type* buckets_end_() noexcept
+    constexpr node_type** buckets_end_() noexcept
     {
         return buckets_end_of_(m_buckets, m_bucket_count);
     }
@@ -476,8 +473,8 @@ private:
     }
     constexpr bool has_key_(const size_type index, const key_type& key) const
     {
-        const node_type* bucket = m_buckets + index;
-        for (const node_type* node = bucket->m_next; node != bucket; node = node->m_next)
+        node_type* const* bucket = m_buckets + index;
+        for (const node_type* node = *bucket; node != nullptr; node = node->m_next)
         {
             if (m_equal(key_of_(static_cast<const_reference>(*node)), key))
                 return true;
@@ -487,9 +484,9 @@ private:
     constexpr const_iterator find_const_(const key_type& key) const
     {
         const size_type index = bucket_index_(key);
-        const node_type* bucket = m_buckets + index;
-        const node_type* end = m_buckets + m_bucket_count;
-        for (const node_type* node = bucket->m_next; node != bucket; node = node->m_next)
+        node_type** bucket = m_buckets + index;
+        node_type** end = m_buckets + m_bucket_count;
+        for (const node_type* node = *bucket; node != nullptr; node = node->m_next)
         {
             if (m_equal(key_of_(static_cast<const_reference>(*node)), key))
                 return const_iterator{ node, bucket, end };
@@ -511,39 +508,46 @@ private:
             result <<= 1;
         return result;
     }
-    static constexpr void link_at_head_(node_type* bucket, node_type& node) noexcept
+    static constexpr void link_at_head_(node_type** bucket, node_type& node) noexcept
     {
-        node.m_next = bucket->m_next;
-        node.m_pprev = bucket;
-        bucket->m_next->m_pprev = &node;
-        bucket->m_next = &node;
+        node.m_next = *bucket;
+        node.m_pprev = &node;
+        if (node.m_next != nullptr)
+            node.m_next->m_pprev = &node;
+        *bucket = &node;
     }
-    constexpr void unlink_(node_type& node) noexcept
+    constexpr void unlink_(node_type& node, node_type** bucket) noexcept
     {
-        node.m_pprev->m_next = node.m_next;
-        node.m_next->m_pprev = node.m_pprev;
+        if (node.m_pprev == &node)
+        {
+            *bucket = node.m_next;
+            if (node.m_next != nullptr)
+                node.m_next->m_pprev = node.m_next;
+        }
+        else
+        {
+            node.m_pprev->m_next = node.m_next;
+            if (node.m_next != nullptr)
+                node.m_next->m_pprev = node.m_pprev;
+        }
         node.m_next = nullptr;
         node.m_pprev = nullptr;
         --m_size;
     }
-    constexpr node_type* allocate_buckets_(const size_type count) const
+    constexpr node_type** allocate_buckets_(const size_type count) const
     {
-        node_allocator allocator{ m_alloc };
-        node_type* buckets = node_allocator_traits::allocate(allocator, count);
+        bucket_allocator allocator{ m_alloc };
+        node_type** buckets = bucket_allocator_traits::allocate(allocator, count);
         for (size_type index = 0; index < count; ++index)
-        {
-            node_allocator_traits::construct(allocator, buckets + index);
-            buckets[index].m_next = buckets + index;
-            buckets[index].m_pprev = nullptr;
-        }
+            bucket_allocator_traits::construct(allocator, buckets + index, nullptr);
         return buckets;
     }
-    constexpr void deallocate_buckets_(node_type* buckets, const size_type count) const noexcept
+    constexpr void deallocate_buckets_(node_type** buckets, const size_type count) const noexcept
     {
-        node_allocator allocator{ m_alloc };
+        bucket_allocator allocator{ m_alloc };
         for (size_type index = 0; index < count; ++index)
-            node_allocator_traits::destroy(allocator, buckets + index);
-        node_allocator_traits::deallocate(allocator, buckets, count);
+            bucket_allocator_traits::destroy(allocator, buckets + index);
+        bucket_allocator_traits::deallocate(allocator, buckets, count);
     }
 };
 
