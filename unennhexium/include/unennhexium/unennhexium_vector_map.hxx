@@ -32,10 +32,7 @@ concept transparent_lookup =
 }
 
 // MARK: vector_map_T
-template <
-    typename Key, typename T, typename Compare = std::less<Key>,
-    typename Vector = std::vector<std::pair<Key, T>>
->
+template <typename Key, typename T, typename Vector = std::vector<std::pair<Key, T>>, typename Compare = std::less<Key>>
 class vector_map_T final
 {
     static_assert(
@@ -418,29 +415,29 @@ private:
     }
 };
 
-template <typename Key, typename T, typename Compare, typename Vector>
+template <typename Key, typename T, typename Vector, typename Compare>
 constexpr bool operator==(
-    const vector_map_T<Key, T, Compare, Vector>& lhs,
-    const vector_map_T<Key, T, Compare, Vector>& rhs
+    const vector_map_T<Key, T, Vector, Compare>& lhs,
+    const vector_map_T<Key, T, Vector, Compare>& rhs
 )
 {
     return lhs.size() == rhs.size() && std::equal(lhs.begin(), lhs.end(), rhs.begin());
 }
 
-template <typename Key, typename T, typename Compare, typename Vector>
+template <typename Key, typename T, typename Vector, typename Compare>
 requires (requires (const std::pair<Key, T>& lhs, const std::pair<Key, T>& rhs) { lhs <=> rhs; })
 constexpr auto operator<=>(
-    const vector_map_T<Key, T, Compare, Vector>& lhs,
-    const vector_map_T<Key, T, Compare, Vector>& rhs
+    const vector_map_T<Key, T, Vector, Compare>& lhs,
+    const vector_map_T<Key, T, Vector, Compare>& rhs
 )
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
 }
 
-template <typename Key, typename T, typename Compare, typename Vector>
+template <typename Key, typename T, typename Vector, typename Compare>
 constexpr void swap(
-    vector_map_T<Key, T, Compare, Vector>& lhs,
-    vector_map_T<Key, T, Compare, Vector>& rhs
+    vector_map_T<Key, T, Vector, Compare>& lhs,
+    vector_map_T<Key, T, Vector, Compare>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -449,11 +446,8 @@ constexpr void swap(
 
 namespace unennhexium
 {
-template <
-    typename Key, typename T, typename Compare = std::less<Key>,
-    typename Vector = std::vector<std::pair<Key, T>>
->
-using vector_map = ::unennhexium_internal::vector_map_T<Key, T, Compare, Vector>;
+template <typename Key, typename T, typename Vector = std::vector<std::pair<Key, T>>, typename Compare = std::less<Key>>
+using vector_map = ::unennhexium_internal::vector_map_T<Key, T, Vector, Compare>;
 }
 
 #endif

@@ -30,7 +30,7 @@ concept transparent_lookup =
 }
 
 // MARK: vector_set_T
-template <typename Key, typename Compare = std::less<Key>, typename Vector = std::vector<Key>>
+template <typename Key, typename Vector = std::vector<Key>, typename Compare = std::less<Key>>
 class vector_set_T final
 {
     static_assert(
@@ -281,29 +281,29 @@ private:
     }
 };
 
-template <typename Key, typename Compare, typename Vector>
+template <typename Key, typename Vector, typename Compare>
 constexpr bool operator==(
-    const vector_set_T<Key, Compare, Vector>& lhs,
-    const vector_set_T<Key, Compare, Vector>& rhs
+    const vector_set_T<Key, Vector, Compare>& lhs,
+    const vector_set_T<Key, Vector, Compare>& rhs
 )
 {
     return lhs.size() == rhs.size() && std::equal(lhs.begin(), lhs.end(), rhs.begin());
 }
 
-template <typename Key, typename Compare, typename Vector>
+template <typename Key, typename Vector, typename Compare>
 requires (requires (const Key& lhs, const Key& rhs) { lhs <=> rhs; })
 constexpr auto operator<=>(
-    const vector_set_T<Key, Compare, Vector>& lhs,
-    const vector_set_T<Key, Compare, Vector>& rhs
+    const vector_set_T<Key, Vector, Compare>& lhs,
+    const vector_set_T<Key, Vector, Compare>& rhs
 )
 {
     return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
 }
 
-template <typename Key, typename Compare, typename Vector>
+template <typename Key, typename Vector, typename Compare>
 constexpr void swap(
-    vector_set_T<Key, Compare, Vector>& lhs,
-    vector_set_T<Key, Compare, Vector>& rhs
+    vector_set_T<Key, Vector, Compare>& lhs,
+    vector_set_T<Key, Vector, Compare>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
 {
     lhs.swap(rhs);
@@ -312,8 +312,8 @@ constexpr void swap(
 
 namespace unennhexium
 {
-template <typename Key, typename Compare = std::less<Key>, typename Vector = std::vector<Key>>
-using vector_set = ::unennhexium_internal::vector_set_T<Key, Compare, Vector>;
+template <typename Key, typename Vector = std::vector<Key>, typename Compare = std::less<Key>>
+using vector_set = ::unennhexium_internal::vector_set_T<Key, Vector, Compare>;
 }
 
 #endif
