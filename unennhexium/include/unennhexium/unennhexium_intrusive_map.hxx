@@ -137,15 +137,15 @@ class intrusive_map_T final
 {
     static_assert(
         std::is_base_of_v<intrusive_map_node_T<Tag>, T>,
-        "intrusive_map: T must derive from intrusive_map_node<Tag>"
+        "unennhexium::intrusive_map: T must derive from intrusive_map_node<Tag>"
     );
     static_assert(
         requires (intrusive_map_node_T<Tag>* node) { static_cast<T*>(node); },
-        "intrusive_map: intrusive_map_node<Tag> must be a public, non-virtual base of T"
+        "unennhexium::intrusive_map: intrusive_map_node<Tag> must be a public, non-virtual base of T"
     );
     static_assert(
         std::is_invocable_v<std::remove_cv_t<decltype(KeyOfValue)>, const T&>,
-        "intrusive_map: KeyOfValue must be callable with a const T&"
+        "unennhexium::intrusive_map: KeyOfValue must be callable with a const T&"
     );
 public:
     using key_type = intrusive_map_detail::key_type_t<T, KeyOfValue>;
@@ -237,14 +237,14 @@ public:
     {
         const const_iterator position = find_const_(key);
         if (position.m_node == nullptr)
-            throw std::out_of_range{ "intrusive_map::at: key not found" };
+            throw std::out_of_range{ "unennhexium::intrusive_map::at: key not found" };
         return static_cast<reference>(*const_cast<node_type*>(position.m_node));
     }
     constexpr const_reference at(const key_type& key) const
     {
         const const_iterator position = find_const_(key);
         if (position.m_node == nullptr)
-            throw std::out_of_range{ "intrusive_map::at: key not found" };
+            throw std::out_of_range{ "unennhexium::intrusive_map::at: key not found" };
         return static_cast<const_reference>(*position.m_node);
     }
 public:

@@ -67,19 +67,19 @@ public:
     constexpr intrusive_ptr_T(std::nullptr_t) noexcept {};
     explicit intrusive_ptr_T(T* p) noexcept : m_ptr{ p }
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
+        static_assert(is_intrusive_enabled_v<T>, "unennhexium::intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr != nullptr)
             intrusive_ptr_add_ref(m_ptr);
     }
     explicit intrusive_ptr_T(T* p, bool add_ref) noexcept : m_ptr{ p }
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
+        static_assert(is_intrusive_enabled_v<T>, "unennhexium::intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr != nullptr && add_ref)
             intrusive_ptr_add_ref(m_ptr);
     }
     constexpr intrusive_ptr_T(const intrusive_ptr_T& other) noexcept : m_ptr{ other.m_ptr }
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
+        static_assert(is_intrusive_enabled_v<T>, "unennhexium::intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr != nullptr)
             intrusive_ptr_add_ref(m_ptr);
     }
@@ -106,7 +106,7 @@ public:
     }
     constexpr ~intrusive_ptr_T()
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
+        static_assert(is_intrusive_enabled_v<T>, "unennhexium::intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr != nullptr)
             intrusive_ptr_release(m_ptr);
     }
@@ -154,7 +154,7 @@ public:
     constexpr T* operator->() const noexcept { return m_ptr; }
     constexpr long use_count() const noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
+        static_assert(is_intrusive_enabled_v<T>, "unennhexium::intrusive_ptr: T must inherit from enable_intrusive_from_this");
         if (m_ptr == nullptr)
             return 0;
         return static_cast<long>(intrusive_ptr_use_count(m_ptr));
@@ -167,7 +167,7 @@ public:
     }
     void reset(T* p, bool add_ref = true) noexcept
     {
-        static_assert(is_intrusive_enabled_v<T>, "intrusive_ptr: T must inherit from enable_intrusive_from_this");
+        static_assert(is_intrusive_enabled_v<T>, "unennhexium::intrusive_ptr: T must inherit from enable_intrusive_from_this");
         intrusive_ptr_T{ p, add_ref }.swap(*this);
     }
     constexpr void swap(intrusive_ptr_T& other) noexcept

@@ -33,15 +33,15 @@ class basic_small_string_T final
 {
     static_assert(
         InlineCapacity > 0,
-        "basic_small_string inline capacity must be greater than 0"
+        "unennhexium::basic_small_string inline capacity must be greater than 0"
     );
     static_assert(
         std::is_same_v<typename Traits::char_type, CharT>,
-        "basic_small_string requires Traits::char_type to be CharT"
+        "unennhexium::basic_small_string requires Traits::char_type to be CharT"
     );
     static_assert(
         std::is_trivially_copyable_v<CharT>,
-        "basic_small_string requires a trivially copyable character type"
+        "unennhexium::basic_small_string requires a trivially copyable character type"
     );
 public:
     using traits_type = Traits;
@@ -64,15 +64,15 @@ private:
     using allocator_traits = std::allocator_traits<allocator_type>;
     static_assert(
         std::is_same_v<typename allocator_traits::value_type, value_type>,
-        "basic_small_string requires an allocator whose value_type matches the character type"
+        "unennhexium::basic_small_string requires an allocator whose value_type matches the character type"
     );
     static_assert(
         std::is_same_v<pointer, value_type*>,
-        "basic_small_string requires an allocator whose pointer type is value_type*"
+        "unennhexium::basic_small_string requires an allocator whose pointer type is value_type*"
     );
     static_assert(
         std::is_same_v<const_pointer, const value_type*>,
-        "basic_small_string requires an allocator whose const_pointer type is const value_type*"
+        "unennhexium::basic_small_string requires an allocator whose const_pointer type is const value_type*"
     );
     static constexpr bool s_propagateOnCopyAssignment = allocator_traits::propagate_on_container_copy_assignment::value;
     static constexpr bool s_propagateOnMoveAssignment = allocator_traits::propagate_on_container_move_assignment::value;
@@ -114,7 +114,7 @@ public:
         const size_type count = npos, const allocator_type& alloc = allocator_type()
     ) : m_alloc{ alloc }
     {
-        assert(pos <= sv.size() && "basic_small_string: position out of range");
+        assert(pos <= sv.size() && "unennhexium::basic_small_string: position out of range");
         const string_view_type part = sv.substr(pos, count);
         assign_ptr_(part.data(), part.size());
     }
@@ -139,7 +139,7 @@ public:
         const size_type count = npos, const allocator_type& alloc = allocator_type()
     ) : m_alloc{ alloc }
     {
-        assert(pos <= other.m_size && "basic_small_string: position out of range");
+        assert(pos <= other.m_size && "unennhexium::basic_small_string: position out of range");
         assign_ptr_(other.data_() + pos, min_of_(count, other.m_size - pos));
     }
     constexpr basic_small_string_T(basic_small_string_T&& other)
@@ -228,7 +228,7 @@ public:
     constexpr basic_small_string_T& assign(const size_type count, const value_type ch)
     {
         if (count > max_size_())
-            throw std::length_error{ "basic_small_string::assign: count exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::assign: count exceeds max_size" };
         ensure_capacity_(count);
         assign_chars_(data_(), count, ch);
         m_size = count;
@@ -244,7 +244,7 @@ public:
     constexpr basic_small_string_T& assign(const basic_small_string_T& str, const size_type pos,
         const size_type count = npos)
     {
-        assert(pos <= str.m_size && "basic_small_string::assign: position out of range");
+        assert(pos <= str.m_size && "unennhexium::basic_small_string::assign: position out of range");
         return assign_ptr_(str.data_() + pos, min_of_(count, str.m_size - pos));
     }
     constexpr basic_small_string_T& assign(const CharT* s, const size_type count)
@@ -306,7 +306,7 @@ public:
         if (new_capacity <= m_capacity)
             return;
         if (new_capacity > max_size_())
-            throw std::length_error{ "basic_small_string::reserve: capacity exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::reserve: capacity exceeds max_size" };
         reallocate_(new_capacity);
     }
     constexpr void shrink_to_fit()
@@ -331,7 +331,7 @@ public:
 public:
     constexpr basic_small_string_T& insert(const size_type pos, const string_view_type sv)
     {
-        assert(pos <= m_size && "basic_small_string::insert: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_small_string::insert: position out of range");
         return insert_chars_(pos, sv.data(), sv.size());
     }
     constexpr basic_small_string_T& insert(const size_type pos, const basic_small_string_T& str)
@@ -343,7 +343,7 @@ public:
         const size_type pos2, const size_type count = npos
     )
     {
-        assert(pos2 <= str.m_size && "basic_small_string::insert: position out of range");
+        assert(pos2 <= str.m_size && "unennhexium::basic_small_string::insert: position out of range");
         return insert(pos, str.view().substr(pos2, count));
     }
     constexpr basic_small_string_T& insert(const size_type pos, const CharT* s, const size_type count)
@@ -356,11 +356,11 @@ public:
     }
     constexpr basic_small_string_T& insert(const size_type pos, const size_type count, const value_type ch)
     {
-        assert(pos <= m_size && "basic_small_string::insert: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_small_string::insert: position out of range");
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "basic_small_string::insert: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::insert: size exceeds max_size" };
         if (m_size + count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(m_size + count);
@@ -387,7 +387,7 @@ public:
     template <std::input_iterator InputIt>
     constexpr basic_small_string_T& insert(const size_type pos, InputIt first, InputIt last)
     {
-        assert(pos <= m_size && "basic_small_string::insert: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_small_string::insert: position out of range");
         const basic_small_string_T temp { first, last, m_alloc };
         return insert(pos, temp.view());
     }
@@ -431,7 +431,7 @@ public:
 public:
     constexpr basic_small_string_T& erase(const size_type index = 0, const size_type count = npos)
     {
-        assert(index <= m_size && "basic_small_string::erase: position out of range");
+        assert(index <= m_size && "unennhexium::basic_small_string::erase: position out of range");
         erase_chars_(index, min_of_(count, m_size - index));
         return *this;
     }
@@ -440,7 +440,7 @@ public:
     constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(static_cast<const_iterator>(position));
-        assert(index < m_size && "basic_small_string::erase: position out of range");
+        assert(index < m_size && "unennhexium::basic_small_string::erase: position out of range");
         erase_chars_(index, size_type{ 1 });
         return begin() + index;
     }
@@ -452,7 +452,7 @@ public:
         const size_type last_index = position_index_(static_cast<const_iterator>(last));
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "basic_small_string::erase: invalid range"
+            "unennhexium::basic_small_string::erase: invalid range"
         );
         erase_chars_(index, last_index - index);
         return begin() + index;
@@ -461,7 +461,7 @@ public:
     constexpr void push_back(const value_type ch)
     {
         if (m_size == max_size_())
-            throw std::length_error{ "basic_small_string::push_back: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::push_back: size exceeds max_size" };
         ensure_capacity_(m_size + 1);
         traits_type::assign(data_()[m_size], ch);
         ++m_size;
@@ -469,7 +469,7 @@ public:
     }
     constexpr void pop_back()
     {
-        assert(m_size > 0 && "basic_small_string::pop_back: empty string");
+        assert(m_size > 0 && "unennhexium::basic_small_string::pop_back: empty string");
         --m_size;
         terminate_();
     }
@@ -478,7 +478,7 @@ public:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "basic_small_string::append: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::append: size exceeds max_size" };
         ensure_capacity_(m_size + count);
         assign_chars_(data_() + m_size, count, ch);
         m_size += count;
@@ -488,7 +488,7 @@ public:
     constexpr basic_small_string_T& append(const basic_small_string_T& str) { return append(str.view()); }
     constexpr basic_small_string_T& append(const basic_small_string_T& str, const size_type pos, const size_type count = npos)
     {
-        assert(pos <= str.m_size && "basic_small_string::append: position out of range");
+        assert(pos <= str.m_size && "unennhexium::basic_small_string::append: position out of range");
         return append(str.view().substr(pos, count));
     }
     constexpr basic_small_string_T& append(const CharT* s, const size_type count)
@@ -529,7 +529,7 @@ public:
     }
     constexpr basic_small_string_T& replace(const size_type pos, const size_type count, const string_view_type sv)
     {
-        assert(pos <= m_size && "basic_small_string::replace: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_small_string::replace: position out of range");
         return replace_chars_(pos, count, sv.data(), sv.size());
     }
     constexpr basic_small_string_T& replace(
@@ -537,7 +537,7 @@ public:
         const basic_small_string_T& str, const size_type pos2, const size_type count2 = npos
     )
     {
-        assert(pos2 <= str.m_size && "basic_small_string::replace: position out of range");
+        assert(pos2 <= str.m_size && "unennhexium::basic_small_string::replace: position out of range");
         return replace(pos, count, str.view().substr(pos2, count2));
     }
     constexpr basic_small_string_T& replace(
@@ -607,7 +607,7 @@ public:
     constexpr int compare(const string_view_type sv) const noexcept { return view().compare(sv); }
     constexpr int compare(const size_type pos1, const size_type count1, const string_view_type sv) const
     {
-        assert(pos1 <= m_size && "basic_small_string::compare: position out of range");
+        assert(pos1 <= m_size && "unennhexium::basic_small_string::compare: position out of range");
         return view().substr(pos1, count1).compare(sv);
     }
     template <typename S>
@@ -618,8 +618,8 @@ public:
     ) const
     {
         const string_view_type sv = t;
-        assert(pos1 <= m_size && "basic_small_string::compare: position out of range");
-        assert(pos2 <= sv.size() && "basic_small_string::compare: position out of range");
+        assert(pos1 <= m_size && "unennhexium::basic_small_string::compare: position out of range");
+        assert(pos2 <= sv.size() && "unennhexium::basic_small_string::compare: position out of range");
         return view().substr(pos1, count1).compare(sv.substr(pos2, count2));
     }
     constexpr int compare(const basic_small_string_T& str) const noexcept { return compare(str.view()); }
@@ -672,12 +672,12 @@ public:
 public:
     constexpr basic_small_string_T substr(const size_type pos = 0, const size_type count = npos) const
     {
-        assert(pos <= m_size && "basic_small_string::substr: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_small_string::substr: position out of range");
         return basic_small_string_T{ *this, pos, min_of_(count, m_size - pos) };
     }
     constexpr size_type copy(pointer dest, const size_type count, const size_type pos = 0) const
     {
-        assert(pos <= m_size && "basic_small_string::copy: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_small_string::copy: position out of range");
         const size_type len = min_of_(count, m_size - pos);
         copy_chars_(dest, data_() + pos, len);
         return len;
@@ -807,7 +807,7 @@ public:
     constexpr void resize(const size_type count)
     {
         if (count > max_size_())
-            throw std::length_error{ "basic_small_string::resize: count exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::resize: count exceeds max_size" };
         if (count > m_size)
         {
             ensure_capacity_(count);
@@ -819,7 +819,7 @@ public:
     constexpr void resize(const size_type count, const value_type ch)
     {
         if (count > max_size_())
-            throw std::length_error{ "basic_small_string::resize: count exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::resize: count exceeds max_size" };
         if (count > m_size)
         {
             ensure_capacity_(count);
@@ -832,14 +832,14 @@ public:
     constexpr void resize_and_overwrite(const size_type count, Operation op)
     {
         if (count > max_size_())
-            throw std::length_error{ "basic_small_string::resize_and_overwrite: count exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::resize_and_overwrite: count exceeds max_size" };
         ensure_capacity_(count);
         if (count > m_size)
             assign_chars_(data_() + m_size, count - m_size, value_type{});
         m_size = count;
         terminate_();
         const size_type written = static_cast<size_type>(op(data_(), count));
-        assert(written <= count && "basic_small_string::resize_and_overwrite: op returned too large a size");
+        assert(written <= count && "unennhexium::basic_small_string::resize_and_overwrite: op returned too large a size");
         m_size = written;
         terminate_();
     }
@@ -855,7 +855,7 @@ public:
         }
         else if constexpr (!s_alwaysEqual)
         {
-            assert(m_alloc == other.m_alloc && "basic_small_string::swap: unequal allocators without propagation");
+            assert(m_alloc == other.m_alloc && "unennhexium::basic_small_string::swap: unequal allocators without propagation");
         }
         if (m_heap != nullptr && other.m_heap != nullptr)
         {
@@ -928,7 +928,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "basic_small_string::at: index out of range" };
+            throw std::out_of_range{ "unennhexium::basic_small_string::at: index out of range" };
         return index;
     }
     static constexpr size_type length_of_(const_pointer s) noexcept
@@ -971,8 +971,8 @@ private:
     }
     constexpr void reallocate_(const size_type new_capacity)
     {
-        assert(new_capacity > InlineCapacity && "basic_small_string: a reallocation must use the heap");
-        assert(new_capacity >= m_size && "basic_small_string: a reallocation below the current size");
+        assert(new_capacity > InlineCapacity && "unennhexium::basic_small_string: a reallocation must use the heap");
+        assert(new_capacity >= m_size && "unennhexium::basic_small_string: a reallocation below the current size");
         pointer buffer = allocate_(new_capacity + 1);
         const size_type count = m_size;
         if (count > 0)
@@ -984,8 +984,8 @@ private:
     }
     constexpr void migrate_to_inline_()
     {
-        assert(m_heap != nullptr && "basic_small_string: no heap storage to release");
-        assert(m_size <= InlineCapacity && "basic_small_string: the characters do not fit into the inline storage");
+        assert(m_heap != nullptr && "unennhexium::basic_small_string: no heap storage to release");
+        assert(m_size <= InlineCapacity && "unennhexium::basic_small_string: the characters do not fit into the inline storage");
         const size_type count = m_size;
         if (count > 0)
             copy_chars_(m_inline, m_heap, count);
@@ -999,7 +999,7 @@ private:
         if (needed <= m_capacity)
             return;
         if (needed > max_size_())
-            throw std::length_error{ "basic_small_string: requested size exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string: requested size exceeds max_size" };
         reallocate_(grown_capacity_(needed));
     }
     static constexpr void assign_chars_(pointer dest, const size_type count, const value_type ch) noexcept
@@ -1052,7 +1052,7 @@ private:
     constexpr basic_small_string_T& assign_ptr_(const_pointer s, const size_type count)
     {
         if (count > max_size_())
-            throw std::length_error{ "basic_small_string::assign: count exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::assign: count exceeds max_size" };
         if (count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(count);
@@ -1077,7 +1077,7 @@ private:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "basic_small_string::append: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::append: size exceeds max_size" };
         if (m_size + count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(m_size + count);
@@ -1139,11 +1139,11 @@ private:
     }
     constexpr basic_small_string_T& insert_chars_(const size_type index, const_pointer s, const size_type count)
     {
-        assert(index <= m_size && "basic_small_string::insert: position out of range");
+        assert(index <= m_size && "unennhexium::basic_small_string::insert: position out of range");
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "basic_small_string::insert: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::insert: size exceeds max_size" };
         if (std::is_constant_evaluated() || inside_storage_(s))
         {
             const basic_small_string_T temp { s, count, m_alloc };
@@ -1190,10 +1190,10 @@ private:
     constexpr basic_small_string_T& replace_chars_(const size_type pos, const size_type count,
         const_pointer text, const size_type text_count)
     {
-        assert(pos <= m_size && "basic_small_string::replace: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_small_string::replace: position out of range");
         const size_type removed = min_of_(count, m_size - pos);
         if (text_count > max_size_() - (m_size - removed))
-            throw std::length_error{ "basic_small_string::replace: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::basic_small_string::replace: size exceeds max_size" };
         if (text_count > 0 && (std::is_constant_evaluated() || inside_storage_(text)))
         {
             const basic_small_string_T temp { text, text_count, m_alloc };
@@ -1210,7 +1210,7 @@ private:
         const size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "basic_small_string::replace: invalid range"
+            "unennhexium::basic_small_string::replace: invalid range"
         );
         return replace_chars_(index, last_index - index, sv.data(), sv.size());
     }
@@ -1273,7 +1273,7 @@ private:
             if (!std::is_constant_evaluated())
             {
                 const auto distance = last - first;
-                assert(distance >= 0 && "basic_small_string: invalid range");
+                assert(distance >= 0 && "unennhexium::basic_small_string: invalid range");
                 assign(std::to_address(first), static_cast<size_type>(distance));
                 return;
             }

@@ -103,11 +103,11 @@ class intrusive_list_T final
 {
     static_assert(
         std::is_base_of_v<intrusive_list_node_T<Tag>, T>,
-        "intrusive_list: T must derive from intrusive_list_node<Tag>"
+        "unennhexium::intrusive_list: T must derive from intrusive_list_node<Tag>"
     );
     static_assert(
         requires (intrusive_list_node_T<Tag>* node) { static_cast<T*>(node); },
-        "intrusive_list: intrusive_list_node<Tag> must be a public, non-virtual base of T"
+        "unennhexium::intrusive_list: intrusive_list_node<Tag> must be a public, non-virtual base of T"
     );
 public:
     using value_type = T;

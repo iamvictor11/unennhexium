@@ -79,7 +79,7 @@ public:
                 if (array[i]) return i;
             return -1;
         }();
-        static_assert(index >= 0, "behavior not found in vtable");
+        static_assert(index >= 0, "unennhexium behavior not found in vtable");
         return std::get<index>(m_pBehaviorFunctions);
     }
 };
@@ -102,8 +102,8 @@ concept interface_concept = is_interface_v<std::decay_t<T>>;
 template <typename... Behaviors>
 class interface_T final
 {
-    static_assert(!has_duplicates_v<Behaviors...>, "interface_T: duplicate Behaviors are not allowed");
-    static_assert(sizeof...(Behaviors) > 0, "interface_T: at least one Behavior is required");
+    static_assert(!has_duplicates_v<Behaviors...>, "unennhexium::interface: duplicate Behaviors are not allowed");
+    static_assert(sizeof...(Behaviors) > 0, "unennhexium::interface: at least one Behavior is required");
 private:
     static constexpr bool s_isConst = (behavior_trait_t<Behaviors>::is_const && ...);
     using vtable_type = vtable_T<Behaviors...>;

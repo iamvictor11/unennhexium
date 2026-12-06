@@ -31,7 +31,7 @@ template <typename Function>
 class defer_guard_T final
 {
     using action_type = std::decay_t<Function>;
-    static_assert(is_noarg_noret_action_v<action_type&>, "guard::Function need no arg and no ret function!");
+    static_assert(is_noarg_noret_action_v<action_type&>, "unennhexium::defer::Function need no arg and no ret function!");
 private:
     bool m_execute;
     action_type m_action;
@@ -65,7 +65,7 @@ public:
 template <typename Function, typename std::enable_if_t<is_noarg_noret_action_v<typename std::decay_t<Function>&>, int> = 0>
 [[nodiscard]] defer_guard_T<Function> push(Function&& function)
 {
-    static_assert(is_storable_action_v<Function>, "exit::Function must be storable");
+    static_assert(is_storable_action_v<Function>, "unennhexium::defer::push::Function must be storable");
     return defer_guard_T<Function>{ std::forward<Function>(function) };
 }
 }

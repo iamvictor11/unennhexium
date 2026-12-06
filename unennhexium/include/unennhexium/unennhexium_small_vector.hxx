@@ -48,19 +48,19 @@ class small_vector_T final
 {
     static_assert(
         InlineCapacity > 0,
-        "small_vector inline capacity must be greater than 0"
+        "unennhexium::small_vector inline capacity must be greater than 0"
     );
     static_assert(
         std::destructible<T>,
-        "small_vector requires a destructible element type"
+        "unennhexium::small_vector requires a destructible element type"
     );
     static_assert(
         !std::is_const_v<T>,
-        "small_vector requires a non-const element type"
+        "unennhexium::small_vector requires a non-const element type"
     );
     static_assert(
         !std::is_reference_v<T>,
-        "small_vector requires an object type"
+        "unennhexium::small_vector requires an object type"
     );
 public:
     using allocator_type = Allocator;
@@ -79,15 +79,15 @@ private:
     using allocator_traits = std::allocator_traits<allocator_type>;
     static_assert(
         std::is_same_v<typename allocator_traits::value_type, value_type>,
-        "small_vector requires an allocator whose value_type matches the element type"
+        "unennhexium::small_vector requires an allocator whose value_type matches the element type"
     );
     static_assert(
         std::is_same_v<pointer, value_type*>,
-        "small_vector requires an allocator whose pointer type is value_type*"
+        "unennhexium::small_vector requires an allocator whose pointer type is value_type*"
     );
     static_assert(
         std::is_same_v<const_pointer, const value_type*>,
-        "small_vector requires an allocator whose const_pointer type is const value_type*"
+        "unennhexium::small_vector requires an allocator whose const_pointer type is const value_type*"
     );
     static constexpr bool s_propagateOnCopyAssignment = allocator_traits::propagate_on_container_copy_assignment::value;
     static constexpr bool s_propagateOnMoveAssignment = allocator_traits::propagate_on_container_move_assignment::value;
@@ -252,7 +252,7 @@ public:
     requires (std::copy_constructible<value_type>)
     {
         if (count > max_size_())
-            throw std::length_error{ "small_vector::assign: count exceeds max_size" };
+            throw std::length_error{ "unennhexium::small_vector::assign: count exceeds max_size" };
         if (count == 0)
         {
             destroy_elements_();
@@ -301,10 +301,10 @@ public:
             if (!std::is_constant_evaluated())
             {
                 const auto distance = last - first;
-                assert(distance >= 0 && "small_vector::assign: invalid range");
+                assert(distance >= 0 && "unennhexium::small_vector::assign: invalid range");
                 const size_type count = static_cast<size_type>(distance);
                 if (count > max_size_())
-                    throw std::length_error{ "small_vector::assign: range exceeds max_size" };
+                    throw std::length_error{ "unennhexium::small_vector::assign: range exceeds max_size" };
                 if (count > m_capacity)
                 {
                     const size_type new_capacity = grown_capacity_(count);
@@ -384,7 +384,7 @@ public:
         if (new_capacity <= m_capacity)
             return;
         if (new_capacity > max_size_())
-            throw std::length_error{ "small_vector::reserve: capacity exceeds max_size" };
+            throw std::length_error{ "unennhexium::small_vector::reserve: capacity exceeds max_size" };
         reallocate_(new_capacity);
     }
     constexpr void shrink_to_fit()
@@ -431,12 +431,12 @@ public:
     constexpr iterator emplace(const_iterator position, Args&&... args)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "small_vector::emplace: position out of range");
+        assert(index <= m_size && "unennhexium::small_vector::emplace: position out of range");
         if (m_size == m_capacity)
         {
             const size_type needed = m_size + 1;
             if (needed > max_size_())
-                throw std::length_error{ "small_vector::emplace: size exceeds max_size" };
+                throw std::length_error{ "unennhexium::small_vector::emplace: size exceeds max_size" };
             if (index == m_size)
                 return grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
             value_type value = make_value_(std::forward<Args>(args)...);
@@ -456,11 +456,11 @@ public:
     constexpr iterator insert(const_iterator position, const size_type count, const_reference value)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "small_vector::insert: position out of range");
+        assert(index <= m_size && "unennhexium::small_vector::insert: position out of range");
         if (count == 0)
             return ptr_at_(index);
         if (count > max_size_() - m_size)
-            throw std::length_error{ "small_vector::insert: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::small_vector::insert: size exceeds max_size" };
         const value_type value_copy { value };
         ensure_capacity_(m_size + count);
         insert_fill_(index, count, value_copy);
@@ -471,12 +471,12 @@ public:
     constexpr iterator insert(const_iterator position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "small_vector::insert: position out of range");
+        assert(index <= m_size && "unennhexium::small_vector::insert: position out of range");
         small_vector_T inserted { first, last, m_alloc };
         if (inserted.m_size == 0)
             return ptr_at_(index);
         if (inserted.m_size > max_size_() - m_size)
-            throw std::length_error{ "small_vector::insert: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::small_vector::insert: size exceeds max_size" };
         ensure_capacity_(m_size + inserted.m_size);
         insert_copy_(index, inserted);
         return ptr_at_(index);
@@ -494,7 +494,7 @@ public:
     constexpr iterator erase(const_iterator position)
     {
         const size_type index = position_index_(position);
-        assert(index < m_size && "small_vector::erase: invalid position");
+        assert(index < m_size && "unennhexium::small_vector::erase: invalid position");
         return erase(cbegin() + index, cbegin() + index + 1);
     }
     constexpr iterator erase(const_iterator first, const_iterator last)
@@ -503,7 +503,7 @@ public:
         const size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "small_vector::erase: invalid range"
+            "unennhexium::small_vector::erase: invalid range"
         );
         const size_type count = last_index - index;
         if (count == 0)
@@ -543,7 +543,7 @@ public:
         }
         const size_type needed = m_size + 1;
         if (needed > max_size_())
-            throw std::length_error{ "small_vector::emplace_back: size exceeds max_size" };
+            throw std::length_error{ "unennhexium::small_vector::emplace_back: size exceeds max_size" };
         return *grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
     }
     template <std::ranges::input_range Range>
@@ -554,7 +554,7 @@ public:
     }
     constexpr void pop_back()
     {
-        assert(m_size > 0 && "small_vector::pop_back: empty container");
+        assert(m_size > 0 && "unennhexium::small_vector::pop_back: empty container");
         drop_at_(m_size - 1);
         --m_size;
     }
@@ -572,7 +572,7 @@ public:
         }
         else if constexpr (!s_alwaysEqual)
         {
-            assert(m_alloc == other.m_alloc && "small_vector::swap: unequal allocators without propagation");
+            assert(m_alloc == other.m_alloc && "unennhexium::small_vector::swap: unequal allocators without propagation");
         }
         if (m_heap != nullptr && other.m_heap != nullptr)
         {
@@ -601,7 +601,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "small_vector::at: index out of range" };
+            throw std::out_of_range{ "unennhexium::small_vector::at: index out of range" };
         return index;
     }
     static constexpr size_type min_of_(const size_type lhs, const size_type rhs) noexcept
@@ -809,8 +809,8 @@ private:
     }
     constexpr void reallocate_(const size_type new_capacity)
     {
-        assert(new_capacity > InlineCapacity && "small_vector: a reallocation must use the heap");
-        assert(new_capacity >= m_size && "small_vector: a reallocation below the current size");
+        assert(new_capacity > InlineCapacity && "unennhexium::small_vector: a reallocation must use the heap");
+        assert(new_capacity >= m_size && "unennhexium::small_vector: a reallocation below the current size");
         pointer buffer = allocate_(new_capacity);
         try
         {
@@ -829,8 +829,8 @@ private:
     }
     constexpr void migrate_to_inline_()
     {
-        assert(m_heap != nullptr && "small_vector: no heap storage to release");
-        assert(m_size <= InlineCapacity && "small_vector: the elements do not fit into the inline storage");
+        assert(m_heap != nullptr && "unennhexium::small_vector: no heap storage to release");
+        assert(m_size <= InlineCapacity && "unennhexium::small_vector: the elements do not fit into the inline storage");
         pointer inline_buffer = m_storage.data();
         relocate_into_(inline_buffer, m_heap, m_size);
         const size_type count = m_size;
@@ -844,14 +844,14 @@ private:
         if (needed <= m_capacity)
             return;
         if (needed > max_size_())
-            throw std::length_error{ "small_vector: requested size exceeds max_size" };
+            throw std::length_error{ "unennhexium::small_vector: requested size exceeds max_size" };
         reallocate_(grown_capacity_(needed));
     }
     constexpr void fill_append_(const size_type count, const_reference value)
     {
         if (count <= m_size)
             return;
-        assert(count <= m_capacity && "small_vector::fill_append_: capacity exceeded");
+        assert(count <= m_capacity && "unennhexium::small_vector::fill_append_: capacity exceeded");
         if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
@@ -1000,8 +1000,8 @@ private:
     }
     constexpr void insert_fill_(const size_type index, const size_type count, const_reference value)
     {
-        assert(index <= m_size && "small_vector::insert: position out of range");
-        assert(count <= m_capacity - m_size && "small_vector::insert: capacity exceeded");
+        assert(index <= m_size && "unennhexium::small_vector::insert: position out of range");
+        assert(count <= m_capacity - m_size && "unennhexium::small_vector::insert: capacity exceeded");
         if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
@@ -1049,9 +1049,9 @@ private:
     }
     constexpr void insert_copy_(const size_type index, const small_vector_T& inserted)
     {
-        assert(inserted.m_size > 0 && "small_vector::insert: nothing to insert");
-        assert(index <= m_size && "small_vector::insert: position out of range");
-        assert(inserted.m_size <= m_capacity - m_size && "small_vector::insert: capacity exceeded");
+        assert(inserted.m_size > 0 && "unennhexium::small_vector::insert: nothing to insert");
+        assert(index <= m_size && "unennhexium::small_vector::insert: position out of range");
+        assert(inserted.m_size <= m_capacity - m_size && "unennhexium::small_vector::insert: capacity exceeded");
         const size_type count = inserted.m_size;
         if constexpr (s_trivialCopy)
         {
@@ -1207,10 +1207,10 @@ private:
             if (!std::is_constant_evaluated())
             {
                 const auto distance = last - first;
-                assert(distance >= 0 && "small_vector: invalid range");
+                assert(distance >= 0 && "unennhexium::small_vector: invalid range");
                 const size_type count = static_cast<size_type>(distance);
                 if (count > max_size_())
-                    throw std::length_error{ "small_vector: range exceeds max_size" };
+                    throw std::length_error{ "unennhexium::small_vector: range exceeds max_size" };
                 if (count > InlineCapacity)
                 {
                     pointer buffer = allocate_(count);

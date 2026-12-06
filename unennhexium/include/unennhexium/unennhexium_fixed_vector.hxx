@@ -50,19 +50,19 @@ class fixed_vector_T final
 {
     static_assert(
         Capacity > 0,
-        "fixed_vector capacity must be greater than 0"
+        "unennhexium::fixed_vector capacity must be greater than 0"
     );
     static_assert(
         std::destructible<T>,
-        "fixed_vector requires a destructible element type"
+        "unennhexium::fixed_vector requires a destructible element type"
     );
     static_assert(
         !std::is_const_v<T>,
-        "fixed_vector requires a non-const element type"
+        "unennhexium::fixed_vector requires a non-const element type"
     );
     static_assert(
         !std::is_reference_v<T>,
-        "fixed_vector requires an object type"
+        "unennhexium::fixed_vector requires an object type"
     );
 public:
     using value_type = T;
@@ -94,13 +94,13 @@ public:
     explicit constexpr fixed_vector_T(const size_type count)
     requires (std::default_initializable<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector: count exceeds capacity");
+        assert(count <= Capacity && "unennhexium::fixed_vector: count exceeds capacity");
         grow_default_(count);
     }
     constexpr fixed_vector_T(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector: count exceeds capacity");
+        assert(count <= Capacity && "unennhexium::fixed_vector: count exceeds capacity");
         grow_fill_(count, value);
     }
     template <typename InputIt>
@@ -149,7 +149,7 @@ public:
     constexpr void assign(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector::assign: count exceeds capacity");
+        assert(count <= Capacity && "unennhexium::fixed_vector::assign: count exceeds capacity");
         if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
@@ -172,9 +172,9 @@ public:
             if (!std::is_constant_evaluated())
             {
                 const auto distance = last - first;
-                assert(distance >= 0 && "fixed_vector::assign: invalid range");
+                assert(distance >= 0 && "unennhexium::fixed_vector::assign: invalid range");
                 const size_type count = static_cast<size_type>(distance);
-                assert(count <= Capacity && "fixed_vector::assign: range exceeds capacity");
+                assert(count <= Capacity && "unennhexium::fixed_vector::assign: range exceeds capacity");
                 if (count > 0)
                     std::memmove(data(), std::to_address(first), count * sizeof(value_type));
                 m_size = count;
@@ -238,14 +238,14 @@ public:
 public:
     constexpr void reserve(const size_type new_capacity)
     {
-        assert(new_capacity <= Capacity && "fixed_vector::reserve: capacity exceeded");
+        assert(new_capacity <= Capacity && "unennhexium::fixed_vector::reserve: capacity exceeded");
     }
     constexpr void shrink_to_fit() noexcept {}
     constexpr allocator_type get_allocator() const noexcept { return allocator_type{}; }
     constexpr void resize(const size_type count)
     requires (std::default_initializable<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector::resize: count exceeds capacity");
+        assert(count <= Capacity && "unennhexium::fixed_vector::resize: count exceeds capacity");
         if (count < m_size)
         {
             destroy_to_(count);
@@ -256,7 +256,7 @@ public:
     constexpr void resize(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= Capacity && "fixed_vector::resize: count exceeds capacity");
+        assert(count <= Capacity && "unennhexium::fixed_vector::resize: count exceeds capacity");
         if (count < m_size)
         {
             destroy_to_(count);
@@ -274,8 +274,8 @@ public:
     constexpr iterator emplace(Position position, Args&&... args)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "fixed_vector::emplace: position out of range");
-        assert(m_size < Capacity && "fixed_vector::emplace: capacity exceeded");
+        assert(index <= m_size && "unennhexium::fixed_vector::emplace: position out of range");
+        assert(m_size < Capacity && "unennhexium::fixed_vector::emplace: capacity exceeded");
         if (index == m_size)
         {
             place_at_(m_size, std::forward<Args>(args)...);
@@ -317,8 +317,8 @@ public:
     constexpr iterator insert(Position position, const size_type count, const_reference value)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "fixed_vector::insert: position out of range");
-        assert(count <= Capacity - m_size && "fixed_vector::insert: capacity exceeded");
+        assert(index <= m_size && "unennhexium::fixed_vector::insert: position out of range");
+        assert(count <= Capacity - m_size && "unennhexium::fixed_vector::insert: capacity exceeded");
         if (count == 0)
             return ptr_at_(index);
         if constexpr (s_trivialCopy)
@@ -346,9 +346,9 @@ public:
     constexpr iterator insert(Position position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(position);
-        assert(index <= m_size && "fixed_vector::insert: position out of range");
+        assert(index <= m_size && "unennhexium::fixed_vector::insert: position out of range");
         fixed_vector_T inserted { first, last };
-        assert(inserted.m_size <= Capacity - m_size && "fixed_vector::insert: capacity exceeded");
+        assert(inserted.m_size <= Capacity - m_size && "unennhexium::fixed_vector::insert: capacity exceeded");
         if (inserted.empty())
             return ptr_at_(index);
         if constexpr (s_trivialCopy)
@@ -387,7 +387,7 @@ public:
     constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(position);
-        assert(index < m_size && "fixed_vector::erase: invalid position");
+        assert(index < m_size && "unennhexium::fixed_vector::erase: invalid position");
         return erase(cbegin() + index, cbegin() + index + 1);
     }
     template <typename First, typename Last>
@@ -398,7 +398,7 @@ public:
         size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "fixed_vector::erase: invalid range"
+            "unennhexium::fixed_vector::erase: invalid range"
         );
         const size_type count = last_index - index;
         if (count == 0)
@@ -420,20 +420,20 @@ public:
     }
     constexpr void push_back(const_reference value)
     {
-        assert(m_size < Capacity && "fixed_vector::push_back: capacity exceeded");
+        assert(m_size < Capacity && "unennhexium::fixed_vector::push_back: capacity exceeded");
         place_at_(m_size, value);
         ++m_size;
     }
     constexpr void push_back(value_type&& value)
     {
-        assert(m_size < Capacity && "fixed_vector::push_back: capacity exceeded");
+        assert(m_size < Capacity && "unennhexium::fixed_vector::push_back: capacity exceeded");
         place_at_(m_size, std::move(value));
         ++m_size;
     }
     template <typename... Args>
     constexpr reference emplace_back(Args&&... args)
     {
-        assert(m_size < Capacity && "fixed_vector::emplace_back: capacity exceeded");
+        assert(m_size < Capacity && "unennhexium::fixed_vector::emplace_back: capacity exceeded");
         pointer slot = place_at_(m_size, std::forward<Args>(args)...);
         ++m_size;
         return *slot;
@@ -446,7 +446,7 @@ public:
     }
     constexpr void pop_back()
     {
-        assert(m_size > 0 && "fixed_vector::pop_back: empty container");
+        assert(m_size > 0 && "unennhexium::fixed_vector::pop_back: empty container");
         destroy_to_(m_size - 1);
     }
     constexpr void swap(fixed_vector_T& other)
@@ -505,7 +505,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "fixed_vector::at: index out of range" };
+            throw std::out_of_range{ "unennhexium::fixed_vector::at: index out of range" };
         return index;
     }
     constexpr void destroy_to_(const size_type count) noexcept
@@ -736,9 +736,9 @@ private:
             if (!std::is_constant_evaluated())
             {
                 const auto distance = last - first;
-                assert(distance >= 0 && "fixed_vector: invalid range");
+                assert(distance >= 0 && "unennhexium::fixed_vector: invalid range");
                 const size_type count = static_cast<size_type>(distance);
-                assert(count <= Capacity && "fixed_vector: range exceeds capacity");
+                assert(count <= Capacity && "unennhexium::fixed_vector: range exceeds capacity");
                 if (count > 0)
                     std::memcpy(data(), std::to_address(first), count * sizeof(value_type));
                 m_size = count;
@@ -749,7 +749,7 @@ private:
         {
             for (; first != last; ++first)
             {
-                assert(m_size < Capacity && "fixed_vector: range exceeds capacity");
+                assert(m_size < Capacity && "unennhexium::fixed_vector: range exceeds capacity");
                 place_at_(m_size, *first);
                 ++m_size;
             }
@@ -760,7 +760,7 @@ private:
             {
                 for (; first != last; ++first)
                 {
-                    assert(m_size < Capacity && "fixed_vector: range exceeds capacity");
+                    assert(m_size < Capacity && "unennhexium::fixed_vector: range exceeds capacity");
                     place_at_(m_size, *first);
                     ++m_size;
                 }

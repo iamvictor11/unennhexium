@@ -164,15 +164,15 @@ class hive_T final
 {
     static_assert(
         !std::is_const_v<T>,
-        "hive requires a non-const element type"
+        "unennhexium::hive requires a non-const element type"
     );
     static_assert(
         !std::is_reference_v<T>,
-        "hive requires an object type"
+        "unennhexium::hive requires an object type"
     );
     static_assert(
         FirstBlockCapacity > 0,
-        "hive requires a first block capacity greater than 0"
+        "unennhexium::hive requires a first block capacity greater than 0"
     );
 public:
     using value_type = T;

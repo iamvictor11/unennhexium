@@ -37,11 +37,11 @@ class vector_map_T final
 {
     static_assert(
         std::random_access_iterator<typename Vector::iterator>,
-        "vector_map requires Vector::iterator to be a random access iterator"
+        "unennhexium::vector_map requires Vector::iterator to be a random access iterator"
     );
     static_assert(
         std::is_same_v<typename Vector::value_type, std::pair<Key, T>>,
-        "vector_map requires Vector::value_type to be std::pair<Key, T>"
+        "unennhexium::vector_map requires Vector::value_type to be std::pair<Key, T>"
     );
 public:
     using key_type = Key;
@@ -130,14 +130,14 @@ public:
     {
         const iterator position = find(key);
         if (position == end())
-            throw std::out_of_range{ "vector_map::at: key not found" };
+            throw std::out_of_range{ "unennhexium::vector_map::at: key not found" };
         return position->second;
     }
     constexpr const mapped_type& at(const key_type& key) const
     {
         const const_iterator position = find(key);
         if (position == end())
-            throw std::out_of_range{ "vector_map::at: key not found" };
+            throw std::out_of_range{ "unennhexium::vector_map::at: key not found" };
         return position->second;
     }
 public:

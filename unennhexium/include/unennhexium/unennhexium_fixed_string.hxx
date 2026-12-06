@@ -41,11 +41,11 @@ class basic_fixed_string_T final
 {
     static_assert(
         std::is_same_v<typename Traits::char_type, CharT>,
-        "basic_fixed_string requires Traits::char_type to be CharT"
+        "unennhexium::basic_fixed_string requires Traits::char_type to be CharT"
     );
     static_assert(
         std::is_trivially_copyable_v<CharT>,
-        "basic_fixed_string requires a trivially copyable character type"
+        "unennhexium::basic_fixed_string requires a trivially copyable character type"
     );
 public:
     using traits_type = Traits;
@@ -95,7 +95,7 @@ public:
 public:
     constexpr basic_fixed_string_T& assign(const size_type count, const value_type ch)
     {
-        assert(count <= N && "basic_fixed_string::assign: capacity exceeded");
+        assert(count <= N && "unennhexium::basic_fixed_string::assign: capacity exceeded");
         assign_chars_(m_data, count, ch);
         m_size = count;
         terminate_();
@@ -109,12 +109,12 @@ public:
     }
     constexpr basic_fixed_string_T& assign(const basic_fixed_string_T& str, const size_type pos, const size_type count = npos)
     {
-        assert(pos <= str.m_size && "basic_fixed_string::assign: position out of range");
+        assert(pos <= str.m_size && "unennhexium::basic_fixed_string::assign: position out of range");
         return assign(str.m_data + pos, min_(count, str.m_size - pos));
     }
     constexpr basic_fixed_string_T& assign(const CharT* s, const size_type count)
     {
-        assert(count <= N && "basic_fixed_string::assign: capacity exceeded");
+        assert(count <= N && "unennhexium::basic_fixed_string::assign: capacity exceeded");
         copy_chars_(m_data, s, count);
         m_size = count;
         terminate_();
@@ -172,7 +172,7 @@ public:
     constexpr size_type max_size() const noexcept { return N; }
     constexpr void reserve(const size_type new_capacity)
     {
-        assert(new_capacity <= N && "basic_fixed_string::reserve: capacity exceeded");
+        assert(new_capacity <= N && "unennhexium::basic_fixed_string::reserve: capacity exceeded");
     }
     constexpr void shrink_to_fit() noexcept {}
     constexpr allocator_type get_allocator() const noexcept { return allocator_type{}; }
@@ -185,8 +185,8 @@ public:
 public:
     constexpr basic_fixed_string_T& insert(const size_type pos, const string_view_type sv)
     {
-        assert(pos <= m_size && "basic_fixed_string::insert: position out of range");
-        assert(sv.size() <= N - m_size && "basic_fixed_string::insert: capacity exceeded");
+        assert(pos <= m_size && "unennhexium::basic_fixed_string::insert: position out of range");
+        assert(sv.size() <= N - m_size && "unennhexium::basic_fixed_string::insert: capacity exceeded");
         if (sv.empty())
             return *this;
         const basic_fixed_string_T temp { sv };
@@ -202,7 +202,7 @@ public:
     }
     constexpr basic_fixed_string_T& insert(const size_type pos, const basic_fixed_string_T& str, const size_type pos2, const size_type count = npos)
     {
-        assert(pos2 <= str.m_size && "basic_fixed_string::insert: position out of range");
+        assert(pos2 <= str.m_size && "unennhexium::basic_fixed_string::insert: position out of range");
         return insert(pos, str.view().substr(pos2, count));
     }
     constexpr basic_fixed_string_T& insert(const size_type pos, const CharT* s, const size_type count)
@@ -215,8 +215,8 @@ public:
     }
     constexpr basic_fixed_string_T& insert(const size_type pos, const size_type count, const value_type ch)
     {
-        assert(pos <= m_size && "basic_fixed_string::insert: position out of range");
-        assert(count <= N - m_size && "basic_fixed_string::insert: capacity exceeded");
+        assert(pos <= m_size && "unennhexium::basic_fixed_string::insert: position out of range");
+        assert(count <= N - m_size && "unennhexium::basic_fixed_string::insert: capacity exceeded");
         if (count == 0)
             return *this;
         move_chars_right_(m_data + pos + count, m_data + pos, m_size - pos);
@@ -228,7 +228,7 @@ public:
     template <std::input_iterator InputIt>
     constexpr basic_fixed_string_T& insert(const size_type pos, InputIt first, InputIt last)
     {
-        assert(pos <= m_size && "basic_fixed_string::insert: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_fixed_string::insert: position out of range");
         const basic_fixed_string_T temp { first, last };
         return insert(pos, temp.view());
     }
@@ -271,7 +271,7 @@ public:
 public:
     constexpr basic_fixed_string_T& erase(const size_type index = 0, const size_type count = npos)
     {
-        assert(index <= m_size && "basic_fixed_string::erase: position out of range");
+        assert(index <= m_size && "unennhexium::basic_fixed_string::erase: position out of range");
         erase_chars_(index, min_(count, m_size - index));
         return *this;
     }
@@ -280,7 +280,7 @@ public:
     constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(position);
-        assert(index < m_size && "basic_fixed_string::erase: position out of range");
+        assert(index < m_size && "unennhexium::basic_fixed_string::erase: position out of range");
         erase_chars_(index, size_type{ 1 });
         return begin() + index;
     }
@@ -292,7 +292,7 @@ public:
         const size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "basic_fixed_string::erase: invalid range"
+            "unennhexium::basic_fixed_string::erase: invalid range"
         );
         erase_chars_(index, last_index - index);
         return begin() + index;
@@ -300,20 +300,20 @@ public:
 public:
     constexpr void push_back(const value_type ch)
     {
-        assert(m_size < N && "basic_fixed_string::push_back: capacity exceeded");
+        assert(m_size < N && "unennhexium::basic_fixed_string::push_back: capacity exceeded");
         m_data[m_size] = ch;
         ++m_size;
         terminate_();
     }
     constexpr void pop_back()
     {
-        assert(m_size > 0 && "basic_fixed_string::pop_back: empty string");
+        assert(m_size > 0 && "unennhexium::basic_fixed_string::pop_back: empty string");
         --m_size;
         terminate_();
     }
     constexpr basic_fixed_string_T& append(const size_type count, const value_type ch)
     {
-        assert(count <= N - m_size && "basic_fixed_string::append: capacity exceeded");
+        assert(count <= N - m_size && "unennhexium::basic_fixed_string::append: capacity exceeded");
         assign_chars_(m_data + m_size, count, ch);
         m_size += count;
         terminate_();
@@ -322,12 +322,12 @@ public:
     constexpr basic_fixed_string_T& append(const basic_fixed_string_T& str) { return append(str.view()); }
     constexpr basic_fixed_string_T& append(const basic_fixed_string_T& str, const size_type pos, const size_type count = npos)
     {
-        assert(pos <= str.m_size && "basic_fixed_string::append: position out of range");
+        assert(pos <= str.m_size && "unennhexium::basic_fixed_string::append: position out of range");
         return append(str.view().substr(pos, count));
     }
     constexpr basic_fixed_string_T& append(const CharT* s, const size_type count)
     {
-        assert(count <= N - m_size && "basic_fixed_string::append: capacity exceeded");
+        assert(count <= N - m_size && "unennhexium::basic_fixed_string::append: capacity exceeded");
         move_chars_right_(m_data + m_size, s, count);
         m_size += count;
         terminate_();
@@ -368,7 +368,7 @@ public:
     }
     constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const basic_fixed_string_T& str, const size_type pos2, const size_type count2 = npos)
     {
-        assert(pos2 <= str.m_size && "basic_fixed_string::replace: position out of range");
+        assert(pos2 <= str.m_size && "unennhexium::basic_fixed_string::replace: position out of range");
         return replace(pos, count, str.view().substr(pos2, count2));
     }
     constexpr basic_fixed_string_T& replace(const size_type pos, const size_type count, const CharT* s, const size_type count2)
@@ -433,7 +433,7 @@ public:
     constexpr int compare(const string_view_type sv) const noexcept { return view().compare(sv); }
     constexpr int compare(const size_type pos1, const size_type count1, const string_view_type sv) const
     {
-        assert(pos1 <= m_size && "basic_fixed_string::compare: position out of range");
+        assert(pos1 <= m_size && "unennhexium::basic_fixed_string::compare: position out of range");
         return view().substr(pos1, count1).compare(sv);
     }
     template <typename S>
@@ -445,8 +445,8 @@ public:
     ) const
     {
         const string_view_type sv = t;
-        assert(pos1 <= m_size && "basic_fixed_string::compare: position out of range");
-        assert(pos2 <= sv.size() && "basic_fixed_string::compare: position out of range");
+        assert(pos1 <= m_size && "unennhexium::basic_fixed_string::compare: position out of range");
+        assert(pos2 <= sv.size() && "unennhexium::basic_fixed_string::compare: position out of range");
         return view().substr(pos1, count1).compare(sv.substr(pos2, count2));
     }
     constexpr int compare(const basic_fixed_string_T& str) const noexcept { return compare(str.view()); }
@@ -496,12 +496,12 @@ public:
 public:
     constexpr basic_fixed_string_T substr(const size_type pos = 0, const size_type count = npos) const
     {
-        assert(pos <= m_size && "basic_fixed_string::substr: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_fixed_string::substr: position out of range");
         return basic_fixed_string_T{ m_data + pos, min_(count, m_size - pos) };
     }
     constexpr size_type copy(CharT* dest, const size_type count, const size_type pos = 0) const
     {
-        assert(pos <= m_size && "basic_fixed_string::copy: position out of range");
+        assert(pos <= m_size && "unennhexium::basic_fixed_string::copy: position out of range");
         const size_type len = min_(count, m_size - pos);
         copy_chars_(dest, m_data + pos, len);
         return len;
@@ -630,7 +630,7 @@ public:
 public:
     constexpr void resize(const size_type count)
     {
-        assert(count <= N && "basic_fixed_string::resize: count exceeds capacity");
+        assert(count <= N && "unennhexium::basic_fixed_string::resize: count exceeds capacity");
         if (count > m_size)
             assign_chars_(m_data + m_size, count - m_size, CharT{});
         m_size = count;
@@ -638,7 +638,7 @@ public:
     }
     constexpr void resize(const size_type count, const value_type ch)
     {
-        assert(count <= N && "basic_fixed_string::resize: count exceeds capacity");
+        assert(count <= N && "unennhexium::basic_fixed_string::resize: count exceeds capacity");
         if (count > m_size)
             assign_chars_(m_data + m_size, count - m_size, ch);
         m_size = count;
@@ -647,13 +647,13 @@ public:
     template <typename Operation>
     constexpr void resize_and_overwrite(const size_type count, Operation op)
     {
-        assert(count <= N && "basic_fixed_string::resize_and_overwrite: count exceeds capacity");
+        assert(count <= N && "unennhexium::basic_fixed_string::resize_and_overwrite: count exceeds capacity");
         if (count > m_size)
             assign_chars_(m_data + m_size, count - m_size, value_type{});
         m_size = count;
         terminate_();
         const size_type written = static_cast<size_type>(op(m_data, count));
-        assert(written <= count && "basic_fixed_string::resize_and_overwrite: op returned too large a size");
+        assert(written <= count && "unennhexium::basic_fixed_string::resize_and_overwrite: op returned too large a size");
         m_size = written;
         terminate_();
     }
@@ -688,7 +688,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "basic_fixed_string::at: index out of range" };
+            throw std::out_of_range{ "unennhexium::basic_fixed_string::at: index out of range" };
         return index;
     }
     static constexpr void assign_chars_(pointer dest, const size_type count, const value_type ch) noexcept
@@ -751,8 +751,8 @@ private:
     }
     constexpr basic_fixed_string_T& replace_at_(const size_type pos, const size_type count, const basic_fixed_string_T& text) noexcept
     {
-        assert(pos <= m_size && "basic_fixed_string::replace: position out of range");
-        assert(text.m_size <= N - (m_size - min_(count, m_size - pos)) && "basic_fixed_string::replace: capacity exceeded");
+        assert(pos <= m_size && "unennhexium::basic_fixed_string::replace: position out of range");
+        assert(text.m_size <= N - (m_size - min_(count, m_size - pos)) && "unennhexium::basic_fixed_string::replace: capacity exceeded");
         const size_type removed = min_(count, m_size - pos);
         shift_tail_(pos, removed, text.m_size);
         copy_chars_(m_data + pos, text.m_data, text.m_size);
@@ -767,10 +767,10 @@ private:
         const size_type last_index = position_index_(last);
         assert(
             index <= m_size && last_index <= m_size && index <= last_index &&
-            "basic_fixed_string::replace: invalid range"
+            "unennhexium::basic_fixed_string::replace: invalid range"
         );
         const size_type removed = last_index - index;
-        assert(text.m_size <= N - (m_size - removed) && "basic_fixed_string::replace: capacity exceeded");
+        assert(text.m_size <= N - (m_size - removed) && "unennhexium::basic_fixed_string::replace: capacity exceeded");
         shift_tail_(index, removed, text.m_size);
         copy_chars_(m_data + index, text.m_data, text.m_size);
         m_size = m_size - removed + text.m_size;
@@ -792,7 +792,7 @@ private:
     {
         for (; first != last; ++first)
         {
-            assert(m_size < N && "basic_fixed_string: range exceeds capacity");
+            assert(m_size < N && "unennhexium::basic_fixed_string: range exceeds capacity");
             m_data[m_size] = static_cast<value_type>(*first);
             ++m_size;
         }

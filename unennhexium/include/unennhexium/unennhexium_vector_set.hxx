@@ -35,11 +35,11 @@ class vector_set_T final
 {
     static_assert(
         std::random_access_iterator<typename Vector::iterator>,
-        "vector_set requires Vector::iterator to be a random access iterator"
+        "unennhexium::vector_set requires Vector::iterator to be a random access iterator"
     );
     static_assert(
         std::is_same_v<typename Vector::value_type, Key>,
-        "vector_set requires Vector::value_type to be Key"
+        "unennhexium::vector_set requires Vector::value_type to be Key"
     );
 public:
     using key_type = Key;
