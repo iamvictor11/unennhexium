@@ -50,12 +50,7 @@ concept order_callback =
     std::same_as<std::invoke_result_t<Callback&, const Row&, const Row&>, bool>;
 
 template <typename T>
-using select_value_type = std::conditional_t<
-    std::is_arithmetic_v<std::remove_cvref_t<T>> ||
-    std::is_enum_v<std::remove_cvref_t<T>>,
-    std::remove_cvref_t<T>,
-    const std::remove_cvref_t<T>&
->;
+using select_value_type = std::remove_cvref_t<T>;
 template <typename Group, typename Row>
 struct group_key;
 template <typename Row>
