@@ -36,6 +36,7 @@ using UserSchema = udb::schema<
 
 using UserTable = udb::table<UserSchema>;
 using UserTuple = std::tuple<uint64_t, std::string, uint64_t, Department, Level, int32_t>;
+using UserTuple2 = std::tuple<uint64_t, std::string, uint64_t, Level, Department, int32_t>;
 
 const char* string_Department(Department department)
 {
@@ -58,16 +59,27 @@ const char* string_Level(Level level)
     }
 }
 
-void print_Users(const std::vector<UserTuple>& users)
+void print_Users(std::span<const UserTuple> users)
 {
     for (const auto& [id, name, age, department, level, score] : users)
         std::cout <<
-            "ID: " << id <<
-            ", Name: " << name <<
-            ", Age: " << age <<
-            ", Department: " << string_Department(department) <<
-            ", Level: " << string_Level(level) <<
-            ", Score: " << score << std::endl;
+            "ID: " << id << "\t" <<
+            "| Name: " << name << "\t" <<
+            "| Age: " << age << "\t" <<
+            "| Department: " << string_Department(department) << "\t" <<
+            "| Level: " << string_Level(level) << "\t" <<
+            "| Score: " << score << std::endl;
+}
+void print_Users2(std::span<const UserTuple2> users)
+{
+    for (const auto& [id, name, age, level, department, score] : users)
+        std::cout <<
+            "ID: " << id << "\t" <<
+            "| Name: " << name << "\t" <<
+            "| Age: " << age << "\t" <<
+            "| Level: " << string_Level(level) << "\t" <<
+            "| Department: " << string_Department(department) << "\t" <<
+            "| Score: " << score << std::endl;
 }
 
 int main(int argc, char* argv[])
@@ -79,15 +91,44 @@ int main(int argc, char* argv[])
 
     udb::insert::into(users, &User::id, &User::name, &User::age, &User::department, &User::level, &User::score)
         .values({
-            { 1, "Alice", 20, Department::Code,  Level::Junior, 95 },
-            { 2, "Bob",   22, Department::Art,   Level::Middle,  80 },
-            { 3, "Carol", 19, Department::Music, Level::Junior, 90 },
-            { 4, "David", 25, Department::Code,  Level::Senior, 75 },
-            { 5, "Eve",   21, Department::Art,   Level::Senior, 98 },
-            { 6, "Frank", 23, Department::Music, Level::Middle, 85 }
+            {  1, "Alice",  20, Department::Code,   Level::Junior, 95 },
+            {  2, "Bob",    22, Department::Art,    Level::Middle, 80 },
+            {  3, "Carol",  19, Department::Music,  Level::Junior, 90 },
+            {  4, "David",  25, Department::Code,   Level::Senior, 75 },
+            {  5, "Eve",    21, Department::Art,    Level::Senior, 98 },
+            {  6, "Frank",  23, Department::Music,  Level::Middle, 85 },
+
+            {  7, "Grace",  24, Department::Code,   Level::Middle, 88 },
+            {  8, "Henry",  28, Department::Art,    Level::Senior, 92 },
+            {  9, "Ivy",    20, Department::Music,  Level::Junior, 78 },
+            { 10, "Jack",   26, Department::Code,   Level::Senior, 91 },
+            { 11, "Kevin",  22, Department::Art,    Level::Junior, 86 },
+            { 12, "Linda",  27, Department::Music,  Level::Senior, 96 },
+
+            { 13, "Mike",   19, Department::Code,   Level::Junior, 72 },
+            { 14, "Nancy",  23, Department::Art,    Level::Middle, 89 },
+            { 15, "Oscar",  30, Department::Music,  Level::Senior, 83 },
+            { 16, "Peter",  21, Department::Code,   Level::Middle, 94 },
+            { 17, "Quinn",  25, Department::Art,    Level::Senior, 77 },
+            { 18, "Rose",   24, Department::Music,  Level::Middle, 93 },
+
+            { 19, "Sam",    29, Department::Code,   Level::Senior, 87 },
+            { 20, "Tina",   20, Department::Art,    Level::Junior, 91 },
+            { 21, "Uma",    22, Department::Music,  Level::Middle, 82 },
+            { 22, "Victor", 31, Department::Code,   Level::Senior, 99 },
+            { 23, "Wendy",  26, Department::Art,    Level::Middle, 84 },
+            { 24, "Xavier", 18, Department::Music,  Level::Junior, 76 },
+
+            { 25, "Yuki",   23, Department::Code,   Level::Middle, 90 },
+            { 26, "Zack",   27, Department::Art,    Level::Senior, 95 },
+            { 27, "Aaron",  21, Department::Music,  Level::Junior, 88 },
+            { 28, "Bella",  28, Department::Code,   Level::Senior, 81 },
+            { 29, "Carter", 24, Department::Art,    Level::Middle, 97 },
+            { 30, "Diana",  22, Department::Music,  Level::Middle, 89 }
         });
 
     std::vector<UserTuple> result;
+    std::vector<UserTuple2> result2;
 
     std::cout << "SELECT" << std::endl;
     udb::select::from(users, &User::id, &User::name, &User::age, &User::department, &User::level, &User::score)
@@ -102,12 +143,12 @@ int main(int argc, char* argv[])
 
     std::cout << "SELECT GROUP" << std::endl;
     udb::select::from(users, &User::id, &User::name, &User::age, &User::department, &User::level, &User::score)
-        .group(&User::department)
+        .group(&User::department, &User::level)
         .to(result);
     print_Users(result);
 
     std::cout << "SELECT HAVING" << std::endl;
-    udb::select::from(users, &User::id, &User::name, &User::age, &User::department, &User::level, &User::score)
+    udb::select::from(users, &User::id, &User::name, &User::age, &User::level, &User::department, &User::score)
         .group(&User::level, &User::department)
         .having([](const Level& level, const Department& department, std::span<const User> group)
         {
@@ -116,8 +157,8 @@ int main(int argc, char* argv[])
                 totalScore += user.score;
             return totalScore >= 170;
         })
-        .to(result);
-    print_Users(result);
+        .to(result2);
+    print_Users2(result2);
 
     std::cout << "SELECT ORDER" << std::endl;
     udb::select::from(users, &User::id, &User::name, &User::age, &User::department, &User::level, &User::score)

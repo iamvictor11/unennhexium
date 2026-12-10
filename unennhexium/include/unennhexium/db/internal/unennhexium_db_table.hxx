@@ -21,9 +21,6 @@ struct member_pointer_traits<MemberType RowType::*>
 };
 using flags = uint64_t;
 inline constexpr flags primary_key { 1 << 0 };
-inline constexpr flags secondary_key { 1 << 1 };
-inline constexpr flags unique_key { 1 << 2 };
-inline constexpr flags composite_key { 1 << 3 };
 template <auto Member, flags Flags = 0>
 struct column final
 {
@@ -97,7 +94,6 @@ public:
 namespace unennhexium::db
 {
 using ::unennhexium_internal_db::primary_key;
-using ::unennhexium_internal_db::secondary_key;
 using ::unennhexium_internal_db::column;
 using ::unennhexium_internal_db::schema;
 using ::unennhexium_internal_db::table;

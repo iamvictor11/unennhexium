@@ -259,6 +259,17 @@ public:
                     iter->rows.emplace_back(row);
             }
 
+            if constexpr (requires (const group_key_type& lhs, const group_key_type& rhs) { lhs < rhs; })
+            {
+                std::sort(
+                    groups.begin(), groups.end(),
+                    [](const group_entry& lhs, const group_entry& rhs)
+                    {
+                        return lhs.key < rhs.key;
+                    }
+                );
+            }
+
             for (const auto& group : groups)
             {
                 if constexpr (!std::is_same_v<Having, std::monostate>)
@@ -284,7 +295,10 @@ public:
         {
             std::stable_sort(
                 result_rows.begin(), result_rows.end(),
-                [this](const row_type& lhs, const row_type& rhs) { return std::invoke(m_order, lhs, rhs); }
+                [this](const row_type& lhs, const row_type& rhs)
+                {
+                    return std::invoke(m_order, lhs, rhs);
+                }
             );
         }
 
