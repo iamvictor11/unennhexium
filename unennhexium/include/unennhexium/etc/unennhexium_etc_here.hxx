@@ -28,7 +28,10 @@ public:
             absolute == other.absolute &&
             parent == other.parent;
     }
-    constexpr bool operator==(const frame_T& other) const noexcept { !(*this == other); }
+    constexpr bool operator!=(const frame_T& other) const noexcept
+    {
+        return !(*this == other);
+    }
 };
 }
 namespace unennhexium::here
