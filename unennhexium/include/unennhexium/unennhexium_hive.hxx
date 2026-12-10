@@ -13,6 +13,7 @@
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <memory_resource>
 #include <new>
 #include <ranges>
 #include <stdexcept>
@@ -49,11 +50,21 @@ class hive_T;
 template <typename T, typename Allocator, bool Const>
 class hive_iterator_T;
 
+// MARK: hive_slot_storage_T
+template <typename T>
+union hive_slot_storage_T
+{
+    char empty;
+    T value;
+    constexpr hive_slot_storage_T() noexcept : empty{} {}
+    constexpr ~hive_slot_storage_T() {}
+};
+
 // MARK: hive_slot_T
 template <typename T>
 struct hive_slot_T
 {
-    alignas(T) std::byte storage[sizeof(T)];
+    hive_slot_storage_T<T> storage {};
     hive_block_T<T>* owner { nullptr };
     hive_slot_T* next_free { nullptr };
     bool occupied { false };
@@ -83,7 +94,7 @@ private:
     using block_pointer = std::conditional_t<Const, const block_type*, block_type*>;
     block_pointer m_block { nullptr };
     size_t m_index { 0 };
-    hive_iterator_T(block_pointer block, const size_t index) noexcept :
+    constexpr hive_iterator_T(block_pointer block, const size_t index) noexcept :
         m_block{ block }, m_index{ index } {}
 public:
     using iterator_concept = std::bidirectional_iterator_tag;
@@ -93,20 +104,20 @@ public:
     using reference = std::conditional_t<Const, const T&, T&>;
     using pointer = std::conditional_t<Const, const T*, T*>;
 public:
-    hive_iterator_T() noexcept = default;
+    constexpr hive_iterator_T() noexcept = default;
     template <bool OtherConst>
     requires (Const && (!OtherConst))
-    hive_iterator_T(const hive_iterator_T<T, Allocator, OtherConst>& other) noexcept :
+    constexpr hive_iterator_T(const hive_iterator_T<T, Allocator, OtherConst>& other) noexcept :
         m_block{ other.m_block }, m_index{ other.m_index } {}
-    reference operator*() const noexcept
+    constexpr reference operator*() const noexcept
     {
-        return *std::launder(reinterpret_cast<pointer>(slot_pointer_()->storage));
+        return *std::addressof(slot_pointer_()->storage.value);
     }
-    pointer operator->() const noexcept
+    constexpr pointer operator->() const noexcept
     {
-        return std::launder(reinterpret_cast<pointer>(slot_pointer_()->storage));
+        return std::addressof(slot_pointer_()->storage.value);
     }
-    hive_iterator_T& operator++() noexcept
+    constexpr hive_iterator_T& operator++() noexcept
     {
         ++m_index;
         while (true)
@@ -124,13 +135,13 @@ public:
             m_index = 0;
         }
     }
-    hive_iterator_T operator++(int) noexcept
+    constexpr hive_iterator_T operator++(int) noexcept
     {
         const hive_iterator_T copy { *this };
         ++(*this);
         return copy;
     }
-    hive_iterator_T& operator--() noexcept
+    constexpr hive_iterator_T& operator--() noexcept
     {
         if (is_sentinel_())
         {
@@ -153,20 +164,20 @@ public:
             m_index = m_block->used;
         }
     }
-    hive_iterator_T operator--(int) noexcept
+    constexpr hive_iterator_T operator--(int) noexcept
     {
         const hive_iterator_T copy { *this };
         --(*this);
         return copy;
     }
-    friend bool operator==(
+    friend constexpr bool operator==(
         const hive_iterator_T& lhs,
         const hive_iterator_T& rhs
     ) noexcept
     {
         return lhs.m_block == rhs.m_block && lhs.m_index == rhs.m_index;
     }
-    friend std::strong_ordering operator<=>(
+    friend constexpr std::strong_ordering operator<=>(
         const hive_iterator_T& lhs,
         const hive_iterator_T& rhs
     ) noexcept
@@ -176,8 +187,8 @@ public:
         return lhs.m_block->order <=> rhs.m_block->order;
     }
 private:
-    bool is_sentinel_() const noexcept { return m_block->slots == nullptr; }
-    auto slot_pointer_() const noexcept
+    constexpr bool is_sentinel_() const noexcept { return m_block->slots == nullptr; }
+    constexpr auto slot_pointer_() const noexcept
     {
         if constexpr (Const)
             return static_cast<const slot_type*>(m_block->slots) + m_index;
@@ -251,32 +262,37 @@ private:
     size_type m_next_block_order { 0 };
     hive_limits_T m_limits { s_initial_block_capacity, s_hard_max_block_capacity };
 public:
-    hive_T() noexcept (std::is_nothrow_default_constructible_v<allocator_type>) { reset_(); }
-    explicit hive_T(const allocator_type& alloc) noexcept : m_alloc{ alloc } { reset_(); }
-    explicit hive_T(const hive_limits_T block_limits) : hive_T{ block_limits, allocator_type{} } {}
-    hive_T(const hive_limits_T block_limits, const allocator_type& alloc) : m_alloc{ alloc }
+    constexpr hive_T() noexcept (std::is_nothrow_default_constructible_v<allocator_type>) { reset_(); }
+    constexpr explicit hive_T(const allocator_type& alloc) noexcept : m_alloc{ alloc } { reset_(); }
+    constexpr explicit hive_T(const hive_limits_T block_limits) : hive_T{ block_limits, allocator_type{} } {}
+    constexpr hive_T(const hive_limits_T block_limits, const allocator_type& alloc) : m_alloc{ alloc }
     {
         reset_();
         m_limits = validated_limits_(block_limits);
     }
-    explicit hive_T(const size_type count, const allocator_type& alloc = allocator_type()) : m_alloc{ alloc }
-    {
-        reset_();
-        append_defaults_(count);
-    }
-    hive_T(const size_type count, const hive_limits_T block_limits, const allocator_type& alloc = allocator_type()) :
+    constexpr explicit hive_T(const size_type count, const allocator_type& alloc = allocator_type()) :
         m_alloc{ alloc }
     {
         reset_();
+        append_defaults_(count);
+    }
+    constexpr hive_T(
+        const size_type count,
+        const hive_limits_T block_limits,
+        const allocator_type& alloc = allocator_type()
+    ) : m_alloc{ alloc }
+    {
+        reset_();
         m_limits = validated_limits_(block_limits);
         append_defaults_(count);
     }
-    hive_T(const size_type count, const T& value, const allocator_type& alloc = allocator_type()) : m_alloc{ alloc }
+    constexpr hive_T(const size_type count, const T& value, const allocator_type& alloc = allocator_type()) :
+        m_alloc{ alloc }
     {
         reset_();
         append_copies_(count, value);
     }
-    hive_T(
+    constexpr hive_T(
         const size_type count,
         const T& value,
         const hive_limits_T block_limits,
@@ -288,13 +304,13 @@ public:
         append_copies_(count, value);
     }
     template <std::input_iterator InputIt>
-    hive_T(InputIt first, InputIt last, const allocator_type& alloc = allocator_type()) : m_alloc{ alloc }
+    constexpr hive_T(InputIt first, InputIt last, const allocator_type& alloc = allocator_type()) : m_alloc{ alloc }
     {
         reset_();
         insert_range_(first, last);
     }
     template <std::input_iterator InputIt>
-    hive_T(
+    constexpr hive_T(
         InputIt first,
         InputIt last,
         const hive_limits_T block_limits,
@@ -308,14 +324,15 @@ public:
 #if defined(__cpp_lib_containers_ranges)
     template <std::ranges::input_range Range>
     requires (std::convertible_to<std::ranges::range_reference_t<Range>, T>)
-    hive_T(std::from_range_t, Range&& range, const allocator_type& alloc = allocator_type()) : m_alloc{ alloc }
+    constexpr hive_T(std::from_range_t, Range&& range, const allocator_type& alloc = allocator_type()) :
+        m_alloc{ alloc }
     {
         reset_();
         insert_range_values_(std::forward<Range>(range));
     }
     template <std::ranges::input_range Range>
     requires (std::convertible_to<std::ranges::range_reference_t<Range>, T>)
-    hive_T(
+    constexpr hive_T(
         std::from_range_t,
         Range&& range,
         const hive_limits_T block_limits,
@@ -327,21 +344,23 @@ public:
         insert_range_values_(std::forward<Range>(range));
     }
 #endif
-    hive_T(const hive_T& other) : hive_T{ allocator_traits::select_on_container_copy_construction(other.m_alloc) }
+    constexpr hive_T(const hive_T& other) :
+        hive_T{ allocator_traits::select_on_container_copy_construction(other.m_alloc) }
     {
         m_limits = other.m_limits;
         copy_from_(other);
     }
-    hive_T(const hive_T& other, const allocator_type& alloc) : hive_T{ alloc }
+    constexpr hive_T(const hive_T& other, const allocator_type& alloc) : hive_T{ alloc }
     {
         m_limits = other.m_limits;
         copy_from_(other);
     }
-    hive_T(hive_T&& other) noexcept (std::is_nothrow_move_constructible_v<allocator_type>) : m_alloc{ std::move(other.m_alloc) }
+    constexpr hive_T(hive_T&& other) noexcept (std::is_nothrow_move_constructible_v<allocator_type>) :
+        m_alloc{ std::move(other.m_alloc) }
     {
         steal_from_(other);
     }
-    hive_T(hive_T&& other, const allocator_type& alloc) : hive_T{ alloc }
+    constexpr hive_T(hive_T&& other, const allocator_type& alloc) : hive_T{ alloc }
     {
         if (m_alloc == other.m_alloc)
         {
@@ -353,12 +372,12 @@ public:
             move_from_(other);
         }
     }
-    hive_T(std::initializer_list<T> values) { reset_(); insert_range_(values.begin(), values.end()); }
-    hive_T(std::initializer_list<T> values, const allocator_type& alloc) : hive_T{ alloc }
+    constexpr hive_T(std::initializer_list<T> values) { reset_(); insert_range_(values.begin(), values.end()); }
+    constexpr hive_T(std::initializer_list<T> values, const allocator_type& alloc) : hive_T{ alloc }
     {
         insert_range_(values.begin(), values.end());
     }
-    hive_T(
+    constexpr hive_T(
         std::initializer_list<T> values,
         const hive_limits_T block_limits,
         const allocator_type& alloc = allocator_type()
@@ -366,8 +385,8 @@ public:
     {
         insert_range_(values.begin(), values.end());
     }
-    ~hive_T() { release_blocks_(); }
-    hive_T& operator=(const hive_T& other)
+    constexpr ~hive_T() { release_blocks_(); }
+    constexpr hive_T& operator=(const hive_T& other)
     {
         if (this == &other)
             return *this;
@@ -383,7 +402,7 @@ public:
         copy_from_(other);
         return *this;
     }
-    hive_T& operator=(hive_T&& other)
+    constexpr hive_T& operator=(hive_T&& other)
     noexcept ((allocator_traits::propagate_on_container_move_assignment::value
         && std::is_nothrow_move_assignable_v<allocator_type>)
         || allocator_traits::is_always_equal::value)
@@ -416,16 +435,16 @@ public:
         }
         return *this;
     }
-    hive_T& operator=(std::initializer_list<T> values)
+    constexpr hive_T& operator=(std::initializer_list<T> values)
     {
         clear();
         insert_range_(values.begin(), values.end());
         return *this;
     }
 public:
-    allocator_type get_allocator() const noexcept { return m_alloc; }
+    constexpr allocator_type get_allocator() const noexcept { return m_alloc; }
 public:
-    iterator begin() noexcept
+    constexpr iterator begin() noexcept
     {
         block_type* block = m_sentinel.next;
         while (block != &m_sentinel)
@@ -439,7 +458,7 @@ public:
         }
         return end();
     }
-    const_iterator begin() const noexcept
+    constexpr const_iterator begin() const noexcept
     {
         const block_type* block = m_sentinel.next;
         while (block != &m_sentinel)
@@ -453,22 +472,22 @@ public:
         }
         return end();
     }
-    const_iterator cbegin() const noexcept { return begin(); }
-    iterator end() noexcept { return iterator{ &m_sentinel, 0 }; }
-    const_iterator end() const noexcept { return const_iterator{ &m_sentinel, 0 }; }
-    const_iterator cend() const noexcept { return end(); }
-    reverse_iterator rbegin() noexcept { return reverse_iterator{ end() }; }
-    const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator{ end() }; }
-    const_reverse_iterator crbegin() const noexcept { return rbegin(); }
-    reverse_iterator rend() noexcept { return reverse_iterator{ begin() }; }
-    const_reverse_iterator rend() const noexcept { return const_reverse_iterator{ begin() }; }
-    const_reverse_iterator crend() const noexcept { return rend(); }
+    constexpr const_iterator cbegin() const noexcept { return begin(); }
+    constexpr iterator end() noexcept { return iterator{ &m_sentinel, 0 }; }
+    constexpr const_iterator end() const noexcept { return const_iterator{ &m_sentinel, 0 }; }
+    constexpr const_iterator cend() const noexcept { return end(); }
+    constexpr reverse_iterator rbegin() noexcept { return reverse_iterator{ end() }; }
+    constexpr const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator{ end() }; }
+    constexpr const_reverse_iterator crbegin() const noexcept { return rbegin(); }
+    constexpr reverse_iterator rend() noexcept { return reverse_iterator{ begin() }; }
+    constexpr const_reverse_iterator rend() const noexcept { return const_reverse_iterator{ begin() }; }
+    constexpr const_reverse_iterator crend() const noexcept { return rend(); }
 public:
-    bool empty() const noexcept { return m_size == 0; }
-    size_type size() const noexcept { return m_size; }
-    size_type max_size() const noexcept { return allocator_traits::max_size(m_alloc); }
-    size_type capacity() const noexcept { return m_capacity; }
-    void reserve(const size_type count)
+    constexpr bool empty() const noexcept { return m_size == 0; }
+    constexpr size_type size() const noexcept { return m_size; }
+    constexpr size_type max_size() const noexcept { return allocator_traits::max_size(m_alloc); }
+    constexpr size_type capacity() const noexcept { return m_capacity; }
+    constexpr void reserve(const size_type count)
     {
         if (count <= m_capacity)
             return;
@@ -481,8 +500,8 @@ public:
                 m_append_block = block;
         }
     }
-    void shrink_to_fit() { trim_capacity(); }
-    void trim_capacity() noexcept
+    constexpr void shrink_to_fit() { trim_capacity(); }
+    constexpr void trim_capacity() noexcept
     {
         block_type* block = m_sentinel.next;
         while (block != &m_sentinel)
@@ -495,7 +514,7 @@ public:
         rebuild_free_list_();
         m_append_block = first_not_full_block_();
     }
-    void trim_capacity(const size_type count) noexcept
+    constexpr void trim_capacity(const size_type count) noexcept
     {
         if (count >= m_capacity)
             return;
@@ -525,7 +544,7 @@ public:
         return (hard.min <= block_limits.min) && (block_limits.min <= block_limits.max)
             && (block_limits.max <= hard.max);
     }
-    void reshape(const hive_limits_T block_limits)
+    constexpr void reshape(const hive_limits_T block_limits)
     {
         const hive_limits_T limits = validated_limits_(block_limits);
         if ((limits.min == m_limits.min) && (limits.max == m_limits.max))
@@ -535,49 +554,76 @@ public:
             m_limits = limits;
             return;
         }
-        hive_T temp{ limits, m_alloc };
-        for (T& value : *this)
-            temp.emplace(std::move(value));
-        release_blocks_();
-        steal_from_(temp);
+        try
+        {
+            block_type* block = m_sentinel.next;
+            while (block != &m_sentinel)
+            {
+                block_type* next = block->next;
+                if (is_within_limits_(block->capacity, limits))
+                {
+                    block = next;
+                    continue;
+                }
+                if (block->size == 0)
+                {
+                    free_block_(block);
+                    block = next;
+                    continue;
+                }
+                replace_block_(block, limits);
+                block = next;
+            }
+        }
+        catch (...)
+        {
+            renumber_blocks_();
+            rebuild_free_list_();
+            m_append_block = first_not_full_block_();
+            throw;
+        }
+        m_limits = limits;
+        renumber_blocks_();
+        rebuild_free_list_();
+        m_append_block = first_not_full_block_();
     }
 public:
     template <typename... Args>
-    iterator emplace(Args&&... args)
+    constexpr iterator emplace(Args&&... args)
     {
-        return emplace_impl_<true>(std::forward<Args>(args)...);
+        return emplace_impl_(std::forward<Args>(args)...);
     }
     template <typename... Args>
-    iterator emplace_hint(const_iterator hint, Args&&... args)
+    constexpr iterator emplace_hint(const_iterator hint, Args&&... args)
     {
         (void)hint;
         return emplace(std::forward<Args>(args)...);
     }
-    iterator insert(const T& value) { return emplace(value); }
-    iterator insert(T&& value) { return emplace(std::move(value)); }
-    iterator insert(const_iterator hint, const T& value)
+    constexpr iterator insert(const T& value) { return emplace(value); }
+    constexpr iterator insert(T&& value) { return emplace(std::move(value)); }
+    constexpr iterator insert(const_iterator hint, const T& value)
     {
         (void)hint;
         return emplace(value);
     }
-    iterator insert(const_iterator hint, T&& value)
+    constexpr iterator insert(const_iterator hint, T&& value)
     {
         (void)hint;
         return emplace(std::move(value));
     }
-    void insert(std::initializer_list<T> values) { insert_range_(values.begin(), values.end()); }
-    void insert(const size_type count, const T& value)
+    constexpr void insert(std::initializer_list<T> values) { insert_range_(values.begin(), values.end()); }
+    constexpr void insert(const size_type count, const T& value)
     {
         for (size_type index = 0; index < count; ++index)
             emplace(value);
     }
     template <std::input_iterator InputIt>
-    void insert(InputIt first, InputIt last) { insert_range_(first, last); }
+    constexpr void insert(InputIt first, InputIt last) { insert_range_(first, last); }
     template <std::ranges::input_range Range>
-    void insert_range(Range&& range) { insert_range_values_(std::forward<Range>(range)); }
+    constexpr void insert_range(Range&& range) { insert_range_values_(std::forward<Range>(range)); }
     template <std::input_iterator InputIt>
-    void insert_range(InputIt first, InputIt last) { insert_range_(first, last); }
-    iterator erase(const_iterator position)
+    constexpr void insert_range(InputIt first, InputIt last) { insert_range_(first, last); }
+    constexpr iterator erase(const_iterator position)
     {
         block_type* block = const_cast<block_type*>(position.m_block);
         const size_type index = position.m_index;
@@ -590,16 +636,17 @@ public:
         --m_size;
         return iterator{ const_cast<block_type*>(next.m_block), next.m_index };
     }
-    iterator erase(const_iterator first, const_iterator last)
+    constexpr iterator erase(const_iterator first, const_iterator last)
     {
         const_iterator position = first;
         while (position != last)
             position = erase(position);
         return iterator{ const_cast<block_type*>(last.m_block), last.m_index };
     }
-    iterator erase(const pointer element) { return erase(get_iterator(element)); }
-    iterator erase(const const_pointer element) { return erase(get_iterator(element)); }
-    void swap(hive_T& other)
+    // extension: erase by address
+    constexpr iterator erase(const pointer element) { return erase(get_iterator(element)); }
+    constexpr iterator erase(const const_pointer element) { return erase(get_iterator(element)); }
+    constexpr void swap(hive_T& other)
     noexcept (allocator_traits::is_always_equal::value
         || allocator_traits::propagate_on_container_swap::value)
     {
@@ -616,7 +663,7 @@ public:
         }
         swap_blocks_(other);
     }
-    void clear() noexcept
+    constexpr void clear() noexcept
     {
         block_type* block = m_sentinel.next;
         while (block != &m_sentinel)
@@ -640,33 +687,33 @@ public:
         m_append_block = (m_sentinel.next == &m_sentinel) ? &m_sentinel : m_sentinel.next;
     }
 public:
-    void assign(const size_type count, const T& value)
+    constexpr void assign(const size_type count, const T& value)
     {
         clear();
         append_copies_(count, value);
     }
     template <std::input_iterator InputIt>
-    void assign(InputIt first, InputIt last)
+    constexpr void assign(InputIt first, InputIt last)
     {
         clear();
         insert_range_(first, last);
     }
-    void assign(std::initializer_list<T> values)
+    constexpr void assign(std::initializer_list<T> values)
     {
         clear();
         insert_range_(values.begin(), values.end());
     }
     template <std::ranges::input_range Range>
-    void assign_range(Range&& range)
+    constexpr void assign_range(Range&& range)
     {
         clear();
         insert_range_values_(std::forward<Range>(range));
     }
 public:
-    void splice(hive_T& other) { splice_impl_(other); }
-    void splice(hive_T&& other) { splice_impl_(other); }
+    constexpr void splice(hive_T& other) { splice_impl_(other); }
+    constexpr void splice(hive_T&& other) { splice_impl_(other); }
     template <typename BinaryPredicate = std::equal_to<T>>
-    size_type unique(BinaryPredicate binary_pred = BinaryPredicate())
+    constexpr size_type unique(BinaryPredicate binary_pred = BinaryPredicate())
     {
         if (empty())
             return 0;
@@ -690,7 +737,7 @@ public:
         return erased;
     }
     template <typename Compare = std::less<T>>
-    void sort(Compare comp = Compare())
+    constexpr void sort(Compare comp = Compare())
     {
         const size_type count = m_size;
         if (count < 2)
@@ -724,74 +771,51 @@ public:
             }
         }
     }
-    iterator get_iterator(const const_pointer element) noexcept
+    constexpr iterator get_iterator(const const_pointer element) noexcept
     {
-        node_type* node = slot_pointer_of_(element);
+        assert(element != nullptr);
+        if (std::is_constant_evaluated())
+        {
+            size_type index = 0;
+            block_type* block = constant_block_of_(element, index);
+            assert(block != nullptr);
+            return (block != nullptr) ? iterator{ block, index } : end();
+        }
+        node_type* node = std::launder(reinterpret_cast<node_type*>(const_cast<value_type*>(element)));
         block_type* block = node->owner;
         assert((block != nullptr) && (!is_sentinel_(block)) && (node->occupied));
         return iterator{ block, static_cast<size_type>(node - block->slots) };
     }
-    const_iterator get_iterator(const const_pointer element) const noexcept
+    constexpr const_iterator get_iterator(const const_pointer element) const noexcept
     {
-        node_type* node = slot_pointer_of_(element);
+        assert(element != nullptr);
+        if (std::is_constant_evaluated())
+        {
+            size_type index = 0;
+            block_type* block = constant_block_of_(element, index);
+            assert(block != nullptr);
+            return (block != nullptr) ? const_iterator{ block, index } : end();
+        }
+        node_type* node = std::launder(reinterpret_cast<node_type*>(const_cast<value_type*>(element)));
         block_type* block = node->owner;
         assert((block != nullptr) && (!is_sentinel_(block)) && (node->occupied));
         return const_iterator{ block, static_cast<size_type>(node - block->slots) };
     }
-public:
-    reference front()
-    {
-        assert(!empty());
-        return *begin();
-    }
-    const_reference front() const
-    {
-        assert(!empty());
-        return *begin();
-    }
-    reference back()
-    {
-        assert(!empty());
-        iterator position = end();
-        --position;
-        return *position;
-    }
-    const_reference back() const
-    {
-        assert(!empty());
-        const_iterator position = end();
-        --position;
-        return *position;
-    }
-    void push_back(const T& value) { emplace_back(value); }
-    void push_back(T&& value) { emplace_back(std::move(value)); }
-    template <typename... Args>
-    reference emplace_back(Args&&... args)
-    {
-        return *emplace_impl_<false>(std::forward<Args>(args)...);
-    }
-    void pop_back()
-    {
-        assert(!empty());
-        iterator position = end();
-        --position;
-        erase(position);
-    }
 private:
-    static bool is_sentinel_(const block_type* block) noexcept { return block->slots == nullptr; }
-    static T* element_pointer_(node_type* node) noexcept
+    static constexpr bool is_sentinel_(const block_type* block) noexcept { return block->slots == nullptr; }
+    static constexpr T* element_pointer_(node_type* node) noexcept
     {
-        return std::launder(reinterpret_cast<T*>(node->storage));
+        return std::addressof(node->storage.value);
     }
-    static const T* element_pointer_(const node_type* node) noexcept
+    static constexpr const T* element_pointer_(const node_type* node) noexcept
     {
-        return std::launder(reinterpret_cast<const T*>(node->storage));
+        return std::addressof(node->storage.value);
     }
-    static bool is_within_limits_(const size_type block_capacity, const hive_limits_T limits) noexcept
+    static constexpr bool is_within_limits_(const size_type block_capacity, const hive_limits_T limits) noexcept
     {
         return (limits.min <= block_capacity) && (block_capacity <= limits.max);
     }
-    static hive_limits_T validated_limits_(const hive_limits_T block_limits) noexcept
+    static constexpr hive_limits_T validated_limits_(const hive_limits_T block_limits) noexcept
     {
         assert(is_within_hard_limits(block_limits));
         const hive_limits_T hard = block_capacity_hard_limits();
@@ -801,12 +825,7 @@ private:
             maximum = minimum;
         return hive_limits_T{ minimum, maximum };
     }
-    static node_type* slot_pointer_of_(const const_pointer element) noexcept
-    {
-        assert(element != nullptr);
-        return std::launder(reinterpret_cast<node_type*>(const_cast<value_type*>(element)));
-    }
-    void reset_() noexcept
+    constexpr void reset_() noexcept
     {
         m_sentinel.next = &m_sentinel;
         m_sentinel.prev = &m_sentinel;
@@ -822,14 +841,14 @@ private:
         m_capacity = 0;
         m_next_block_order = 0;
     }
-    size_type next_block_capacity_() const noexcept
+    constexpr size_type next_block_capacity_() const noexcept
     {
         const size_type growth = (m_capacity == 0) ? s_initial_block_capacity : m_capacity;
         const size_type minimum = m_limits.min;
         const size_type maximum = m_limits.max;
         return std::clamp(growth, minimum, maximum);
     }
-    bool blocks_within_limits_(const hive_limits_T limits) const noexcept
+    constexpr bool blocks_within_limits_(const hive_limits_T limits) const noexcept
     {
         for (const block_type* block = m_sentinel.next; block != &m_sentinel; block = block->next)
         {
@@ -838,9 +857,23 @@ private:
         }
         return true;
     }
-    block_type* create_block_(const size_type capacity)
+    constexpr block_type* constant_block_of_(const const_pointer element, size_type& index) const noexcept
     {
-        assert(is_within_limits_(capacity, m_limits));
+        for (block_type* block = m_sentinel.next; block != &m_sentinel; block = block->next)
+        {
+            for (size_type candidate = 0; candidate < block->used; ++candidate)
+            {
+                if (block->slots[candidate].occupied && (element_pointer_(block->slots + candidate) == element))
+                {
+                    index = candidate;
+                    return block;
+                }
+            }
+        }
+        return nullptr;
+    }
+    constexpr block_type* allocate_block_(const size_type capacity)
+    {
         block_allocator block_alloc { m_alloc };
         block_type* block = block_allocator_traits::allocate(block_alloc, 1);
         std::construct_at(block);
@@ -858,6 +891,22 @@ private:
         block->capacity = capacity;
         for (size_type index = 0; index < capacity; ++index)
             std::construct_at(block->slots + index);
+        return block;
+    }
+    constexpr void destroy_block_(block_type* block) noexcept
+    {
+        slot_allocator slot_alloc { m_alloc };
+        for (size_type index = 0; index < block->capacity; ++index)
+            std::destroy_at(block->slots + index);
+        slot_allocator_traits::deallocate(slot_alloc, block->slots, block->capacity);
+        block_allocator block_alloc { m_alloc };
+        std::destroy_at(block);
+        block_allocator_traits::deallocate(block_alloc, block, 1);
+    }
+    constexpr block_type* create_block_(const size_type capacity)
+    {
+        assert(is_within_limits_(capacity, m_limits));
+        block_type* block = allocate_block_(capacity);
         block->prev = m_sentinel.prev;
         block->next = &m_sentinel;
         m_sentinel.prev->next = block;
@@ -867,20 +916,96 @@ private:
         m_capacity += capacity;
         return block;
     }
-    void free_block_(block_type* block) noexcept
+    constexpr void free_block_(block_type* block) noexcept
     {
         block->prev->next = block->next;
         block->next->prev = block->prev;
         m_capacity -= block->capacity;
-        slot_allocator slot_alloc { m_alloc };
-        for (size_type index = 0; index < block->capacity; ++index)
-            std::destroy_at(block->slots + index);
-        slot_allocator_traits::deallocate(slot_alloc, block->slots, block->capacity);
-        block_allocator block_alloc { m_alloc };
-        std::destroy_at(block);
-        block_allocator_traits::deallocate(block_alloc, block, 1);
+        destroy_block_(block);
     }
-    void destroy_elements_(block_type* block) noexcept
+    constexpr void replace_block_(block_type* block, const hive_limits_T limits)
+    {
+        std::vector<size_type> capacities;
+        size_type remaining = block->size;
+        while (remaining > 0)
+        {
+            const size_type capacity = std::clamp(remaining, limits.min, limits.max);
+            capacities.push_back(capacity);
+            remaining -= (remaining < capacity) ? remaining : capacity;
+        }
+        std::vector<block_type*> replacements;
+        replacements.reserve(capacities.size());
+        try
+        {
+            for (const size_type capacity : capacities)
+                replacements.push_back(allocate_block_(capacity));
+        }
+        catch (...)
+        {
+            for (block_type* replacement : replacements)
+                destroy_block_(replacement);
+            throw;
+        }
+        try
+        {
+            block_type* target = replacements.front();
+            size_type target_index = 0;
+            size_type target_slot = 0;
+            for (size_type index = 0; index < block->used; ++index)
+            {
+                node_type& node = block->slots[index];
+                if (!node.occupied)
+                    continue;
+                while (target_slot == target->capacity)
+                {
+                    ++target_index;
+                    target = replacements[target_index];
+                    target_slot = 0;
+                }
+                allocator_traits::construct(
+                    m_alloc,
+                    element_pointer_(target->slots + target_slot),
+                    std::move(*element_pointer_(&node))
+                );
+                target->slots[target_slot].occupied = true;
+                target->slots[target_slot].owner = target;
+                ++target->used;
+                ++target->size;
+                ++target_slot;
+            }
+        }
+        catch (...)
+        {
+            for (block_type* replacement : replacements)
+            {
+                for (size_type index = 0; index < replacement->used; ++index)
+                    allocator_traits::destroy(m_alloc, element_pointer_(replacement->slots + index));
+            }
+            for (block_type* replacement : replacements)
+                destroy_block_(replacement);
+            throw;
+        }
+        block_type* first = replacements.front();
+        block_type* last = replacements.back();
+        for (size_type index = 1; index < replacements.size(); ++index)
+        {
+            replacements[index - 1]->next = replacements[index];
+            replacements[index]->prev = replacements[index - 1];
+        }
+        first->prev = block->prev;
+        last->next = block;
+        block->prev->next = first;
+        block->prev = last;
+        for (block_type* replacement : replacements)
+        {
+            replacement->order = m_next_block_order;
+            ++m_next_block_order;
+            m_capacity += replacement->capacity;
+        }
+        destroy_elements_(block);
+        free_block_(block);
+    }
+    constexpr void destroy_elements_(block_type* block) noexcept
     {
         for (size_type index = 0; index < block->used; ++index)
         {
@@ -892,7 +1017,7 @@ private:
             }
         }
     }
-    void release_blocks_() noexcept
+    constexpr void release_blocks_() noexcept
     {
         block_type* block = m_sentinel.next;
         while (block != &m_sentinel)
@@ -904,18 +1029,18 @@ private:
         }
         reset_();
     }
-    void copy_from_(const hive_T& other)
+    constexpr void copy_from_(const hive_T& other)
     {
         for (const T& value : other)
             emplace(value);
     }
-    void move_from_(hive_T& other)
+    constexpr void move_from_(hive_T& other)
     {
         for (T& value : other)
             emplace(std::move(value));
         other.clear();
     }
-    void steal_from_(hive_T& other) noexcept
+    constexpr void steal_from_(hive_T& other) noexcept
     {
         reset_();
         m_limits = other.m_limits;
@@ -933,7 +1058,7 @@ private:
         m_append_block = is_sentinel_(other.m_append_block) ? &m_sentinel : other.m_append_block;
         other.reset_();
     }
-    void swap_blocks_(hive_T& other) noexcept
+    constexpr void swap_blocks_(hive_T& other) noexcept
     {
         const bool this_empty = (m_sentinel.next == &m_sentinel);
         const bool other_empty = (other.m_sentinel.next == &other.m_sentinel);
@@ -987,7 +1112,17 @@ private:
         m_free_tail = other.m_free_tail;
         other.m_free_tail = free_tail;
     }
-    block_type* first_not_full_block_() noexcept
+    constexpr void renumber_blocks_() noexcept
+    {
+        size_type order = 0;
+        for (block_type* block = m_sentinel.next; block != &m_sentinel; block = block->next)
+        {
+            block->order = order;
+            ++order;
+        }
+        m_next_block_order = order;
+    }
+    constexpr block_type* first_not_full_block_() noexcept
     {
         block_type* block = m_sentinel.next;
         while (block != &m_sentinel)
@@ -998,7 +1133,7 @@ private:
         }
         return &m_sentinel;
     }
-    void rebuild_free_list_() noexcept
+    constexpr void rebuild_free_list_() noexcept
     {
         m_free_head = nullptr;
         m_free_tail = nullptr;
@@ -1020,7 +1155,7 @@ private:
             block = block->next;
         }
     }
-    node_type* append_node_(block_type*& block, size_type& index, bool& created)
+    constexpr node_type* append_node_(block_type*& block, size_type& index, bool& created)
     {
         block_type* target = m_append_block;
         while (true)
@@ -1042,29 +1177,25 @@ private:
         block = target;
         return target->slots + index;
     }
-    template <bool ReuseFree, typename... Args>
-    iterator emplace_impl_(Args&&... args)
+    template <typename... Args>
+    constexpr iterator emplace_impl_(Args&&... args)
     {
         block_type* block = nullptr;
         size_type index = 0;
         node_type* node = nullptr;
-        bool reused = false;
         bool created = false;
         block_type* previous_append_block = m_append_block;
-        if constexpr (ReuseFree)
+        const bool reused = (m_free_head != nullptr);
+        if (reused)
         {
-            reused = (m_free_head != nullptr);
-            if (reused)
-            {
-                node = m_free_head;
-                m_free_head = node->next_free;
-                if (m_free_head == nullptr)
-                    m_free_tail = nullptr;
-                block = node->owner;
-                index = static_cast<size_type>(node - block->slots);
-            }
+            node = m_free_head;
+            m_free_head = node->next_free;
+            if (m_free_head == nullptr)
+                m_free_tail = nullptr;
+            block = node->owner;
+            index = static_cast<size_type>(node - block->slots);
         }
-        if (!reused)
+        else
         {
             node = append_node_(block, index, created);
         }
@@ -1083,7 +1214,7 @@ private:
         ++m_size;
         return iterator{ block, index };
     }
-    void rollback_node_(
+    constexpr void rollback_node_(
         node_type* node,
         block_type* block,
         const size_type index,
@@ -1112,7 +1243,7 @@ private:
             m_append_block = previous_append_block;
         }
     }
-    void free_node_(node_type* node, block_type* block) noexcept
+    constexpr void free_node_(node_type* node, block_type* block) noexcept
     {
         node->occupied = false;
         node->owner = block;
@@ -1122,28 +1253,28 @@ private:
             m_free_tail = node;
     }
     template <std::input_iterator InputIt>
-    void insert_range_(InputIt first, InputIt last)
+    constexpr void insert_range_(InputIt first, InputIt last)
     {
         for (; first != last; ++first)
             emplace(*first);
     }
     template <std::ranges::input_range Range>
-    void insert_range_values_(Range&& range)
+    constexpr void insert_range_values_(Range&& range)
     {
         for (auto&& value : range)
             emplace(std::forward<decltype(value)>(value));
     }
-    void append_defaults_(const size_type count)
+    constexpr void append_defaults_(const size_type count)
     {
         for (size_type index = 0; index < count; ++index)
-            emplace_back();
+            emplace();
     }
-    void append_copies_(const size_type count, const T& value)
+    constexpr void append_copies_(const size_type count, const T& value)
     {
         for (size_type index = 0; index < count; ++index)
-            emplace_back(value);
+            emplace(value);
     }
-    void splice_impl_(hive_T& other)
+    constexpr void splice_impl_(hive_T& other)
     {
         if (this == &other)
             return;
@@ -1215,7 +1346,7 @@ hive_T(std::from_range_t, Range&&, hive_limits_T, Allocator = Allocator())
 #endif
 
 template <typename T, size_t FirstBlockCapacity, typename Allocator>
-void swap(
+constexpr void swap(
     hive_T<T, FirstBlockCapacity, Allocator>& lhs,
     hive_T<T, FirstBlockCapacity, Allocator>& rhs
 ) noexcept (noexcept (lhs.swap(rhs)))
@@ -1224,7 +1355,7 @@ void swap(
 }
 
 template <typename T, size_t FirstBlockCapacity, typename Allocator, typename U = T>
-typename hive_T<T, FirstBlockCapacity, Allocator>::size_type erase(
+constexpr typename hive_T<T, FirstBlockCapacity, Allocator>::size_type erase(
     hive_T<T, FirstBlockCapacity, Allocator>& container,
     const U& value
 )
@@ -1242,7 +1373,7 @@ typename hive_T<T, FirstBlockCapacity, Allocator>::size_type erase(
 }
 
 template <typename T, size_t FirstBlockCapacity, typename Allocator, typename Predicate>
-typename hive_T<T, FirstBlockCapacity, Allocator>::size_type erase_if(
+constexpr typename hive_T<T, FirstBlockCapacity, Allocator>::size_type erase_if(
     hive_T<T, FirstBlockCapacity, Allocator>& container,
     Predicate predicate
 )
@@ -1273,6 +1404,16 @@ template <
     typename Allocator = std::allocator<T>
 >
 using hive = ::unennhexium_internal::hive_T<T, FirstBlockCapacity, Allocator>;
+
+namespace pmr
+{
+template <typename T>
+using hive = ::unennhexium_internal::hive_T<
+    T,
+    ::unennhexium_internal::hive_default_first_block_capacity,
+    std::pmr::polymorphic_allocator<T>
+>;
+}
 }
 
 #endif
