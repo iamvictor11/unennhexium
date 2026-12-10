@@ -1,8 +1,11 @@
 #include "kua.hxx"
 #include "unennhexium/db/unennhexium_database.hxx"
+#include "unennhexium/unennhexium_fixed_string.hxx"
 
 namespace udb = unennhexium::db;
 
+template <size_t N>
+using varchar = unennhexium::fixed_string<N>;
 enum class Department : uint8_t
 {
     Code = 0,
@@ -18,7 +21,7 @@ enum class Level : uint8_t
 struct User final
 {
     uint64_t id;
-    std::string name;
+    varchar<32> name;
     uint64_t age;
     Department department;
     Level level;
@@ -35,8 +38,8 @@ using UserSchema = udb::schema<
 >;
 
 using UserTable = udb::table<UserSchema>;
-using UserTuple = std::tuple<uint64_t, std::string, uint64_t, Department, Level, int32_t>;
-using UserTuple2 = std::tuple<uint64_t, std::string, uint64_t, Level, Department, int32_t>;
+using UserTuple = std::tuple<uint64_t, varchar<32>, uint64_t, Department, Level, int32_t>;
+using UserTuple2 = std::tuple<uint64_t, varchar<32>, uint64_t, Level, Department, int32_t>;
 
 const char* string_Department(Department department)
 {
@@ -64,7 +67,7 @@ void print_Users(std::span<const UserTuple> users)
     for (const auto& [id, name, age, department, level, score] : users)
         std::cout <<
             "ID: " << id << "\t" <<
-            "| Name: " << name << "\t" <<
+            "| Name: " << name.c_str() << "\t" <<
             "| Age: " << age << "\t" <<
             "| Department: " << string_Department(department) << "\t" <<
             "| Level: " << string_Level(level) << "\t" <<
@@ -75,7 +78,7 @@ void print_Users2(std::span<const UserTuple2> users)
     for (const auto& [id, name, age, level, department, score] : users)
         std::cout <<
             "ID: " << id << "\t" <<
-            "| Name: " << name << "\t" <<
+            "| Name: " << name.c_str() << "\t" <<
             "| Age: " << age << "\t" <<
             "| Level: " << string_Level(level) << "\t" <<
             "| Department: " << string_Department(department) << "\t" <<
