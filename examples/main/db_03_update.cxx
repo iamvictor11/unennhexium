@@ -129,7 +129,7 @@ int main(int argc, char* argv[])
     std::cout << "UPDATE ... SET score = 100 WHERE id = 2" << std::endl;
     const size_t updatedById = udb::update::from(users)
         .set<&User::score>(100)
-        .where([](const User& user) { return user.id == 2; });
+        .where(udb::col<&User::id> == 2);
     std::cout << "updated " << updatedById << " row(s)" << std::endl;
     print_All(users);
 
@@ -137,7 +137,7 @@ int main(int argc, char* argv[])
     std::cout << "UPDATE ... SET level = Senior, score = 90 WHERE department = Art" << std::endl;
     const size_t updatedByDepartment = udb::update::from(users)
         .set<&User::level, &User::score>(Level::Senior, 90)
-        .where([](const User& user) { return user.department == Department::Art; });
+        .where(udb::col<&User::department> == Department::Art);
     std::cout << "updated " << updatedByDepartment << " row(s)" << std::endl;
     print_All(users);
 
@@ -146,8 +146,8 @@ int main(int argc, char* argv[])
     const size_t updatedByJoin = udb::update::from(users)
         .set<&User::level>(Level::Senior)
         .join(udb::inner{}, orders)
-        .on<&Order::user_id, &User::id>()
-        .where([](const User&, const Order& order) { return order.amount > 500; });
+        .on(udb::col<&Order::user_id> == udb::col<&User::id>)
+        .where(udb::col<&Order::amount> > 500);
     std::cout << "updated " << updatedByJoin << " row(s)" << std::endl;
     print_All(users);
 

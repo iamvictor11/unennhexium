@@ -89,7 +89,7 @@ int main(int argc, char* argv[])
     // DELETE FROM users WHERE score < 80
     std::cout << "DELETE ... WHERE score < 80" << std::endl;
     const size_t removedByScore = udb::remove::from(users)
-        .where([](const User& user) { return user.score < 80; });
+        .where(udb::col<&User::score> < 80);
     std::cout << "removed " << removedByScore << " row(s)" << std::endl;
     print_All(users);
 
@@ -97,8 +97,8 @@ int main(int argc, char* argv[])
     std::cout << "DELETE ... JOIN orders ON ... WHERE amount > 150" << std::endl;
     const size_t removedByJoin = udb::remove::from(users)
         .join(udb::inner{}, orders)
-        .on<&Order::user_id, &User::id>()
-        .where([](const User&, const Order& order) { return order.amount > 150; });
+        .on(udb::col<&Order::user_id> == udb::col<&User::id>)
+        .where(udb::col<&Order::amount> > 150);
     std::cout << "removed " << removedByJoin << " row(s)" << std::endl;
     print_All(users);
 
@@ -106,7 +106,7 @@ int main(int argc, char* argv[])
     {
         std::array<UserRow, 8> rows{};
         const size_t count = udb::select::from(users, &User::id, &User::name, &User::score)
-            .where([](const User& user) { return user.name == "Alice"; })
+            .where(udb::col<&User::name> == "Alice")
             .to(std::span{ rows });
         std::cout << "lookup removed name \"Alice\": " << count << " row(s)" << std::endl;
     }

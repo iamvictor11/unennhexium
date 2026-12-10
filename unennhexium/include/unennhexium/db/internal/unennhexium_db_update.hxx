@@ -78,31 +78,22 @@ public:
             m_values
         };
     }
-    template <auto... OnColumns>
-    requires (sizeof...(OnColumns) >= 2 && (sizeof...(OnColumns) % 2 == 0))
-    auto on() const
+    template <typename Expression>
+    requires (is_expression_v<Expression>)
+    auto on(Expression&& expression) const
     {
-        auto next = m_select.template on<OnColumns...>();
-        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns...>{
-            std::move(next),
-            m_values
-        };
-    }
-    template <auto... OnColumns, typename Callback>
-    requires (sizeof...(OnColumns) > 0)
-    auto on(Callback&& callback) const
-    {
-        auto next = m_select.template on<OnColumns...>(std::forward<Callback>(callback));
+        auto next = m_select.on(std::forward<Expression>(expression));
         return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns...>{
             std::move(next),
             m_values
         };
     }
     // UPDATE table SET ... WHERE ...; returns the number of updated rows.
-    template <typename Callback>
-    size_t where(Callback&& callback) const
+    template <typename Expression>
+    requires (is_expression_v<Expression>)
+    size_t where(Expression&& expression) const
     {
-        auto query = m_select.where(std::forward<Callback>(callback));
+        auto query = m_select.where(std::forward<Expression>(expression));
         return execute_(query);
     }
     // UPDATE table SET ... (every row)

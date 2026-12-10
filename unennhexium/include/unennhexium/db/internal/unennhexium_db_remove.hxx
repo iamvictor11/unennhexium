@@ -43,25 +43,19 @@ public:
         auto next = m_select.join(Kind{}, other, std::forward<Arguments>(arguments)...);
         return remove_impl<std::decay_t<decltype(next)>>{ std::move(next) };
     }
-    template <auto... Columns>
-    requires (sizeof...(Columns) >= 2 && (sizeof...(Columns) % 2 == 0))
-    auto on() const
+    template <typename Expression>
+    requires (is_expression_v<Expression>)
+    auto on(Expression&& expression) const
     {
-        auto next = m_select.template on<Columns...>();
-        return remove_impl<std::decay_t<decltype(next)>>{ std::move(next) };
-    }
-    template <auto... Columns, typename Callback>
-    requires (sizeof...(Columns) > 0)
-    auto on(Callback&& callback) const
-    {
-        auto next = m_select.template on<Columns...>(std::forward<Callback>(callback));
+        auto next = m_select.on(std::forward<Expression>(expression));
         return remove_impl<std::decay_t<decltype(next)>>{ std::move(next) };
     }
     // DELETE FROM table WHERE ...; returns the number of removed rows.
-    template <typename Callback>
-    size_t where(Callback&& callback) const
+    template <typename Expression>
+    requires (is_expression_v<Expression>)
+    size_t where(Expression&& expression) const
     {
-        auto query = m_select.where(std::forward<Callback>(callback));
+        auto query = m_select.where(std::forward<Expression>(expression));
         return execute_(query);
     }
     // DELETE FROM table
