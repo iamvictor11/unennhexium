@@ -4,11 +4,13 @@
 #ifndef UNENNHEXIUM_DB_UNENNHEXIUM_DATABASE_HXX
 #define UNENNHEXIUM_DB_UNENNHEXIUM_DATABASE_HXX
 
+#include "./internal/unennhexium_db_schema.hxx"
+#include "./internal/unennhexium_db_cell.hxx"
 #include "./internal/unennhexium_db_index.hxx"
-#include "./internal/unennhexium_db_insert.hxx"
-#include "./internal/unennhexium_db_remove.hxx"
-#include "./internal/unennhexium_db_select.hxx"
 #include "./internal/unennhexium_db_table.hxx"
+#include "./internal/unennhexium_db_insert.hxx"
+#include "./internal/unennhexium_db_select.hxx"
+#include "./internal/unennhexium_db_remove.hxx"
 #include "./internal/unennhexium_db_update.hxx"
 
 #endif

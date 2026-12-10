@@ -52,6 +52,8 @@ endfunction()
 
 target_setup(00_hello)
 target_setup(db_01_select)
+target_setup(db_02_remove)
+target_setup(db_03_update)
 target_setup(etc_01_defer)
 target_setup(etc_02_konst_counter)
 target_setup(oop_01_interface)
