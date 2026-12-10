@@ -80,6 +80,25 @@ public:
     {
         return insert_impl<TableSchema, Members...>{ table, members... };
     }
+private:
+    template <typename TableSchema, size_t... Indices>
+    static auto into_star_(table<TableSchema>& table, std::index_sequence<Indices...>)
+    {
+        return into(
+            table,
+            std::tuple_element_t<Indices, typename TableSchema::row_tuple>::member...
+        );
+    }
+public:
+    template <typename TableSchema>
+    requires (is_schema_v<TableSchema>)
+    static auto into(table<TableSchema>& table, star)
+    {
+        return into_star_(
+            table,
+            std::make_index_sequence<TableSchema::column_count>{}
+        );
+    }
 };
 }
 namespace unennhexium::db

@@ -19,16 +19,16 @@ struct member_pointer_traits<MemberType RowType::*>
     using row_type = RowType;
     using type = MemberType;
 };
-using flags = uint64_t;
-inline constexpr flags primary_key { 1 << 0 };
-template <auto Member, flags Flags = 0>
+struct primary_key final {};
+struct star final {};
+template <auto Member, typename PrimaryKey = void>
 struct column final
 {
     using traits = member_pointer_traits<decltype(Member)>;
     using row_type = typename traits::row_type;
     using type = typename traits::type;
     static constexpr auto member { Member };
-    static constexpr auto flags { Flags };
+    static constexpr bool primary { std::is_same_v<PrimaryKey, primary_key> };
 };
 // MARK: schema
 template <typename... Columns>
@@ -94,6 +94,7 @@ public:
 namespace unennhexium::db
 {
 using ::unennhexium_internal_db::primary_key;
+using ::unennhexium_internal_db::star;
 using ::unennhexium_internal_db::column;
 using ::unennhexium_internal_db::schema;
 using ::unennhexium_internal_db::table;

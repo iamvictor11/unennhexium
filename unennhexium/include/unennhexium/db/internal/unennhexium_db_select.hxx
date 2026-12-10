@@ -336,6 +336,25 @@ public:
             Members...
         >{ table, members... };
     }
+private:
+    template <typename TableSchema, size_t... Indices>
+    static auto from_star_(table<TableSchema>& table, std::index_sequence<Indices...>)
+    {
+        return from(
+            table,
+            std::tuple_element_t<Indices, typename TableSchema::row_tuple>::member...
+        );
+    }
+public:
+    template <typename TableSchema>
+    requires (is_schema_v<TableSchema>)
+    static auto from(table<TableSchema>& table, star)
+    {
+        return from_star_(
+            table,
+            std::make_index_sequence<TableSchema::column_count>{}
+        );
+    }
 };
 }
 namespace unennhexium::db
