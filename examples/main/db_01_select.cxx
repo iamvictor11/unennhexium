@@ -167,13 +167,17 @@ int main(int argc, char* argv[])
     print_Users(result);
 
     std::cout << "SELECT COMBINED" << std::endl;
-    udb::select::from(users, &User::id, &User::name, &User::age, &User::department, &User::level, &User::score)
+    udb::select::from(users, &User::id, &User::name, &User::age, &User::level, &User::department, &User::score)
         .where([](const User& user) { return user.age >= 20; })
-        .group(&User::department)
-        .having([](const Department& department, std::span<const User> group) { return group.size() >= 2; })
-        .order([](const User& lhs, const User& rhs) { return lhs.score > rhs.score; })
-        .to(result);
-    print_Users(result);
+        .group(&User::level, &User::department)
+        .having([](const Level& level, const Department& department, std::span<const User> group) { return group.size() >= 2; })
+        .order([](const User& lhs, const User& rhs)
+        {
+            return static_cast<uint8_t>(lhs.level) > static_cast<uint8_t>(rhs.level) &&
+                lhs.score > rhs.score;
+        })
+        .to(result2);
+    print_Users2(result2);
     }
 
     waitEnter();
