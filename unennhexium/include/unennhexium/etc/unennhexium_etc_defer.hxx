@@ -3,7 +3,9 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_ETC_UNENNHEXIUM_ETC_DEFER_HXX
 #define UNENNHEXIUM_ETC_UNENNHEXIUM_ETC_DEFER_HXX
+#include <cstddef>
 #include <type_traits>
+#include <utility>
 
 namespace unennhexium_internal_defer
 {
