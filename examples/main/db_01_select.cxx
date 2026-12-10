@@ -35,8 +35,8 @@ using UserSchema = udb::schema<
 >;
 
 using UserTable = udb::table<UserSchema>;
-using UserTuple = std::tuple<uint64_t, std::string, uint64_t, Department, Level, int32_t>;
-using UserTuple2 = std::tuple<uint64_t, std::string, uint64_t, Level, Department, int32_t>;
+using UserTuple = std::tuple<uint64_t, const std::string&, uint64_t, Department, Level, int32_t>;
+using UserTuple2 = std::tuple<uint64_t, const std::string&, uint64_t, Level, Department, int32_t>;
 
 const char* string_Department(Department department)
 {

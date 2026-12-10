@@ -1,6 +1,8 @@
-// SPDX-License-Identifier: MIT
-// Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
-// License: MIT (see LICENSE)
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
+ * License: MIT (see LICENSE)
+ */
 #ifndef UNENNHEXIUM_DB_INTERNAL_UNENNHEXIUM_DB_SELECT_HXX
 #define UNENNHEXIUM_DB_INTERNAL_UNENNHEXIUM_DB_SELECT_HXX
 #include "./unennhexium_db_table.hxx"
@@ -9,9 +11,12 @@
 #include <concepts>
 #include <functional>
 #include <algorithm>
-#include <functional>
 #include <limits>
 #include <cstdint>
+#include <type_traits>
+#include <tuple>
+#include <vector>
+#include <utility>
 
 namespace unennhexium_internal_db
 {
@@ -44,6 +49,13 @@ concept order_callback =
     std::invocable<Callback&, const Row&, const Row&> &&
     std::same_as<std::invoke_result_t<Callback&, const Row&, const Row&>, bool>;
 
+template <typename T>
+using select_value_type = std::conditional_t<
+    std::is_arithmetic_v<std::remove_cvref_t<T>> ||
+    std::is_enum_v<std::remove_cvref_t<T>>,
+    std::remove_cvref_t<T>,
+    const std::remove_cvref_t<T>&
+>;
 template <typename Group, typename Row>
 struct group_key;
 template <typename Row>
@@ -54,9 +66,7 @@ struct group_key<std::monostate, Row>
 template <typename... Members, typename Row>
 struct group_key<group_expression<Members...>, Row>
 {
-    using type = std::tuple<
-        std::remove_cvref_t<decltype(std::declval<const Row&>().*std::declval<Members>())>...
-    >;
+    using type = std::tuple<std::remove_cvref_t<decltype(std::declval<const Row&>().*std::declval<Members>())>...>;
 };
 template <typename Group, typename Row>
 using group_key_t = typename group_key<Group, Row>::type;
@@ -77,8 +87,9 @@ public:
     static constexpr size_t column_count = sizeof...(Members);
     using member_tuple = std::tuple<Members...>;
     template <typename Member>
-    using member_type = std::remove_cvref_t<decltype(std::declval<row_type&>().*std::declval<Member>())>;
+    using member_type = select_value_type<decltype(std::declval<const row_type&>().*std::declval<Member>())>;
     using value_tuple = std::tuple<member_type<Members>...>;
+    using result_type = value_tuple;
     using group_key_type = group_key_t<Group, row_type>;
 private:
     static_assert(
@@ -224,6 +235,7 @@ public:
                 if constexpr (!std::is_same_v<Where, std::monostate>)
                     if (!std::invoke(m_where, row))
                         continue;
+
                 result_rows.emplace_back(row);
             }
         }
@@ -264,6 +276,7 @@ public:
                 if constexpr (!std::is_same_v<Having, std::monostate>)
                 {
                     const auto rows = std::span<const row_type>{ group.rows.data(), group.rows.size() };
+
                     const bool accepted = std::apply(
                         [this, &rows](const auto&... keys)
                         {
@@ -271,6 +284,7 @@ public:
                         },
                         group.key
                     );
+
                     if (!accepted)
                         continue;
                 }
