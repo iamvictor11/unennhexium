@@ -96,7 +96,7 @@ int main(int argc, char* argv[])
     // DELETE FROM users JOIN orders ON ... WHERE amount > 150
     std::cout << "DELETE ... JOIN orders ON ... WHERE amount > 150" << std::endl;
     const size_t removedByJoin = udb::remove::from(users)
-        .join(udb::inner{}, orders)
+        .join(orders)
         .on(udb::col<&Order::user_id> == udb::col<&User::id>)
         .where(udb::col<&Order::amount> > 150);
     std::cout << "removed " << removedByJoin << " row(s)" << std::endl;

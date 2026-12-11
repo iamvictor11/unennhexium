@@ -16,7 +16,7 @@ namespace unennhexium_internal_db
 // MARK: forward declarations (table only exposes internals to insert / select / remove / update)
 template <typename Table, typename... Members>
 class insert_impl;
-template <typename Context, typename Nullable, typename Projection, typename Where, typename Ons, typename GroupBy, typename Having, typename OrderBy>
+template <typename Context, typename Kinds, typename Projection, typename Where, typename Ons, bool PendingOn>
 class select_impl;
 template <typename Table>
 class remove_impl;
@@ -118,7 +118,7 @@ public:
 private:
     template <typename TableType, typename... MemberTypes>
     friend class insert_impl;
-    template <typename Context, typename Nullable, typename Projection, typename Where, typename Ons, typename GroupBy, typename Having, typename OrderBy>
+    template <typename Context, typename Kinds, typename Projection, typename Where, typename Ons, bool PendingOn>
     friend class select_impl;
     template <typename TableType>
     friend class remove_impl;
@@ -188,6 +188,15 @@ private:
     {
         std::get<IndexIndex>(m_indexes).template for_each_prefix_match<Prefix>(key, std::forward<Function>(function));
     }
+    template <size_t IndexIndex, size_t Prefix, typename Function>
+    void for_each_index_range(
+        const typename index_decl_at<IndexIndex>::template prefix_key_type<Prefix>& low,
+        const typename index_decl_at<IndexIndex>::template prefix_key_type<Prefix>& high,
+        Function&& function
+    ) const
+    {
+        std::get<IndexIndex>(m_indexes).template for_each_prefix_range<Prefix>(low, high, std::forward<Function>(function));
+    }
     // Remove every row (used by udb::truncate).
     void clear_() noexcept
     {
@@ -232,7 +241,6 @@ inline constexpr truncate_fn truncate {};
 namespace unennhexium::db
 {
 using ::unennhexium_internal_db::table;
-using ::unennhexium_internal_db::truncate_fn;
 using ::unennhexium_internal_db::truncate;
 }
 

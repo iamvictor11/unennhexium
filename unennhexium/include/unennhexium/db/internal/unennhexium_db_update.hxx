@@ -62,17 +62,17 @@ public:
     requires (is_table_v<OtherTable> && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(OtherTable& other, Arguments... arguments) const
     {
-        return join(inner{}, other, std::forward<Arguments>(arguments)...);
+        auto next = m_select.join(other, std::forward<Arguments>(arguments)...);
+        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns...>{
+            std::move(next),
+            m_values
+        };
     }
-    template <typename Kind, typename OtherTable, typename... Arguments>
-    requires (
-        is_join_kind_v<Kind> &&
-        is_table_v<OtherTable> &&
-        (is_join_argument_v<OtherTable, Arguments> && ...)
-    )
-    auto join(Kind, OtherTable& other, Arguments... arguments) const
+    template <typename OtherTable, typename... Arguments>
+    requires (is_table_v<OtherTable> && (is_join_argument_v<OtherTable, Arguments> && ...))
+    auto join(left, OtherTable& other, Arguments... arguments) const
     {
-        auto next = m_select.join(Kind{}, other, std::forward<Arguments>(arguments)...);
+        auto next = m_select.join(left{}, other, std::forward<Arguments>(arguments)...);
         return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns...>{
             std::move(next),
             m_values
@@ -99,6 +99,10 @@ public:
     // UPDATE table SET ... (every row)
     size_t where(star) const
     {
+        static_assert(
+            !select_type::pending_on,
+            "unennhexium::db::update: a join needs an ON clause before the statement runs"
+        );
         return execute_(m_select);
     }
 private:

@@ -21,27 +21,9 @@ struct member_pointer_traits<MemberType RowType::*>
 };
 struct primary_key final {};
 struct star final {};
-struct asc final {};
-struct desc final {};
-// Join kinds: passed as the first argument of join(); omitting it means inner.
-struct inner final {};
+
+// The only join tag: omitting it means an inner join (the overload without a tag).
 struct left final {};
-struct right final {};
-struct full final {};
-struct cross final {};
-template <typename T>
-inline constexpr bool is_join_kind_v =
-    std::is_same_v<T, inner> ||
-    std::is_same_v<T, left> ||
-    std::is_same_v<T, right> ||
-    std::is_same_v<T, full> ||
-    std::is_same_v<T, cross>;
-// A left join (or full join) null-extends the joined side.
-template <typename Kind>
-inline constexpr bool is_left_extended_v = std::is_same_v<Kind, left> || std::is_same_v<Kind, full>;
-// A right join (or full join) null-extends the left side; only allowed on the last joined table.
-template <typename Kind>
-inline constexpr bool is_right_extended_v = std::is_same_v<Kind, right> || std::is_same_v<Kind, full>;
 // MARK: column
 template <auto Member, typename KeyTag = void>
 struct column final
@@ -198,13 +180,8 @@ namespace unennhexium::db
 {
 using ::unennhexium_internal_db::primary_key;
 using ::unennhexium_internal_db::star;
-using ::unennhexium_internal_db::inner;
 using ::unennhexium_internal_db::left;
-using ::unennhexium_internal_db::right;
-using ::unennhexium_internal_db::full;
-using ::unennhexium_internal_db::cross;
-using ::unennhexium_internal_db::asc;
-using ::unennhexium_internal_db::desc;
+
 using ::unennhexium_internal_db::column;
 using ::unennhexium_internal_db::schema;
 using ::unennhexium_internal_db::index;

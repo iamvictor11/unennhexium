@@ -145,7 +145,7 @@ int main(int argc, char* argv[])
     std::cout << "UPDATE ... JOIN orders ON ... WHERE amount > 500" << std::endl;
     const size_t updatedByJoin = udb::update::from(users)
         .set<&User::level>(Level::Senior)
-        .join(udb::inner{}, orders)
+        .join(orders)
         .on(udb::col<&Order::user_id> == udb::col<&User::id>)
         .where(udb::col<&Order::amount> > 500);
     std::cout << "updated " << updatedByJoin << " row(s)" << std::endl;

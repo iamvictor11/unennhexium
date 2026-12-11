@@ -28,6 +28,29 @@ template <auto... Values>
 struct auto_list final {};
 template <size_t... Values>
 struct index_list final {};
+template <bool... Values>
+struct bool_list final {};
+template <typename Left, typename Right>
+struct bool_list_cat;
+template <bool... Left, bool... Right>
+struct bool_list_cat<bool_list<Left...>, bool_list<Right...>> final
+{
+    using type = bool_list<Left..., Right...>;
+};
+template <typename Left, typename Right>
+using bool_list_cat_t = typename bool_list_cat<Left, Right>::type;
+template <size_t Index, typename List>
+struct bool_list_at;
+template <bool First, bool... Rest>
+struct bool_list_at<0, bool_list<First, Rest...>> final
+{
+    static constexpr bool value = First;
+};
+template <size_t Index, bool First, bool... Rest>
+struct bool_list_at<Index, bool_list<First, Rest...>> final
+{
+    static constexpr bool value = bool_list_at<Index - 1, bool_list<Rest...>>::value;
+};
 template <typename Left, typename Right>
 struct type_list_cat;
 template <typename... Left, typename... Right>
@@ -166,41 +189,6 @@ struct callback_binding final
     static constexpr bool context = std::is_invocable_v<const Callback&, const row_context<Rows...>&>;
     static constexpr bool valid = all_rows || single_row || context;
 };
-// Which rows a callback receives when only some columns are listed.
-template <typename List, auto Column>
-struct push_column_row;
-template <typename... Rows, auto Column>
-struct push_column_row<type_list<Rows...>, Column> final
-{
-    using type = typename type_list_push_unique<
-        type_list<Rows...>,
-        member_row_type_t<decltype(Column)>
-    >::type;
-};
-template <typename List, auto... Columns>
-struct callback_rows;
-template <typename List>
-struct callback_rows<List> final
-{
-    using type = List;
-};
-template <typename List, auto Column, auto... Columns>
-struct callback_rows<List, Column, Columns...> final
-{
-    using type = typename callback_rows<typename push_column_row<List, Column>::type, Columns...>::type;
-};
-template <auto... Columns>
-using callback_rows_t = typename callback_rows<type_list<>, Columns...>::type;
-template <typename List, typename Callback>
-struct invocable_with_rows;
-template <typename... Rows, typename Callback>
-struct invocable_with_rows<type_list<Rows...>, Callback> final :
-    std::bool_constant<std::is_invocable_v<const Callback&, Rows&...>> {};
-template <typename List, typename Callback>
-struct order_invocable_with_rows;
-template <typename... Rows, typename Callback>
-struct order_invocable_with_rows<type_list<Rows...>, Callback> final :
-    std::bool_constant<std::is_invocable_v<const Callback&, Rows&..., Rows&...>> {};
 // MARK: expression DSL (WHERE / ON)
 // Used to check that T has exactly as many fields as selected columns
 // (aggregate init silently allows fewer fields, but rejects more).
@@ -356,6 +344,17 @@ constexpr bool provides_operand_()
     else
         return false;
 }
+// Inclusive range bounds of one column (missing side = unbounded).
+template <auto Column>
+using range_of = std::pair<std::optional<column_value_of<Column>>, std::optional<column_value_of<Column>>>;
+template <typename Tag, bool ColumnOnLeft>
+constexpr bool is_lower_bound_()
+{
+    if constexpr (ColumnOnLeft)
+        return std::is_same_v<Tag, greater_tag> || std::is_same_v<Tag, greater_equal_tag>;
+    else
+        return std::is_same_v<Tag, less_tag> || std::is_same_v<Tag, less_equal_tag>;
+}
 template <typename Tag, typename Left, typename Right>
 constexpr bool compare_values_(Tag, const Left& left, const Right& right)
 {
@@ -503,6 +502,38 @@ struct compare_expr final
         }
     }
     template <auto Column, size_t Level, typename Context>
+    static constexpr bool provides_range_for() noexcept
+    {
+        if constexpr (
+            !(std::is_same_v<Tag, less_tag> || std::is_same_v<Tag, less_equal_tag> ||
+              std::is_same_v<Tag, greater_tag> || std::is_same_v<Tag, greater_equal_tag>))
+            return false;
+        else if constexpr (provides_member_match_<Left, Column>())
+            return provides_operand_<Right, Level, Context>();
+        else if constexpr (provides_member_match_<Right, Column>())
+            return provides_operand_<Left, Level, Context>();
+        else
+            return false;
+    }
+    template <auto Column, size_t Level, typename Context>
+    std::optional<range_of<Column>> range_bounds(const Context& partial) const
+    {
+        std::optional<column_value_of<Column>> bound;
+        constexpr bool column_on_left = provides_member_match_<Left, Column>();
+        if constexpr (column_on_left)
+            bound = operand_constraint_<Column, Level>(right, partial);
+        else if constexpr (provides_member_match_<Right, Column>())
+            bound = operand_constraint_<Column, Level>(left, partial);
+        if (!bound.has_value())
+            return std::nullopt;
+        range_of<Column> result;
+        if constexpr (is_lower_bound_<Tag, column_on_left>())
+            result.first = bound;
+        else
+            result.second = bound;
+        return result;
+    }
+    template <auto Column, size_t Level, typename Context>
     std::optional<column_value_of<Column>> constraint(const Context& partial) const
     {
         if constexpr (!std::is_same_v<Tag, equal_tag>)
@@ -553,6 +584,66 @@ struct and_expr final
     {
         return Left::template provides_equality_for<Column, Level, Context>() ||
                Right::template provides_equality_for<Column, Level, Context>();
+    }
+    template <auto Column, size_t Level, typename Context>
+    static constexpr bool provides_in_for() noexcept
+    {
+        if constexpr (requires { Left::template provides_in_for<Column, Level, Context>(); })
+        {
+            if (Left::template provides_in_for<Column, Level, Context>())
+                return true;
+        }
+        if constexpr (requires { Right::template provides_in_for<Column, Level, Context>(); })
+            return Right::template provides_in_for<Column, Level, Context>();
+        return false;
+    }
+    template <auto Column, size_t Level, typename Context>
+    std::optional<std::vector<column_value_of<Column>>> in_values(const Context& partial) const
+    {
+        if constexpr (requires { left.template in_values<Column, Level>(partial); })
+        {
+            if (auto values = left.template in_values<Column, Level>(partial); values.has_value())
+                return values;
+        }
+        if constexpr (requires { right.template in_values<Column, Level>(partial); })
+            return right.template in_values<Column, Level>(partial);
+        return std::nullopt;
+    }
+    template <auto Column, size_t Level, typename Context>
+    static constexpr bool provides_range_for() noexcept
+    {
+        if constexpr (requires { Left::template provides_range_for<Column, Level, Context>(); })
+        {
+            if (Left::template provides_range_for<Column, Level, Context>())
+                return true;
+        }
+        if constexpr (requires { Right::template provides_range_for<Column, Level, Context>(); })
+            return Right::template provides_range_for<Column, Level, Context>();
+        return false;
+    }
+    template <auto Column, size_t Level, typename Context>
+    std::optional<range_of<Column>> range_bounds(const Context& partial) const
+    {
+        std::optional<range_of<Column>> result;
+        if constexpr (requires { left.template range_bounds<Column, Level>(partial); })
+            result = left.template range_bounds<Column, Level>(partial);
+        if constexpr (requires { right.template range_bounds<Column, Level>(partial); })
+        {
+            auto other = right.template range_bounds<Column, Level>(partial);
+            if (other.has_value())
+            {
+                if (!result.has_value())
+                    result = other;
+                else
+                {
+                    if (!result->first.has_value())
+                        result->first = other->first;
+                    if (!result->second.has_value())
+                        result->second = other->second;
+                }
+            }
+        }
+        return result;
     }
     template <auto Column, size_t Level, typename Context>
     std::optional<column_value_of<Column>> constraint(const Context& partial) const
@@ -628,13 +719,7 @@ struct pred_expr final
         );
         if constexpr (binding::all_rows)
         {
-            return static_cast<bool>(std::apply(
-                [this](auto*... rows)
-                {
-                    return callback(row_or_default(rows)...);
-                },
-                context.rows
-            ));
+            return matches_all_rows_(context, std::make_index_sequence<sizeof...(Rows)>{});
         }
         else if constexpr (binding::single_row)
         {
@@ -645,22 +730,24 @@ struct pred_expr final
             return static_cast<bool>(callback(context));
         }
     }
+    template <typename... Rows, size_t... Indices>
+    bool matches_all_rows_(const row_context<Rows...>& context, std::index_sequence<Indices...>) const
+    {
+        return static_cast<bool>(callback(row_or_default(std::get<Indices>(context.rows))...));
+    }
     template <typename... Rows>
     bool matches_join(const row_context<Rows...>& context) const
     {
         // A predicate cannot tell which rows it uses, so any missing row (outer join) makes the
         // ON condition count as satisfied; otherwise null-extended rows would be filtered out.
-        bool any_missing = false;
-        std::apply(
-            [&any_missing](auto*... rows)
-            {
-                any_missing = ((rows == nullptr) || ...);
-            },
-            context.rows
-        );
-        if (any_missing)
+        if (has_missing_rows_(context, std::make_index_sequence<sizeof...(Rows)>{}))
             return true;
         return matches(context);
+    }
+    template <typename... Rows, size_t... Indices>
+    static bool has_missing_rows_(const row_context<Rows...>& context, std::index_sequence<Indices...>)
+    {
+        return ((std::get<Indices>(context.rows) == nullptr) || ...);
     }
     template <auto Column, size_t Level, typename Context>
     static constexpr bool provides_equality_for() noexcept
@@ -700,6 +787,28 @@ struct between_expr final
         return false;
     }
     template <auto Column, size_t Level, typename Context>
+    static constexpr bool provides_range_for() noexcept
+    {
+        return provides_member_match_<Operand, Column>() &&
+               provides_operand_<Low, Level, Context>() &&
+               provides_operand_<High, Level, Context>();
+    }
+    template <auto Column, size_t Level, typename Context>
+    std::optional<range_of<Column>> range_bounds(const Context& partial) const
+    {
+        if constexpr (provides_member_match_<Operand, Column>())
+        {
+            range_of<Column> result;
+            result.first = operand_constraint_<Column, Level>(low, partial);
+            result.second = operand_constraint_<Column, Level>(high, partial);
+            return result;
+        }
+        else
+        {
+            return std::nullopt;
+        }
+    }
+    template <auto Column, size_t Level, typename Context>
     std::optional<column_value_of<Column>> constraint(const Context&) const
     {
         return std::nullopt;
@@ -731,10 +840,32 @@ struct in_expr final
     {
         return false;
     }
+
     template <auto Column, size_t Level, typename Context>
     std::optional<column_value_of<Column>> constraint(const Context&) const
     {
         return std::nullopt;
+    }
+    template <auto Column, size_t Level, typename Context>
+    static constexpr bool provides_in_for() noexcept
+    {
+        return provides_member_match_<Operand, Column>();
+    }
+    template <auto Column, size_t Level, typename Context>
+    std::optional<std::vector<column_value_of<Column>>> in_values(const Context&) const
+    {
+        if constexpr (provides_member_match_<Operand, Column>())
+        {
+            std::vector<column_value_of<Column>> result;
+            result.reserve(values.size());
+            for (const Value& value : values)
+                result.push_back(static_cast<column_value_of<Column>>(value));
+            return result;
+        }
+        else
+        {
+            return std::nullopt;
+        }
     }
 };
 // True when the row that owns the column is missing (the outer-join side did not match).
@@ -870,17 +1001,20 @@ template <typename Tag, typename Left, typename Right, typename... Rows>
 struct expression_valid<compare_expr<Tag, Left, Right>, type_list<Rows...>> final :
     std::bool_constant<
         expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value> {};
+        expression_valid<Right, type_list<Rows...>>::value
+    > {};
 template <typename Left, typename Right, typename... Rows>
 struct expression_valid<and_expr<Left, Right>, type_list<Rows...>> final :
     std::bool_constant<
         expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value> {};
+        expression_valid<Right, type_list<Rows...>>::value
+    > {};
 template <typename Left, typename Right, typename... Rows>
 struct expression_valid<or_expr<Left, Right>, type_list<Rows...>> final :
     std::bool_constant<
         expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value> {};
+        expression_valid<Right, type_list<Rows...>>::value
+    > {};
 template <typename Inner, typename... Rows>
 struct expression_valid<not_expr<Inner>, type_list<Rows...>> final :
     std::bool_constant<expression_valid<Inner, type_list<Rows...>>::value> {};
@@ -892,7 +1026,8 @@ struct expression_valid<between_expr<Operand, Low, High>, type_list<Rows...>> fi
     std::bool_constant<
         expression_valid<Operand, type_list<Rows...>>::value &&
         expression_valid<Low, type_list<Rows...>>::value &&
-        expression_valid<High, type_list<Rows...>>::value> {};
+        expression_valid<High, type_list<Rows...>>::value
+    > {};
 template <typename Operand, typename Value, typename... Rows>
 struct expression_valid<in_expr<Operand, Value>, type_list<Rows...>> final :
     std::bool_constant<expression_valid<Operand, type_list<Rows...>>::value> {};
@@ -900,7 +1035,8 @@ template <typename Tag, typename Left, typename Right, typename... Rows>
 struct expression_valid<binary_value_expr<Tag, Left, Right>, type_list<Rows...>> final :
     std::bool_constant<
         expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value> {};
+        expression_valid<Right, type_list<Rows...>>::value
+    > {};
 template <typename Tag, typename Inner, typename... Rows>
 struct expression_valid<unary_value_expr<Tag, Inner>, type_list<Rows...>> final :
     std::bool_constant<expression_valid<Inner, type_list<Rows...>>::value> {};
@@ -1160,115 +1296,43 @@ auto missing(column_ref<Member>)
 {
     return missing_expr<Member>{};
 }
-// MARK: GROUP BY
-class no_group_by final {};
-template <auto... Columns>
-struct group_by_expression final
+// MARK: probe helpers (compile-time capability + runtime values)
+template <typename Expression, auto Column, size_t Level, typename Context>
+consteval bool has_in_for_()
 {
-    static_assert(
-        sizeof...(Columns) > 0,
-        "unennhexium::db::select: group_by requires at least one column"
-    );
-    static constexpr size_t column_count = sizeof...(Columns);
-    inline static constexpr auto members { std::make_tuple(Columns...) };
-    using value_tuple = std::tuple<column_value_of<Columns>...>;
-};
-template <typename GroupBy>
-struct group_by_key_of;
-struct empty_key final {};
-template <>
-struct group_by_key_of<no_group_by> final
+    if constexpr (requires { Expression::template provides_in_for<Column, Level, Context>(); })
+        return Expression::template provides_in_for<Column, Level, Context>();
+    else
+        return false;
+}
+template <typename Expression, auto Column, size_t Level, typename Context>
+inline constexpr bool provides_in_v = has_in_for_<Expression, Column, Level, Context>();
+template <typename Expression, auto Column, size_t Level, typename Context>
+consteval bool has_range_for_()
 {
-    using type = empty_key;
-};
-template <auto... Columns>
-struct group_by_key_of<group_by_expression<Columns...>> final
+    if constexpr (requires { Expression::template provides_range_for<Column, Level, Context>(); })
+        return Expression::template provides_range_for<Column, Level, Context>();
+    else
+        return false;
+}
+template <typename Expression, auto Column, size_t Level, typename Context>
+inline constexpr bool provides_range_v = has_range_for_<Expression, Column, Level, Context>();
+template <auto Column, size_t Level, typename Context, typename Expression>
+std::optional<range_of<Column>> range_bounds_of_(const Expression& expression, const Context& partial)
 {
-    using type = std::tuple<const column_value_of<Columns>*...>;
-};
-class no_having final {};
-// HAVING receives the group keys plus one span of row pointers per table.
-template <typename Callback, typename ValueTuple, typename RowsList>
-struct having_invocation final : std::false_type {};
-template <typename Callback, typename... Values, typename... Rows>
-struct having_invocation<Callback, std::tuple<Values...>, type_list<Rows...>> final :
-    std::bool_constant<std::is_invocable_v<const Callback&, const Values&..., std::span<const Rows*>...>> {};
-// MARK: ORDER BY
-class no_order_by final {};
-template <typename DirectionsList, auto... Columns>
-struct order_by_expression final
+    if constexpr (requires { expression.template range_bounds<Column, Level>(partial); })
+        return expression.template range_bounds<Column, Level>(partial);
+    else
+        return std::nullopt;
+}
+template <auto Column, size_t Level, typename Context, typename Expression>
+std::optional<std::vector<column_value_of<Column>>> in_values_of_(const Expression& expression, const Context& partial)
 {
-    static_assert(
-        sizeof...(Columns) > 0,
-        "unennhexium::db::select: order_by requires at least one column"
-    );
-    static constexpr bool by_callback = false;
-    using direction_list = DirectionsList;
-    static constexpr size_t column_count = sizeof...(Columns);
-    static constexpr size_t direction_count = type_list_size<DirectionsList>::value;
-    inline static constexpr auto members { std::make_tuple(Columns...) };
-};
-template <typename Callback, auto... Columns>
-struct order_by_callback final
-{
-    static_assert(
-        sizeof...(Columns) > 0,
-        "unennhexium::db::select: order_by requires at least one column"
-    );
-    static constexpr bool by_callback = true;
-    static constexpr size_t column_count = sizeof...(Columns);
-    inline static constexpr auto members { std::make_tuple(Columns...) };
-    using callback_rows_list = callback_rows_t<Columns...>;
-    Callback callback;
-};
-template <typename ColumnsList, typename ArgumentsList>
-struct order_by_shape;
-template <auto... Columns, typename... Arguments>
-struct order_by_shape<auto_list<Columns...>, type_list<Arguments...>> final
-{
-    static constexpr bool directions = []
-    {
-        if constexpr (
-            !((std::is_same_v<std::decay_t<Arguments>, asc> || std::is_same_v<std::decay_t<Arguments>, desc>) && ...)
-        )
-            return false;
-        else
-            return (sizeof...(Arguments) == 0) || (sizeof...(Arguments) == 1) || (sizeof...(Arguments) == sizeof...(Columns));
-    }();
-    static constexpr bool callback = []
-    {
-        if constexpr (sizeof...(Arguments) != 1)
-            return false;
-        else
-            return order_invocable_with_rows<
-                callback_rows_t<Columns...>,
-                std::decay_t<std::tuple_element_t<0, std::tuple<Arguments...>>>
-            >::value;
-    }();
-    static constexpr bool valid = directions || callback;
-};
-// MARK: grouped columns
-template <auto Member, auto... Columns>
-inline constexpr bool member_in_list_v = (same_member_v<Member, Columns> || ...);
-template <auto Member, typename List>
-struct member_in_list;
-template <auto Member, auto... Columns>
-struct member_in_list<Member, auto_list<Columns...>> final :
-    std::bool_constant<member_in_list_v<Member, Columns...>> {};
-template <typename List, auto... Members>
-struct all_in_list;
-template <typename List>
-struct all_in_list<List> final : std::true_type {};
-template <typename List, auto Member, auto... Members>
-struct all_in_list<List, Member, Members...> final :
-    std::bool_constant<
-        member_in_list<Member, List>::value &&
-        all_in_list<List, Members...>::value> {};
-template <typename GroupBy, auto... Columns>
-struct group_contains final : std::false_type {};
-template <auto... GroupColumns, auto... Columns>
-struct group_contains<group_by_expression<GroupColumns...>, Columns...> final :
-    std::bool_constant<(member_in_list_v<Columns, GroupColumns...> && ...)> {};
+    if constexpr (requires { expression.template in_values<Column, Level>(partial); })
+        return expression.template in_values<Column, Level>(partial);
+    else
+        return std::nullopt;
+}
 // MARK: index planning
 template <typename Expression, auto Column, size_t Level, typename Context>
 inline constexpr bool provides_equality_v =
@@ -1280,14 +1344,19 @@ struct index_plan;
 template <typename Table, size_t Level, typename Context, typename... Expressions>
 struct index_plan<Table, Level, Context, type_list<Expressions...>> final
 {
+    // Extra probe kinds: 0 = equality prefix only, 2 = IN on the column after the equality prefix.
     static constexpr size_t index_count = Table::index_count;
     template <auto Column>
-    static constexpr bool constrained = (provides_equality_v<Expressions, Column, Level, Context> || ...);
+    static constexpr bool equality_constrained = (provides_equality_v<Expressions, Column, Level, Context> || ...);
+    template <auto Column>
+    static constexpr bool range_constrained = (provides_range_v<Expressions, Column, Level, Context> || ...);
+    template <auto Column>
+    static constexpr bool in_constrained = (provides_in_v<Expressions, Column, Level, Context> || ...);
     template <size_t IndexIndex, size_t... Positions>
-    static constexpr size_t available_prefix_impl(std::index_sequence<Positions...>)
+    static constexpr size_t equality_prefix_impl(std::index_sequence<Positions...>)
     {
         using index_decl = typename Table::template index_decl_at<IndexIndex>;
-        constexpr bool flags[] { constrained<std::get<Positions>(index_decl::members)>..., false };
+        constexpr bool flags[] { equality_constrained<std::get<Positions>(index_decl::members)>..., false };
         size_t count = 0;
         for (size_t position = 0; position < index_decl::column_count; ++position)
         {
@@ -1298,52 +1367,96 @@ struct index_plan<Table, Level, Context, type_list<Expressions...>> final
         return count;
     }
     template <size_t IndexIndex>
-    static constexpr size_t available_prefix()
+    static constexpr size_t equality_prefix()
     {
         using index_decl = typename Table::template index_decl_at<IndexIndex>;
-        return available_prefix_impl<IndexIndex>(std::make_index_sequence<index_decl::column_count>{});
+        return equality_prefix_impl<IndexIndex>(std::make_index_sequence<index_decl::column_count>{});
     }
     static constexpr std::array<size_t, index_count> prefix_lengths = []
     {
         std::array<size_t, index_count> result {};
         [&]<size_t... Indices>(std::index_sequence<Indices...>)
         {
-            ((result[Indices] = available_prefix<Indices>()), ...);
+            ((result[Indices] = equality_prefix<Indices>()), ...);
         }(std::make_index_sequence<index_count>{});
         return result;
     }();
-    static constexpr size_t max_prefix = []
+    template <size_t IndexIndex>
+    static constexpr int extra_kind()
     {
-        size_t result = 0;
-        for (size_t length : prefix_lengths)
-            result = std::max(result, length);
+        using index_decl = typename Table::template index_decl_at<IndexIndex>;
+        constexpr size_t length = equality_prefixes_value(IndexIndex);
+        if constexpr (length < index_decl::column_count)
+        {
+            constexpr auto column = std::get<length>(index_decl::members);
+            if constexpr (range_constrained<column>)
+                return 1;
+            else if constexpr (in_constrained<column>)
+                return 2;
+        }
+        return 0;
+    }
+    static constexpr size_t equality_prefixes_value(size_t index)
+    {
+        return prefix_lengths[index];
+    }
+    static constexpr std::array<int, index_count> extras = []
+    {
+        std::array<int, index_count> result {};
+        [&]<size_t... Indices>(std::index_sequence<Indices...>)
+        {
+            ((result[Indices] = extra_kind<Indices>()), ...);
+        }(std::make_index_sequence<index_count>{});
         return result;
     }();
+    static constexpr std::array<size_t, index_count> used_columns = []
+    {
+        std::array<size_t, index_count> result {};
+        for (size_t index = 0; index < index_count; ++index)
+            result[index] = prefix_lengths[index] + ((extras[index] == 0) ? 0 : 1);
+        return result;
+    }();
+    static constexpr size_t max_columns = []
+    {
+        size_t result = 0;
+        for (size_t columns : used_columns)
+            result = std::max(result, columns);
+        return result;
+    }();
+    // Only the widest candidate is instantiated; if its key cannot be built at runtime the level is
+    // scanned instead (same results, fewer template instantiations).
     static constexpr size_t candidate_count = []
     {
         size_t result = 0;
-        for (size_t length : prefix_lengths)
-            result += length;
+        for (size_t columns : used_columns)
+            result += (columns == 0 || columns != max_columns) ? 0 : 1;
         return result;
     }();
     static constexpr std::array<size_t, candidate_count> candidate_index = []
     {
         std::array<size_t, candidate_count> result {};
         size_t position = 0;
-        for (size_t length = max_prefix; length >= 1; --length)
-            for (size_t index = 0; index < index_count; ++index)
-                if (prefix_lengths[index] >= length)
-                    result[position++] = index;
+        for (size_t index = 0; index < index_count; ++index)
+            if (used_columns[index] == max_columns && max_columns != 0)
+                result[position++] = index;
         return result;
     }();
-    static constexpr std::array<size_t, candidate_count> candidate_length = []
+    static constexpr std::array<size_t, candidate_count> candidate_prefix = []
     {
         std::array<size_t, candidate_count> result {};
         size_t position = 0;
-        for (size_t length = max_prefix; length >= 1; --length)
-            for (size_t index = 0; index < index_count; ++index)
-                if (prefix_lengths[index] >= length)
-                    result[position++] = length;
+        for (size_t index = 0; index < index_count; ++index)
+            if (used_columns[index] == max_columns && max_columns != 0)
+                result[position++] = prefix_lengths[index];
+        return result;
+    }();
+    static constexpr std::array<int, candidate_count> candidate_extra = []
+    {
+        std::array<int, candidate_count> result {};
+        size_t position = 0;
+        for (size_t index = 0; index < index_count; ++index)
+            if (used_columns[index] == max_columns && max_columns != 0)
+                result[position++] = extras[index];
         return result;
     }();
 };
@@ -1375,32 +1488,27 @@ struct argument_columns<TableType, star, void> final
 template <typename TableType, typename Argument>
 using argument_columns_t = typename argument_columns<TableType, Argument>::type;
 template <typename TableType, typename Argument>
-inline constexpr bool is_from_argument_v =
-    is_column_of<Argument, typename TableType::row_type>::value || std::is_same_v<Argument, star>;
+inline constexpr bool is_from_argument_v = is_column_of<Argument, typename TableType::row_type>::value || std::is_same_v<Argument, star>;
 template <typename TableType, typename Argument>
 inline constexpr bool is_join_argument_v = is_from_argument_v<TableType, Argument>;
 // MARK: select_impl
-template <typename Context, typename Kinds, typename Projection, typename Where, typename Ons, typename GroupBy, typename Having, typename OrderBy>
+template <typename Context, typename Kinds, typename Projection, typename Where, typename Ons, bool PendingOn>
 class select_impl;
 template <
     typename... Tables,
-    typename... Kinds,
+    bool... Kinds,
     typename... Members,
     typename Where,
     typename... OnTypes,
-    typename GroupBy,
-    typename Having,
-    typename OrderBy
+    bool PendingOn
 >
 class select_impl<
     type_list<Tables...>,
-    type_list<Kinds...>,
+    bool_list<Kinds...>,
     type_list<Members...>,
     Where,
     type_list<OnTypes...>,
-    GroupBy,
-    Having,
-    OrderBy
+    PendingOn
 > final
 {
     static_assert(
@@ -1411,43 +1519,35 @@ public:
     using context_type = row_context<typename Tables::row_type...>;
     using row_types = type_list<typename Tables::row_type...>;
     using first_table_type = std::tuple_element_t<0, std::tuple<Tables...>>;
-    using group_by_key_type = typename group_by_key_of<GroupBy>::type;
     static constexpr size_t table_count = sizeof...(Tables);
     static constexpr size_t column_count = sizeof...(Members);
     template <typename Member>
     using projected_column_t = cell<member_value_type_t<Member>>;
     template <size_t Level>
-    using kind_at = type_list_at_t<Level, type_list<Kinds...>>;
-    static constexpr bool right_extended = is_right_extended_v<kind_at<table_count - 1>>;
+    static constexpr bool left_at() noexcept
+    {
+        return bool_list_at<Level, bool_list<Kinds...>>::value;
+    }
+    static constexpr bool pending_on = PendingOn;
 private:
     std::tuple<Tables*...> m_tables;
     std::tuple<Members...> m_columns;
     Where m_where;
     std::tuple<OnTypes...> m_ons;
-    [[no_unique_address]] GroupBy m_group_by;
-    [[no_unique_address]] Having m_having;
-    [[no_unique_address]] OrderBy m_order_by;
 public:
     select_impl(
         std::tuple<Tables*...> tables,
         std::tuple<Members...> columns,
         Where where,
-        std::tuple<OnTypes...> ons,
-        GroupBy group_by,
-        Having having,
-        OrderBy order_by
+        std::tuple<OnTypes...> ons
     ) :
         m_tables{ std::move(tables) },
         m_columns{ std::move(columns) },
         m_where{ std::move(where) },
-        m_ons{ std::move(ons) },
-        m_group_by{ std::move(group_by) },
-        m_having{ std::move(having) },
-        m_order_by{ std::move(order_by) } {}
-public:
+        m_ons{ std::move(ons) } {}
     // WHERE: only one per query; an expression over the selected columns.
     template <typename Expression>
-    requires (std::is_same_v<Where, no_where> && is_expression_v<Expression>)
+    requires (std::is_same_v<Where, no_where> && (!PendingOn) && is_expression_v<Expression>)
     auto where(Expression&& expression) const
     {
         using expression_type = std::decay_t<Expression>;
@@ -1461,11 +1561,8 @@ public:
     template <typename Expression>
     requires (
         is_expression_v<Expression> &&
-        (table_count > 1) &&
-        std::is_same_v<GroupBy, no_group_by> &&
-        std::is_same_v<Having, no_having> &&
-        std::is_same_v<OrderBy, no_order_by> &&
-        (!std::is_same_v<kind_at<table_count - 1>, cross>)
+        PendingOn &&
+        (table_count > 1)
     )
     auto on(Expression&& expression) const
     {
@@ -1476,111 +1573,22 @@ public:
         );
         return with_on_(expression_type{ std::forward<Expression>(expression) });
     }
-    // GROUP BY: columns only.
-    template <auto... Columns>
-    requires (sizeof...(Columns) > 0 && std::is_same_v<GroupBy, no_group_by>)
-    auto group_by() const
-    {
-
-        using group_by_type = group_by_expression<Columns...>;
-        return select_impl<
-            type_list<Tables...>,
-            type_list<Kinds...>,
-            type_list<Members...>,
-            Where,
-            type_list<OnTypes...>,
-            group_by_type,
-            Having,
-            OrderBy
-        >{
-            m_tables,
-            m_columns,
-            m_where,
-            m_ons,
-            group_by_type{},
-            m_having,
-            m_order_by
-        };
-    }
-    // HAVING receives (keys..., one span of row pointers per table).
-    template <typename Callback>
-    requires (
-        (!std::is_same_v<GroupBy, no_group_by>) &&
-        std::is_same_v<Having, no_having> &&
-        having_invocation<std::decay_t<Callback>, typename GroupBy::value_tuple, row_types>::value
-    )
-    auto having(Callback&& callback) const
-    {
-        using callback_type = std::decay_t<Callback>;
-        return select_impl<
-            type_list<Tables...>,
-            type_list<Kinds...>,
-            type_list<Members...>,
-            Where,
-            type_list<OnTypes...>,
-            GroupBy,
-            callback_type,
-            OrderBy
-        >{
-            m_tables,
-            m_columns,
-            m_where,
-            m_ons,
-            m_group_by,
-            callback_type{ std::forward<Callback>(callback) },
-            m_order_by
-        };
-    }
-    // ORDER BY: columns + asc/desc (0 = all ascending, 1 = all same, N = per column) or a comparator callback.
-    template <auto... Columns, typename... Arguments>
-    requires (
-        sizeof...(Columns) > 0 &&
-        std::is_same_v<OrderBy, no_order_by> &&
-        order_by_shape<auto_list<Columns...>, type_list<Arguments...>>::valid
-    )
-    auto order_by(Arguments... arguments) const
-    {
-        if constexpr (!std::is_same_v<GroupBy, no_group_by>)
-        {
-            static_assert(
-                group_contains<GroupBy, Columns...>::value,
-                "unennhexium::db::select::order_by: a grouped query may only order by group_by columns"
-            );
-        }
-        if constexpr (order_by_shape<auto_list<Columns...>, type_list<Arguments...>>::callback)
-        {
-            using callback_type = std::decay_t<std::tuple_element_t<0, std::tuple<Arguments...>>>;
-            using order_by_type = order_by_callback<callback_type, Columns...>;
-            return replace_order_by_(order_by_type{ std::forward<Arguments>(arguments)... });
-        }
-        else
-        {
-            ((void)arguments, ...);
-            using order_by_type = order_by_expression<type_list<std::decay_t<Arguments>...>, Columns...>;
-            return replace_order_by_(order_by_type{});
-        }
-    }
 private:
     template <typename Filter>
     auto replace_where_(Filter filter) const
     {
         return select_impl<
             type_list<Tables...>,
-            type_list<Kinds...>,
+            bool_list<Kinds...>,
             type_list<Members...>,
             Filter,
             type_list<OnTypes...>,
-            GroupBy,
-            Having,
-            OrderBy
+            PendingOn
         >{
             m_tables,
             m_columns,
             std::move(filter),
             m_ons,
-            m_group_by,
-            m_having,
-            m_order_by
         };
     }
     template <typename Filter>
@@ -1588,80 +1596,49 @@ private:
     {
         return select_impl<
             type_list<Tables...>,
-            type_list<Kinds...>,
+            bool_list<Kinds...>,
             type_list<Members...>,
             Where,
             type_list<OnTypes..., Filter>,
-            GroupBy,
-            Having,
-            OrderBy
+            false
         >{
             m_tables,
             m_columns,
             m_where,
             std::tuple_cat(m_ons, std::make_tuple(std::move(filter))),
-            m_group_by,
-            m_having,
-            m_order_by
-        };
-    }
-    template <typename OrderByType>
-    auto replace_order_by_(OrderByType order_by) const
-    {
-        return select_impl<
-            type_list<Tables...>,
-            type_list<Kinds...>,
-            type_list<Members...>,
-            Where,
-            type_list<OnTypes...>,
-            GroupBy,
-            Having,
-            OrderByType
-        >{
-            m_tables,
-            m_columns,
-            m_where,
-            m_ons,
-            m_group_by,
-            m_having,
-            std::move(order_by)
         };
     }
 public:
-    // JOIN: the kind comes first (inner/left/right/full/cross); omitting it means inner.
+    // JOIN: no tag means an inner join; udb::left{} means a left join.
     // Rows of the joined table are appended to the context; its columns are appended to the projection.
     template <typename OtherTable, typename... Arguments>
-    requires (is_table_v<OtherTable> && (is_join_argument_v<OtherTable, Arguments> && ...))
+    requires (is_table_v<OtherTable> && (!PendingOn) && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(OtherTable& other, Arguments... arguments) const
     {
-        return join(inner{}, other, std::forward<Arguments>(arguments)...);
+        return join_impl_(bool_list<false>{}, other, std::forward<Arguments>(arguments)...);
     }
-    template <typename Kind, typename OtherTable, typename... Arguments>
-    requires (
-        is_join_kind_v<Kind> &&
-        is_table_v<OtherTable> &&
-        (is_join_argument_v<OtherTable, Arguments> && ...) &&
-        std::is_same_v<GroupBy, no_group_by> &&
-        std::is_same_v<Having, no_having> &&
-        std::is_same_v<OrderBy, no_order_by> &&
-        (!right_extended)
-    )
-    auto join(Kind, OtherTable& other, Arguments... arguments) const
+    template <typename OtherTable, typename... Arguments>
+    requires (is_table_v<OtherTable> && (!PendingOn) && (is_join_argument_v<OtherTable, Arguments> && ...))
+    auto join(left, OtherTable& other, Arguments... arguments) const
+    {
+        return join_impl_(bool_list<true>{}, other, std::forward<Arguments>(arguments)...);
+    }
+private:
+    template <bool Left, typename OtherTable, typename... Arguments>
+    auto join_impl_(bool_list<Left>, OtherTable& other, Arguments... arguments) const
     {
         using columns = type_list_cat_all_t<argument_columns_t<OtherTable, Arguments>...>;
         using context = type_list_cat_t<type_list<Tables...>, type_list<OtherTable>>;
-        using kinds = type_list_cat_t<type_list<Kinds...>, type_list<Kind>>;
+        using kinds = bool_list_cat_t<bool_list<Kinds...>, bool_list<Left>>;
         using projection = type_list_cat_t<type_list<Members...>, columns>;
-        return select_impl<context, kinds, projection, Where, type_list<OnTypes...>, GroupBy, Having, OrderBy>{
+        return select_impl<context, kinds, projection, Where, type_list<OnTypes...>, true>{
             std::tuple_cat(m_tables, std::tuple<OtherTable*>{ std::addressof(other) }),
             std::tuple_cat(m_columns, join_values_<OtherTable>(arguments)...),
             m_where,
-            m_ons,
-            m_group_by,
-            m_having,
-            m_order_by
+            m_ons
         };
     }
+public:
 private:
     template <typename TableType, typename Argument>
     static auto join_values_(const Argument& argument)
@@ -1700,6 +1677,10 @@ public:
     size_t to(std::span<T, Extent> output)
     {
         static_assert(
+            !PendingOn,
+            "unennhexium::db::select: a join needs an ON clause before the statement runs"
+        );
+        static_assert(
             !std::is_const_v<T>,
             "unennhexium::db::select::to requires a non-const element type"
         );
@@ -1717,25 +1698,6 @@ public:
         );
 
         std::vector<context_type> results = result_contexts_();
-
-        if constexpr (!std::is_same_v<GroupBy, no_group_by>)
-        {
-            assert(projection_is_grouped_() && "group_by: every selected column must be one of the group_by columns");
-            results = flatten_groups_(results);
-        }
-
-        if constexpr (!std::is_same_v<OrderBy, no_order_by>)
-        {
-            std::stable_sort(
-                results.begin(),
-                results.end(),
-                [this](const context_type& lhs, const context_type& rhs)
-                {
-                    return compare_by_(lhs, rhs);
-                }
-            );
-        }
-
         const size_t count = std::min(output.size(), results.size());
 
         for (size_t index = 0; index < count; ++index)
@@ -1753,7 +1715,6 @@ private:
         for (const context_type& context : joined)
             if (matches_where_(context))
                 results.push_back(context);
-        emit_right_extensions_(joined, results);
         return results;
     }
     std::vector<context_type> collect_joined_() const
@@ -1776,39 +1737,12 @@ private:
     }
     bool matches_joins_(const context_type& context) const
     {
-        return std::apply(
-            [&context](const auto&... ons)
-            {
-                return (ons.matches_join(context) && ...);
-            },
-            m_ons
-        );
+        return matches_joins_impl_(context, std::make_index_sequence<sizeof...(OnTypes)>{});
     }
-    // A right/full join also emits rows of the last table that matched nothing on the left.
-    void emit_right_extensions_(const std::vector<context_type>& joined, std::vector<context_type>& results) const
+    template <size_t... Indices>
+    bool matches_joins_impl_(const context_type& context, std::index_sequence<Indices...>) const
     {
-        if constexpr (right_extended)
-        {
-            constexpr size_t last = table_count - 1;
-            using last_table_type = std::tuple_element_t<last, std::tuple<Tables...>>;
-            using last_row_type = typename last_table_type::row_type;
-
-            std::set<last_row_type*, std::less<>> seen;
-            for (const context_type& context : joined)
-            {
-                if (last_row_type* row = std::get<last>(context.rows); row != nullptr)
-                    seen.insert(row);
-            }
-            for (last_row_type& row : std::get<last>(m_tables)->rows())
-            {
-                if (seen.contains(std::addressof(row)))
-                    continue;
-                context_type context {};
-                std::get<last>(context.rows) = std::addressof(row);
-                if (matches_joins_(context) && matches_where_(context))
-                    results.push_back(context);
-            }
-        }
+        return (std::get<Indices>(m_ons).matches_join(context) && ...);
     }
     template <size_t Level, typename Visit>
     bool enumerate_(context_type& context, Visit& visit) const
@@ -1836,7 +1770,7 @@ private:
                 for (row_type& row : std::get<Level>(m_tables)->rows())
                     visit_row(std::addressof(row));
             }
-            if constexpr (Level > 0 && is_left_extended_v<kind_at<Level>>)
+            if constexpr (Level > 0 && left_at<Level>())
             {
                 // No match on the joined side: null-extend this level and keep going with the
                 // later joins (they see a missing row and treat their conditions as satisfied).
@@ -1849,7 +1783,7 @@ private:
             return produced;
         }
     }
-    // MARK: index selection (only the candidate (index, prefix length) pairs get instantiated)
+    // MARK: index selection (only the feasible (index, prefix, extra) candidates get instantiated)
     template <size_t Level, typename Visit>
     bool try_index_(const context_type& partial, Visit& visit) const
     {
@@ -1858,22 +1792,113 @@ private:
         bool used = false;
         [&]<size_t... Indices>(std::index_sequence<Indices...>)
         {
-            (try_candidate_<Level, plan::candidate_index[Indices], plan::candidate_length[Indices]>(partial, used, visit), ...);
+            (try_candidate_<Level, plan::candidate_index[Indices], plan::candidate_prefix[Indices], plan::candidate_extra[Indices]>(partial, used, visit), ...);
         }(std::make_index_sequence<plan::candidate_count>{});
         return used;
     }
-    template <size_t Level, size_t IndexIndex, size_t Length, typename Visit>
+    template <size_t Level, size_t IndexIndex, size_t Prefix, int Extra, typename Visit>
     void try_candidate_(const context_type& partial, bool& used, Visit& visit) const
     {
         if (used)
             return;
         using table_type = std::tuple_element_t<Level, std::tuple<Tables...>>;
         using index_decl = typename table_type::template index_decl_at<IndexIndex>;
-        auto key = build_prefix_key_<Level, index_decl, Length>(partial);
+        auto key = build_prefix_key_<Level, index_decl, Prefix>(partial);
         if (!key.has_value())
             return;
-        used = true;
-        std::get<Level>(m_tables)->template for_each_index_prefix<IndexIndex, Length>(*key, visit);
+        if constexpr (Extra == 1)
+        {
+            constexpr auto column = std::get<Prefix>(index_decl::members);
+            auto bounds = find_range_<column, Level>(partial);
+            if (bounds.has_value() && bounds->first.has_value() && bounds->second.has_value())
+            {
+                used = true;
+                auto low = std::tuple_cat(*key, std::make_tuple(*bounds->first));
+                auto high = std::tuple_cat(*key, std::make_tuple(*bounds->second));
+                std::get<Level>(m_tables)->template for_each_index_range<IndexIndex, Prefix + 1>(low, high, visit);
+                return;
+            }
+        }
+        if constexpr (Extra == 2)
+        {
+            constexpr auto column = std::get<Prefix>(index_decl::members);
+            auto values = find_in_values_<column, Level>(partial);
+            if (!values.has_value())
+                return;
+            std::sort(values->begin(), values->end());
+            values->erase(std::unique(values->begin(), values->end()), values->end());
+            used = true;
+            for (const auto& value : *values)
+            {
+                auto probe = std::tuple_cat(*key, std::make_tuple(value));
+                std::get<Level>(m_tables)->template for_each_index_prefix<IndexIndex, Prefix + 1>(probe, visit);
+            }
+        }
+        else
+        {
+            used = true;
+            std::get<Level>(m_tables)->template for_each_index_prefix<IndexIndex, Prefix>(*key, visit);
+        }
+    }
+    // Range bounds come from the WHERE expression and from the ON expressions.
+    template <auto Column, size_t Level>
+    std::optional<range_of<Column>> find_range_(const context_type& partial) const
+    {
+        if constexpr (!std::is_same_v<Where, no_where>)
+        {
+            if (auto bounds = range_bounds_of_<Column, Level>(m_where, partial); bounds.has_value())
+                return bounds;
+        }
+        std::optional<range_of<Column>> result;
+        std::apply(
+            [this, &partial, &result](const auto&... ons)
+            {
+                (try_on_range_<Column, Level>(ons, partial, result), ...);
+            },
+            m_ons
+        );
+        return result;
+    }
+    template <auto Column, size_t Level, typename Filter>
+    void try_on_range_(
+        const Filter& filter,
+        const context_type& partial,
+        std::optional<range_of<Column>>& result
+    ) const
+    {
+        if (result.has_value())
+            return;
+        result = range_bounds_of_<Column, Level>(filter, partial);
+    }
+    // IN values come from the WHERE expression and from the ON expressions.
+    template <auto Column, size_t Level>
+    std::optional<std::vector<column_value_of<Column>>> find_in_values_(const context_type& partial) const
+    {
+        if constexpr (!std::is_same_v<Where, no_where>)
+        {
+            if (auto values = in_values_of_<Column, Level>(m_where, partial); values.has_value())
+                return values;
+        }
+        std::optional<std::vector<column_value_of<Column>>> result;
+        std::apply(
+            [this, &partial, &result](const auto&... ons)
+            {
+                (try_on_in_values_<Column, Level>(ons, partial, result), ...);
+            },
+            m_ons
+        );
+        return result;
+    }
+    template <auto Column, size_t Level, typename Filter>
+    void try_on_in_values_(
+        const Filter& filter,
+        const context_type& partial,
+        std::optional<std::vector<column_value_of<Column>>>& result
+    ) const
+    {
+        if (result.has_value())
+            return;
+        result = in_values_of_<Column, Level>(filter, partial);
     }
     template <size_t Level, typename IndexDecl, size_t Length>
     std::optional<typename IndexDecl::template prefix_key_type<Length>> build_prefix_key_(const context_type& partial) const
@@ -1903,14 +1928,17 @@ private:
                 return value;
         }
         std::optional<column_value_of<Column>> result;
-        std::apply(
-            [this, &partial, &result](const auto&... ons)
-            {
-                (try_on_constraint_<Column, Level>(ons, partial, result), ...);
-            },
-            m_ons
-        );
+        find_on_constraint_<Column, Level>(partial, result, std::make_index_sequence<sizeof...(OnTypes)>{});
         return result;
+    }
+    template <auto Column, size_t Level, size_t... Indices>
+    void find_on_constraint_(
+        const context_type& partial,
+        std::optional<column_value_of<Column>>& result,
+        std::index_sequence<Indices...>
+    ) const
+    {
+        (try_on_constraint_<Column, Level>(std::get<Indices>(m_ons), partial, result), ...);
     }
     template <auto Column, size_t Level, typename Filter>
     void try_on_constraint_(
@@ -1922,181 +1950,6 @@ private:
         if (result.has_value())
             return;
         result = filter.template constraint<Column, Level>(partial);
-    }
-    // MARK: grouping
-    template <typename Member, auto GroupMember>
-    static bool member_equal_(const Member& member)
-    {
-        if constexpr (std::is_same_v<Member, decltype(GroupMember)>)
-            return member == GroupMember;
-        else
-            return false;
-    }
-    template <typename Member, size_t... Indices>
-    static bool is_group_member_impl_(const Member& member, std::index_sequence<Indices...>)
-    {
-        return (member_equal_<Member, std::get<Indices>(GroupBy::members)>(member) || ...);
-    }
-    template <typename Member>
-    static bool is_group_member_(const Member& member)
-    {
-        return is_group_member_impl_(member, std::make_index_sequence<GroupBy::column_count>{});
-    }
-    bool projection_is_grouped_() const
-    {
-        bool result = true;
-        std::apply(
-            [&result](const auto&... members)
-            {
-                result = (is_group_member_(members) && ...);
-            },
-            m_columns
-        );
-        return result;
-    }
-    std::vector<context_type> flatten_groups_(const std::vector<context_type>& contexts) const
-    {
-        struct group_entry final
-        {
-            group_by_key_type key;
-            std::vector<context_type> rows;
-        };
-
-        std::vector<group_entry> groups;
-
-        for (const context_type& context : contexts)
-        {
-            group_by_key_type key = make_group_by_key_(context, std::make_index_sequence<GroupBy::column_count>{});
-            auto iterator = std::find_if(
-                groups.begin(),
-                groups.end(),
-                [&key](const group_entry& entry)
-                {
-                    return group_by_keys_equal_(entry.key, key);
-                }
-            );
-            if (iterator == groups.end())
-                groups.push_back(group_entry{ std::move(key), { context } });
-            else
-                iterator->rows.push_back(context);
-        }
-
-        std::vector<context_type> results;
-
-        for (const group_entry& group : groups)
-        {
-            if constexpr (!std::is_same_v<Having, no_having>)
-            {
-                auto table_rows = make_row_pointer_table_(group.rows, std::make_index_sequence<sizeof...(Tables)>{});
-                const bool accepted = std::apply(
-                    [this, &table_rows](const auto&... keys)
-                    {
-                        return std::apply(
-                            [this, &keys...](const auto&... rows)
-                            {
-                                return static_cast<bool>(m_having(*keys..., std::span{ rows }...));
-                            },
-                            table_rows
-                        );
-                    },
-                    group.key
-                );
-                if (!accepted)
-                    continue;
-            }
-            // GROUP BY yields one row per group; the projection only contains group columns.
-            results.push_back(group.rows.front());
-        }
-
-        return results;
-    }
-    template <size_t Level>
-    static auto make_row_pointers_(const std::vector<context_type>& rows)
-    {
-        using table_type = std::tuple_element_t<Level, std::tuple<Tables...>>;
-        using row_type = typename table_type::row_type;
-        std::vector<const row_type*> pointers;
-        pointers.reserve(rows.size());
-        for (const context_type& context : rows)
-            pointers.push_back(std::get<Level>(context.rows));
-        return pointers;
-    }
-    template <size_t... Levels>
-    static auto make_row_pointer_table_(const std::vector<context_type>& rows, std::index_sequence<Levels...>)
-    {
-        return std::make_tuple(make_row_pointers_<Levels>(rows)...);
-    }
-    template <size_t... Indices>
-    group_by_key_type make_group_by_key_(const context_type& context, std::index_sequence<Indices...>) const
-    {
-        return group_by_key_type{
-            std::addressof(context.template get<column_level_v<std::get<Indices>(GroupBy::members), context_type>>().*
-                           std::get<Indices>(GroupBy::members))...
-        };
-    }
-    static bool group_by_keys_equal_(const group_by_key_type& left, const group_by_key_type& right)
-    {
-        return group_by_keys_equal_impl_(left, right, std::make_index_sequence<GroupBy::column_count>{});
-    }
-    template <typename Left, typename Right, size_t... Indices>
-    static bool group_by_keys_equal_impl_(const Left& left, const Right& right, std::index_sequence<Indices...>)
-    {
-        return (equivalent_(*std::get<Indices>(left), *std::get<Indices>(right)) && ...);
-    }
-    // MARK: ordering
-    template <size_t Index>
-    static constexpr bool descending_at_()
-    {
-        using directions = typename OrderBy::direction_list;
-        constexpr size_t count = type_list_size<directions>::value;
-        if constexpr (count == 0)
-            return false;
-        else if constexpr (count == 1)
-            return std::is_same_v<std::decay_t<type_list_at_t<0, directions>>, desc>;
-        else
-            return std::is_same_v<std::decay_t<type_list_at_t<Index, directions>>, desc>;
-    }
-    bool compare_by_(const context_type& lhs, const context_type& rhs) const
-    {
-        if constexpr (OrderBy::by_callback)
-        {
-            return compare_by_callback_(lhs, rhs, typename OrderBy::callback_rows_list{});
-        }
-        else
-        {
-            int result = 0;
-            compare_by_columns_(lhs, rhs, result, std::make_index_sequence<OrderBy::column_count>{});
-            return result < 0;
-        }
-    }
-    template <typename... CallbackRowTypes>
-    bool compare_by_callback_(const context_type& lhs, const context_type& rhs, type_list<CallbackRowTypes...>) const
-    {
-        return static_cast<bool>(m_order_by.callback(
-            lhs.template get<row_index_of_v<CallbackRowTypes, typename Tables::row_type...>>()...,
-            rhs.template get<row_index_of_v<CallbackRowTypes, typename Tables::row_type...>>()...
-        ));
-    }
-    template <size_t... Indices>
-    void compare_by_columns_(const context_type& lhs, const context_type& rhs, int& result, std::index_sequence<Indices...>) const
-    {
-        auto compare_one = [&]<size_t Index>()
-        {
-            if (result != 0)
-                return;
-            constexpr auto column = std::get<Index>(OrderBy::members);
-            constexpr size_t level = column_level_v<column, context_type>;
-            const auto& left = lhs.template get<level>().*column;
-            const auto& right = rhs.template get<level>().*column;
-            int order = 0;
-            if (left < right)
-                order = -1;
-            else if (right < left)
-                order = 1;
-            if (order != 0)
-                result = descending_at_<Index>() ? -order : order;
-        };
-        (compare_one.template operator()<Indices>(), ...);
     }
     // MARK: projection
     template <typename T, size_t... Indices>
@@ -2133,21 +1986,16 @@ public:
         using columns = type_list_cat_all_t<argument_columns_t<TableType, Arguments>...>;
         return select_impl<
             type_list<TableType>,
-            type_list<inner>,
+            bool_list<false>,
             columns,
             no_where,
             type_list<>,
-            no_group_by,
-            no_having,
-            no_order_by
+            false
         >{
             std::tuple<TableType*>{ std::addressof(source) },
             concat_tuples_(column_values_<TableType>(arguments)...),
             no_where{},
             std::tuple<>{},
-            no_group_by{},
-            no_having{},
-            no_order_by{}
         };
     }
 private:

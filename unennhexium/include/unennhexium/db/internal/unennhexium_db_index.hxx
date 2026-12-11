@@ -595,6 +595,21 @@ public:
             ++iterator;
         }
     }
+    // Range scan over the first Prefix columns: keys whose prefix is in [low, high] (inclusive).
+    template <size_t Prefix, typename Function>
+    void for_each_prefix_range(const prefix_key_type<Prefix>& low, const prefix_key_type<Prefix>& high, Function&& function) const
+    {
+        const auto compare = prefix_compare<Prefix>{};
+        auto iterator = m_tree.lower_bound_as(low, compare);
+        while (iterator != m_tree.end())
+        {
+            if (compare_prefix_<Prefix>(iterator.key(), high) > 0)
+                break;
+            for (row_type* row : iterator.value())
+                function(row);
+            ++iterator;
+        }
+    }
     [[nodiscard]]
     size_type size() const noexcept
     {
