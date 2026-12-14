@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_VECTOR_MAP_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_VECTOR_MAP_HXX
+#include "./unennhexium_config.hxx"
 #include <algorithm>
 #include <compare>
 #include <concepts>
@@ -130,14 +131,14 @@ public:
     {
         const iterator position = find(key);
         if (position == end())
-            throw std::out_of_range{ "unennhexium::vector_map::at: key not found" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::vector_map::at: key not found" });
         return position->second;
     }
     constexpr const mapped_type& at(const key_type& key) const
     {
         const const_iterator position = find(key);
         if (position == end())
-            throw std::out_of_range{ "unennhexium::vector_map::at: key not found" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::vector_map::at: key not found" });
         return position->second;
     }
 public:

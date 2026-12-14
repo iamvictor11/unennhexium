@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_INTRUSIVE_PTR_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_INTRUSIVE_PTR_HXX
+#include "./unennhexium_config.hxx"
 #include <atomic>
 #include <cstddef>
 #include <functional>
@@ -361,6 +362,7 @@ intrusive_ptr_T<T> static_pointer_cast(const intrusive_ptr_T<U>& other) noexcept
 {
     return intrusive_ptr_T<T>{ static_cast<T*>(other.get()) };
 }
+#if UNENNHEXIUM_HAS_RTTI
 template <typename T, typename U>
 intrusive_ptr_T<T> dynamic_pointer_cast(const intrusive_ptr_T<U>& other) noexcept
 {
@@ -369,6 +371,7 @@ intrusive_ptr_T<T> dynamic_pointer_cast(const intrusive_ptr_T<U>& other) noexcep
         return intrusive_ptr_T<T>{};
     return intrusive_ptr_T<T>{ converted };
 }
+#endif
 template <typename T, typename U>
 intrusive_ptr_T<T> const_pointer_cast(const intrusive_ptr_T<U>& other) noexcept
 {
@@ -433,7 +436,9 @@ template <typename Derived, typename Counter = ::unennhexium_internal::intrusive
 using enable_intrusive_from_this = ::unennhexium_internal::enable_intrusive_from_this_T<Derived, Counter>;
 using ::unennhexium_internal::make_intrusive;
 using ::unennhexium_internal::static_pointer_cast;
+#if UNENNHEXIUM_HAS_RTTI
 using ::unennhexium_internal::dynamic_pointer_cast;
+#endif
 using ::unennhexium_internal::const_pointer_cast;
 using ::unennhexium_internal::reinterpret_pointer_cast;
 using ::unennhexium_internal::swap;

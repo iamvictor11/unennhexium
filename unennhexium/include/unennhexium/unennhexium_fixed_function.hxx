@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_FIXED_FUNCTION_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_FIXED_FUNCTION_HXX
+#include "./unennhexium_config.hxx"
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -12,11 +13,8 @@
 #include <new>
 #include <type_traits>
 #include <utility>
-#if defined(__cpp_rtti) || defined(_CPPRTTI)
+#if UNENNHEXIUM_HAS_RTTI
 #include <typeinfo>
-#define UNENNHEXIUM_FIXED_FUNCTION_RTTI 1
-#else
-#define UNENNHEXIUM_FIXED_FUNCTION_RTTI 0
 #endif
 
 namespace unennhexium_internal
@@ -96,8 +94,10 @@ private:
         copy_function copy;
         move_function move;
         destroy_function destroy;
-#if UNENNHEXIUM_FIXED_FUNCTION_RTTI
+#if UNENNHEXIUM_HAS_RTTI
         const std::type_info* typeInfo;
+#else
+        const void* typeId;
 #endif
         bool nothrow;
     };
@@ -151,8 +151,10 @@ private:
         &model_T<F>::copy,
         &model_T<F>::move,
         &model_T<F>::destroy,
-#if UNENNHEXIUM_FIXED_FUNCTION_RTTI
+#if UNENNHEXIUM_HAS_RTTI
         &typeid(F),
+#else
+        &::unennhexium_internal::type_token<F>,
 #endif
         std::is_nothrow_invocable_r_v<Ret, F&, Args...>
     };
@@ -258,13 +260,13 @@ public:
     Ret operator()(Args... args)
     {
         if (m_ops == nullptr)
-            throw std::bad_function_call{};
+            UNENNHEXIUM_THROW(std::bad_function_call{});
         return m_ops->invoke(m_storage, std::forward<Args>(args)...);
     }
     Ret operator()(Args... args) const
     {
         if (m_ops == nullptr)
-            throw std::bad_function_call{};
+            UNENNHEXIUM_THROW(std::bad_function_call{});
         return m_ops->invokeConst(m_storage, std::forward<Args>(args)...);
     }
     constexpr bool is_nothrow_invocable() const noexcept
@@ -289,17 +291,30 @@ public:
         *this = std::move(temporary);
     }
 public:
-#if UNENNHEXIUM_FIXED_FUNCTION_RTTI
+#if UNENNHEXIUM_HAS_RTTI
     const std::type_info& target_type() const noexcept
     {
         return m_ops != nullptr ? *m_ops->typeInfo : typeid(void);
+    }
+#endif
+    template <typename T>
+    bool target_is() const noexcept
+    {
+        using target_object_type = std::remove_cv_t<T>;
+        if (m_ops == nullptr)
+            return false;
+#if UNENNHEXIUM_HAS_RTTI
+        return typeid(target_object_type) == *m_ops->typeInfo;
+#else
+        return &::unennhexium_internal::type_token<target_object_type> == m_ops->typeId;
+#endif
     }
     template <typename T>
     requires (std::is_object_v<T>)
     T* target() noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || typeid(target_object_type) != *m_ops->typeInfo)
+        if (!target_is<target_object_type>())
             return nullptr;
         return fixed_function_detail::object_at<target_object_type>(m_storage);
     }
@@ -308,11 +323,10 @@ public:
     const T* target() const noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || typeid(target_object_type) != *m_ops->typeInfo)
+        if (!target_is<target_object_type>())
             return nullptr;
         return fixed_function_detail::const_object_at<target_object_type>(m_storage);
     }
-#endif
 private:
     template <typename F, typename... CArgs>
     void emplace_(CArgs&&... args)
@@ -396,6 +410,5 @@ namespace unennhexium
 template <typename Signature, size_t Capacity, size_t Alignment = alignof(std::max_align_t)>
 using fixed_function = ::unennhexium_internal::fixed_function_T<Signature, Capacity, Alignment>;
 }
-#undef UNENNHEXIUM_FIXED_FUNCTION_RTTI
 
 #endif

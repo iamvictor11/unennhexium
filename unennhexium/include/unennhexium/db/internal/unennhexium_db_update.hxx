@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_DB_INTERNAL_UNENNHEXIUM_DB_UPDATE_HXX
 #define UNENNHEXIUM_DB_INTERNAL_UNENNHEXIUM_DB_UPDATE_HXX
+#include "../../unennhexium_config.hxx"
 #include "./unennhexium_db_select.hxx"
 #include <concepts>
 #include <cstddef>
@@ -124,14 +125,14 @@ private:
             // Indexes key on column values, so take the row out before mutating it and put it back
             // afterwards (this also handles updates that change indexed columns).
             table.unindex_row_(*row);
-            try
+UNENNHEXIUM_TRY
             {
                 apply_(*row, std::make_index_sequence<assignment_count>{});
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 table.index_row_(*row);
-                throw;
+UNENNHEXIUM_RETHROW;
             }
             table.index_row_(*row);
         }

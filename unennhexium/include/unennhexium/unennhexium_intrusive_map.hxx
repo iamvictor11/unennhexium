@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_INTRUSIVE_MAP_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_INTRUSIVE_MAP_HXX
+#include "./unennhexium_config.hxx"
 #include <cassert>
 #include <cstddef>
 #include <functional>
@@ -237,14 +238,14 @@ public:
     {
         const const_iterator position = find_const_(key);
         if (position.m_node == nullptr)
-            throw std::out_of_range{ "unennhexium::intrusive_map::at: key not found" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::intrusive_map::at: key not found" });
         return static_cast<reference>(*const_cast<node_type*>(position.m_node));
     }
     constexpr const_reference at(const key_type& key) const
     {
         const const_iterator position = find_const_(key);
         if (position.m_node == nullptr)
-            throw std::out_of_range{ "unennhexium::intrusive_map::at: key not found" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::intrusive_map::at: key not found" });
         return static_cast<const_reference>(*position.m_node);
     }
 public:

@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_FIXED_STRING_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_FIXED_STRING_HXX
+#include "./unennhexium_config.hxx"
 #include <cassert>
 #include <compare>
 #include <concepts>
@@ -688,7 +689,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "unennhexium::basic_fixed_string::at: index out of range" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::basic_fixed_string::at: index out of range" });
         return index;
     }
     static constexpr void assign_chars_(pointer dest, const size_type count, const value_type ch) noexcept

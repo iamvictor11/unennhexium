@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_SMALL_VECTOR_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_SMALL_VECTOR_HXX
+#include "./unennhexium_config.hxx"
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -176,15 +177,15 @@ public:
                 steal_from_(other);
                 return;
             }
-            try
+UNENNHEXIUM_TRY
             {
                 move_elements_from_(other);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_elements_();
                 release_storage_();
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -252,7 +253,7 @@ public:
     requires (std::copy_constructible<value_type>)
     {
         if (count > max_size_())
-            throw std::length_error{ "unennhexium::small_vector::assign: count exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::assign: count exceeds max_size" });
         if (count == 0)
         {
             destroy_elements_();
@@ -262,14 +263,14 @@ public:
         {
             const size_type new_capacity = grown_capacity_(count);
             pointer buffer = allocate_(new_capacity);
-            try
+UNENNHEXIUM_TRY
             {
                 fill_into_(buffer, count, value);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 deallocate_(buffer, new_capacity);
-                throw;
+UNENNHEXIUM_RETHROW;
             }
             destroy_elements_();
             release_storage_();
@@ -304,7 +305,7 @@ public:
                 assert(distance >= 0 && "unennhexium::small_vector::assign: invalid range");
                 const size_type count = static_cast<size_type>(distance);
                 if (count > max_size_())
-                    throw std::length_error{ "unennhexium::small_vector::assign: range exceeds max_size" };
+                    UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::assign: range exceeds max_size" });
                 if (count > m_capacity)
                 {
                     const size_type new_capacity = grown_capacity_(count);
@@ -384,7 +385,7 @@ public:
         if (new_capacity <= m_capacity)
             return;
         if (new_capacity > max_size_())
-            throw std::length_error{ "unennhexium::small_vector::reserve: capacity exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::reserve: capacity exceeds max_size" });
         reallocate_(new_capacity);
     }
     constexpr void shrink_to_fit()
@@ -436,7 +437,7 @@ public:
         {
             const size_type needed = m_size + 1;
             if (needed > max_size_())
-                throw std::length_error{ "unennhexium::small_vector::emplace: size exceeds max_size" };
+                UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::emplace: size exceeds max_size" });
             if (index == m_size)
                 return grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
             value_type value = make_value_(std::forward<Args>(args)...);
@@ -460,7 +461,7 @@ public:
         if (count == 0)
             return ptr_at_(index);
         if (count > max_size_() - m_size)
-            throw std::length_error{ "unennhexium::small_vector::insert: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::insert: size exceeds max_size" });
         const value_type value_copy { value };
         ensure_capacity_(m_size + count);
         insert_fill_(index, count, value_copy);
@@ -476,7 +477,7 @@ public:
         if (inserted.m_size == 0)
             return ptr_at_(index);
         if (inserted.m_size > max_size_() - m_size)
-            throw std::length_error{ "unennhexium::small_vector::insert: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::insert: size exceeds max_size" });
         ensure_capacity_(m_size + inserted.m_size);
         insert_copy_(index, inserted);
         return ptr_at_(index);
@@ -543,7 +544,7 @@ public:
         }
         const size_type needed = m_size + 1;
         if (needed > max_size_())
-            throw std::length_error{ "unennhexium::small_vector::emplace_back: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::emplace_back: size exceeds max_size" });
         return *grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
     }
     template <std::ranges::input_range Range>
@@ -601,7 +602,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "unennhexium::small_vector::at: index out of range" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::small_vector::at: index out of range" });
         return index;
     }
     static constexpr size_type min_of_(const size_type lhs, const size_type rhs) noexcept
@@ -712,16 +713,16 @@ private:
             }
         }
         size_type built = 0;
-        try
+UNENNHEXIUM_TRY
         {
             for (; built < count; ++built)
                 construct_at_(dest + built, value);
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             for (size_type i = built; i > 0; --i)
                 destroy_at_(dest + i - 1);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
     }
     constexpr void relocate_into_(pointer dest, pointer src, const size_type count)
@@ -744,7 +745,7 @@ private:
         else
         {
             size_type built = 0;
-            try
+UNENNHEXIUM_TRY
             {
                 for (; built < count; ++built)
                 {
@@ -754,11 +755,11 @@ private:
                         construct_at_(dest + built, src[built]);
                 }
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 for (size_type i = built; i > 0; --i)
                     destroy_at_(dest + i - 1);
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -782,16 +783,16 @@ private:
         else
         {
             size_type built = 0;
-            try
+UNENNHEXIUM_TRY
             {
                 for (; built < count; ++built)
                     construct_at_(dest + built, src[built]);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 for (size_type i = built; i > 0; --i)
                     destroy_at_(dest + i - 1);
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -812,14 +813,14 @@ private:
         assert(new_capacity > InlineCapacity && "unennhexium::small_vector: a reallocation must use the heap");
         assert(new_capacity >= m_size && "unennhexium::small_vector: a reallocation below the current size");
         pointer buffer = allocate_(new_capacity);
-        try
+UNENNHEXIUM_TRY
         {
             relocate_into_(buffer, data_(), m_size);
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             deallocate_(buffer, new_capacity);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         const size_type count = m_size;
         destroy_range_(0, count);
@@ -844,7 +845,7 @@ private:
         if (needed <= m_capacity)
             return;
         if (needed > max_size_())
-            throw std::length_error{ "unennhexium::small_vector: requested size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector: requested size exceeds max_size" });
         reallocate_(grown_capacity_(needed));
     }
     constexpr void fill_append_(const size_type count, const_reference value)
@@ -869,16 +870,16 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (; m_size < count; ++m_size)
                     place_at_(m_size, value);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_range_(old_size, m_size);
                 m_size = old_size;
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -904,16 +905,16 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (; m_size < count; ++m_size)
                     place_at_(m_size);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_range_(old_size, m_size);
                 m_size = old_size;
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -971,25 +972,25 @@ private:
     constexpr pointer grow_emplace_back_(const size_type new_capacity, Args&&... args)
     {
         pointer buffer = allocate_(new_capacity);
-        try
+UNENNHEXIUM_TRY
         {
             construct_at_(buffer + m_size, std::forward<Args>(args)...);
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             deallocate_(buffer, new_capacity);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         const size_type count = m_size;
-        try
+UNENNHEXIUM_TRY
         {
             relocate_into_(buffer, data_(), count);
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             destroy_at_(buffer + count);
             deallocate_(buffer, new_capacity);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         destroy_range_(0, count);
         release_storage_();
@@ -1016,7 +1017,7 @@ private:
         const size_type old_size = m_size;
         const size_type total = old_size + count;
         size_type position = total;
-        try
+UNENNHEXIUM_TRY
         {
             while (position > index)
             {
@@ -1039,11 +1040,11 @@ private:
                 }
             }
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             const size_type first_constructed = position + 1 > old_size ? position + 1 : old_size;
             destroy_range_(first_constructed, total);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         m_size = total;
     }
@@ -1068,7 +1069,7 @@ private:
         const size_type total = old_size + count;
         const_pointer source = inserted.data_();
         size_type position = total;
-        try
+UNENNHEXIUM_TRY
         {
             while (position > index)
             {
@@ -1091,11 +1092,11 @@ private:
                 }
             }
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             const size_type first_constructed = position + 1 > old_size ? position + 1 : old_size;
             destroy_range_(first_constructed, total);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         m_size = total;
     }
@@ -1210,7 +1211,7 @@ private:
                 assert(distance >= 0 && "unennhexium::small_vector: invalid range");
                 const size_type count = static_cast<size_type>(distance);
                 if (count > max_size_())
-                    throw std::length_error{ "unennhexium::small_vector: range exceeds max_size" };
+                    UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector: range exceeds max_size" });
                 if (count > InlineCapacity)
                 {
                     pointer buffer = allocate_(count);
@@ -1223,16 +1224,16 @@ private:
                 return;
             }
         }
-        try
+UNENNHEXIUM_TRY
         {
             for (; first != last; ++first)
                 emplace_back(*first);
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             destroy_elements_();
             release_storage_();
-            throw;
+UNENNHEXIUM_RETHROW;
         }
     }
     constexpr void copy_from_(const small_vector_T& other)
@@ -1241,14 +1242,14 @@ private:
         if (count > InlineCapacity)
         {
             pointer buffer = allocate_(count);
-            try
+UNENNHEXIUM_TRY
             {
                 copy_into_(buffer, other.data_(), count);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 deallocate_(buffer, count);
-                throw;
+UNENNHEXIUM_RETHROW;
             }
             m_heap = buffer;
             m_capacity = count;
@@ -1265,14 +1266,14 @@ private:
         {
             const size_type new_capacity = grown_capacity_(count);
             pointer buffer = allocate_(new_capacity);
-            try
+UNENNHEXIUM_TRY
             {
                 copy_into_(buffer, other.data_(), count);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 deallocate_(buffer, new_capacity);
-                throw;
+UNENNHEXIUM_RETHROW;
             }
             destroy_elements_();
             release_storage_();

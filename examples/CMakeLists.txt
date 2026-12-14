@@ -39,6 +39,8 @@ function(target_setup TARGET_NAME)
             -ffunction-sections
             -fdata-sections
         >
+        -fno-exceptions
+        -fno-rtti
     )
     target_link_options(${TARGET_NAME}
     PRIVATE

@@ -3,7 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_SMALL_STRING_FORMAT_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_SMALL_STRING_FORMAT_HXX
-#include "unennhexium/unennhexium_small_string.hxx"
+#include "./unennhexium_small_string.hxx"
 #include <version>
 
 // MARK: format

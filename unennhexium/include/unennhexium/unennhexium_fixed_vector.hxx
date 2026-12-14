@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_FIXED_VECTOR_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_FIXED_VECTOR_HXX
+#include "./unennhexium_config.hxx"
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -505,7 +506,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "unennhexium::fixed_vector::at: index out of range" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::fixed_vector::at: index out of range" });
         return index;
     }
     constexpr void destroy_to_(const size_type count) noexcept
@@ -573,15 +574,15 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (; m_size < count; ++m_size)
                     place_at_(m_size);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_all_();
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -606,15 +607,15 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (; m_size < count; ++m_size)
                     place_at_(m_size, value_copy);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_all_();
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -637,15 +638,15 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (; m_size < other.m_size; ++m_size)
                     place_at_(m_size, other[m_size]);
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_all_();
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -669,15 +670,15 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (; m_size < other.m_size; ++m_size)
                     place_at_(m_size, std::move(other[m_size]));
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_all_();
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
         other.destroy_all_();
@@ -756,7 +757,7 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (; first != last; ++first)
                 {
@@ -765,10 +766,10 @@ private:
                     ++m_size;
                 }
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_all_();
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }
@@ -795,7 +796,7 @@ private:
         }
         else
         {
-            try
+UNENNHEXIUM_TRY
             {
                 for (size_type i = first; i < last; ++i)
                 {
@@ -803,10 +804,10 @@ private:
                     ++m_size;
                 }
             }
-            catch (...)
+UNENNHEXIUM_CATCH_ALL
             {
                 destroy_all_();
-                throw;
+UNENNHEXIUM_RETHROW;
             }
         }
     }

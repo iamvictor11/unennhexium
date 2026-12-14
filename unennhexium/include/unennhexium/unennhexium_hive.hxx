@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_HIVE_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_HIVE_HXX
+#include "./unennhexium_config.hxx"
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -492,7 +493,7 @@ public:
         if (count <= m_capacity)
             return;
         if (count > max_size())
-            throw std::length_error{ "unennhexium::hive::reserve: count exceeds max_size()" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::hive::reserve: count exceeds max_size()" });
         while (m_capacity < count)
         {
             block_type* block = create_block_(next_block_capacity_());
@@ -554,7 +555,7 @@ public:
             m_limits = limits;
             return;
         }
-        try
+UNENNHEXIUM_TRY
         {
             block_type* block = m_sentinel.next;
             while (block != &m_sentinel)
@@ -575,12 +576,12 @@ public:
                 block = next;
             }
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             renumber_blocks_();
             rebuild_free_list_();
             m_append_block = first_not_full_block_();
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         m_limits = limits;
         renumber_blocks_();
@@ -878,15 +879,15 @@ private:
         block_type* block = block_allocator_traits::allocate(block_alloc, 1);
         std::construct_at(block);
         slot_allocator slot_alloc { m_alloc };
-        try
+UNENNHEXIUM_TRY
         {
             block->slots = slot_allocator_traits::allocate(slot_alloc, capacity);
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             std::destroy_at(block);
             block_allocator_traits::deallocate(block_alloc, block, 1);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         block->capacity = capacity;
         for (size_type index = 0; index < capacity; ++index)
@@ -935,18 +936,18 @@ private:
         }
         std::vector<block_type*> replacements;
         replacements.reserve(capacities.size());
-        try
+UNENNHEXIUM_TRY
         {
             for (const size_type capacity : capacities)
                 replacements.push_back(allocate_block_(capacity));
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             for (block_type* replacement : replacements)
                 destroy_block_(replacement);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
-        try
+UNENNHEXIUM_TRY
         {
             block_type* target = replacements.front();
             size_type target_index = 0;
@@ -974,7 +975,7 @@ private:
                 ++target_slot;
             }
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             for (block_type* replacement : replacements)
             {
@@ -983,7 +984,7 @@ private:
             }
             for (block_type* replacement : replacements)
                 destroy_block_(replacement);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         block_type* first = replacements.front();
         block_type* last = replacements.back();
@@ -1199,14 +1200,14 @@ private:
         {
             node = append_node_(block, index, created);
         }
-        try
+UNENNHEXIUM_TRY
         {
             allocator_traits::construct(m_alloc, element_pointer_(node), std::forward<Args>(args)...);
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             rollback_node_(node, block, index, reused, created, previous_append_block);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         node->occupied = true;
         node->owner = block;
@@ -1282,7 +1283,7 @@ private:
         for (const block_type* block = other.m_sentinel.next; block != &other.m_sentinel; block = block->next)
         {
             if ((block->size != 0) && (!is_within_limits_(block->capacity, m_limits)))
-                throw std::length_error{ "unennhexium::hive::splice: active block capacity is outside the limits" };
+                UNENNHEXIUM_THROW(std::length_error{ "unennhexium::hive::splice: active block capacity is outside the limits" });
         }
         block_type* block = other.m_sentinel.next;
         while (block != &other.m_sentinel)

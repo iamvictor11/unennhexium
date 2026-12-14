@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_DB_INTERNAL_UNENNHEXIUM_DB_INDEX_HXX
 #define UNENNHEXIUM_DB_INTERNAL_UNENNHEXIUM_DB_INDEX_HXX
+#include "../../unennhexium_config.hxx"
 #include "./unennhexium_db_schema.hxx"
 #include <algorithm>
 #include <cstddef>
@@ -460,7 +461,7 @@ private:
             return;
         node_type* root = clone_node_(other.m_root);
         std::vector<node_type*> leaves;
-        try
+UNENNHEXIUM_TRY
         {
             collect_leaves_(root, leaves);
             node_type* previous = nullptr;
@@ -472,10 +473,10 @@ private:
                 previous = leaf;
             }
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             release_nodes_(root);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         m_root = root;
         m_head = leaves.front();
@@ -486,7 +487,7 @@ private:
     {
         node_type* node = new node_type{};
         node->leaf = source->leaf;
-        try
+UNENNHEXIUM_TRY
         {
             node->keys = source->keys;
             node->values = source->values;
@@ -497,10 +498,10 @@ private:
                     node->children.push_back(clone_node_(child));
             }
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             release_nodes_(node);
-            throw;
+UNENNHEXIUM_RETHROW;
         }
         return node;
     }

@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_SMALL_STRING_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_SMALL_STRING_HXX
+#include "./unennhexium_config.hxx"
 #include <cassert>
 #include <compare>
 #include <concepts>
@@ -228,7 +229,7 @@ public:
     constexpr basic_small_string_T& assign(const size_type count, const value_type ch)
     {
         if (count > max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string::assign: count exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::assign: count exceeds max_size" });
         ensure_capacity_(count);
         assign_chars_(data_(), count, ch);
         m_size = count;
@@ -306,7 +307,7 @@ public:
         if (new_capacity <= m_capacity)
             return;
         if (new_capacity > max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string::reserve: capacity exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::reserve: capacity exceeds max_size" });
         reallocate_(new_capacity);
     }
     constexpr void shrink_to_fit()
@@ -360,7 +361,7 @@ public:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "unennhexium::basic_small_string::insert: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::insert: size exceeds max_size" });
         if (m_size + count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(m_size + count);
@@ -461,7 +462,7 @@ public:
     constexpr void push_back(const value_type ch)
     {
         if (m_size == max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string::push_back: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::push_back: size exceeds max_size" });
         ensure_capacity_(m_size + 1);
         traits_type::assign(data_()[m_size], ch);
         ++m_size;
@@ -478,7 +479,7 @@ public:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "unennhexium::basic_small_string::append: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::append: size exceeds max_size" });
         ensure_capacity_(m_size + count);
         assign_chars_(data_() + m_size, count, ch);
         m_size += count;
@@ -807,7 +808,7 @@ public:
     constexpr void resize(const size_type count)
     {
         if (count > max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string::resize: count exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::resize: count exceeds max_size" });
         if (count > m_size)
         {
             ensure_capacity_(count);
@@ -819,7 +820,7 @@ public:
     constexpr void resize(const size_type count, const value_type ch)
     {
         if (count > max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string::resize: count exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::resize: count exceeds max_size" });
         if (count > m_size)
         {
             ensure_capacity_(count);
@@ -832,7 +833,7 @@ public:
     constexpr void resize_and_overwrite(const size_type count, Operation op)
     {
         if (count > max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string::resize_and_overwrite: count exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::resize_and_overwrite: count exceeds max_size" });
         ensure_capacity_(count);
         if (count > m_size)
             assign_chars_(data_() + m_size, count - m_size, value_type{});
@@ -928,7 +929,7 @@ private:
     constexpr size_type checked_(const size_type index) const
     {
         if (index >= m_size)
-            throw std::out_of_range{ "unennhexium::basic_small_string::at: index out of range" };
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::basic_small_string::at: index out of range" });
         return index;
     }
     static constexpr size_type length_of_(const_pointer s) noexcept
@@ -999,7 +1000,7 @@ private:
         if (needed <= m_capacity)
             return;
         if (needed > max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string: requested size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string: requested size exceeds max_size" });
         reallocate_(grown_capacity_(needed));
     }
     static constexpr void assign_chars_(pointer dest, const size_type count, const value_type ch) noexcept
@@ -1052,7 +1053,7 @@ private:
     constexpr basic_small_string_T& assign_ptr_(const_pointer s, const size_type count)
     {
         if (count > max_size_())
-            throw std::length_error{ "unennhexium::basic_small_string::assign: count exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::assign: count exceeds max_size" });
         if (count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(count);
@@ -1077,7 +1078,7 @@ private:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "unennhexium::basic_small_string::append: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::append: size exceeds max_size" });
         if (m_size + count > m_capacity)
         {
             const size_type new_capacity = grown_capacity_(m_size + count);
@@ -1143,7 +1144,7 @@ private:
         if (count == 0)
             return *this;
         if (count > max_size_() - m_size)
-            throw std::length_error{ "unennhexium::basic_small_string::insert: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::insert: size exceeds max_size" });
         if (std::is_constant_evaluated() || inside_storage_(s))
         {
             const basic_small_string_T temp { s, count, m_alloc };
@@ -1193,7 +1194,7 @@ private:
         assert(pos <= m_size && "unennhexium::basic_small_string::replace: position out of range");
         const size_type removed = min_of_(count, m_size - pos);
         if (text_count > max_size_() - (m_size - removed))
-            throw std::length_error{ "unennhexium::basic_small_string::replace: size exceeds max_size" };
+            UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::replace: size exceeds max_size" });
         if (text_count > 0 && (std::is_constant_evaluated() || inside_storage_(text)))
         {
             const basic_small_string_T temp { text, text_count, m_alloc };
@@ -1278,15 +1279,15 @@ private:
                 return;
             }
         }
-        try
+UNENNHEXIUM_TRY
         {
             for (; first != last; ++first)
                 push_back(static_cast<value_type>(*first));
         }
-        catch (...)
+UNENNHEXIUM_CATCH_ALL
         {
             release_storage_();
-            throw;
+UNENNHEXIUM_RETHROW;
         }
     }
 };

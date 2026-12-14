@@ -3,6 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_SMALL_FUNCTION_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_SMALL_FUNCTION_HXX
+#include "./unennhexium_config.hxx"
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -12,11 +13,8 @@
 #include <new>
 #include <type_traits>
 #include <utility>
-#if defined(__cpp_rtti) || defined(_CPPRTTI)
+#if UNENNHEXIUM_HAS_RTTI
 #include <typeinfo>
-#define UNENNHEXIUM_SMALL_FUNCTION_RTTI 1
-#else
-#define UNENNHEXIUM_SMALL_FUNCTION_RTTI 0
 #endif
 
 namespace unennhexium_internal
@@ -77,17 +75,17 @@ F* allocate_target(CArgs&&... args)
         memory = ::operator new(sizeof(F), std::align_val_t{ alignof(F) });
     else
         memory = ::operator new(sizeof(F));
-    try
+UNENNHEXIUM_TRY
     {
         return std::construct_at(static_cast<F*>(memory), std::forward<CArgs>(args)...);
     }
-    catch (...)
+UNENNHEXIUM_CATCH_ALL
     {
         if constexpr (alignof(F) > default_new_alignment)
             ::operator delete(memory, std::align_val_t{ alignof(F) });
         else
             ::operator delete(memory);
-        throw;
+UNENNHEXIUM_RETHROW;
     }
 }
 
@@ -142,8 +140,10 @@ private:
         destroy_function destroy;
         object_function object;
         const_object_function constObject;
-#if UNENNHEXIUM_SMALL_FUNCTION_RTTI
+#if UNENNHEXIUM_HAS_RTTI
         const std::type_info* typeInfo;
+#else
+        const void* typeId;
 #endif
         bool nothrow;
     };
@@ -231,8 +231,10 @@ private:
         &model_T<F>::destroy,
         &model_T<F>::object,
         &model_T<F>::const_object,
-#if UNENNHEXIUM_SMALL_FUNCTION_RTTI
+#if UNENNHEXIUM_HAS_RTTI
         &typeid(F),
+#else
+        &::unennhexium_internal::type_token<F>,
 #endif
         std::is_nothrow_invocable_r_v<Ret, F&, Args...>
     };
@@ -336,13 +338,13 @@ public:
     Ret operator()(Args... args)
     {
         if (m_ops == nullptr)
-            throw std::bad_function_call{};
+            UNENNHEXIUM_THROW(std::bad_function_call{});
         return m_ops->invoke(m_storage, std::forward<Args>(args)...);
     }
     Ret operator()(Args... args) const
     {
         if (m_ops == nullptr)
-            throw std::bad_function_call{};
+            UNENNHEXIUM_THROW(std::bad_function_call{});
         return m_ops->invokeConst(m_storage, std::forward<Args>(args)...);
     }
     constexpr bool is_nothrow_invocable() const noexcept
@@ -367,17 +369,30 @@ public:
         *this = std::move(temporary);
     }
 public:
-#if UNENNHEXIUM_SMALL_FUNCTION_RTTI
+#if UNENNHEXIUM_HAS_RTTI
     const std::type_info& target_type() const noexcept
     {
         return m_ops != nullptr ? *m_ops->typeInfo : typeid(void);
+    }
+#endif
+    template <typename T>
+    bool target_is() const noexcept
+    {
+        using target_object_type = std::remove_cv_t<T>;
+        if (m_ops == nullptr)
+            return false;
+#if UNENNHEXIUM_HAS_RTTI
+        return typeid(target_object_type) == *m_ops->typeInfo;
+#else
+        return &::unennhexium_internal::type_token<target_object_type> == m_ops->typeId;
+#endif
     }
     template <typename T>
     requires (std::is_object_v<T>)
     T* target() noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || typeid(target_object_type) != *m_ops->typeInfo)
+        if (!target_is<target_object_type>())
             return nullptr;
         return static_cast<target_object_type*>(m_ops->object(m_storage));
     }
@@ -386,11 +401,10 @@ public:
     const T* target() const noexcept
     {
         using target_object_type = std::remove_cv_t<T>;
-        if (m_ops == nullptr || typeid(target_object_type) != *m_ops->typeInfo)
+        if (!target_is<target_object_type>())
             return nullptr;
         return static_cast<const target_object_type*>(m_ops->constObject(m_storage));
     }
-#endif
 private:
     template <typename F, typename... CArgs>
     constexpr void emplace_(CArgs&&... args)
@@ -485,6 +499,5 @@ template <typename Signature, size_t InlineCapacity, size_t Alignment = alignof(
 using small_function = ::unennhexium_internal::small_function_T<Signature, InlineCapacity, Alignment>;
 }
 
-#undef UNENNHEXIUM_SMALL_FUNCTION_RTTI
 
 #endif

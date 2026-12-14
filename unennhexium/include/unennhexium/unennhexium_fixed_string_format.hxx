@@ -3,7 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_UNENNHEXIUM_FIXED_STRING_FORMAT_HXX
 #define UNENNHEXIUM_UNENNHEXIUM_FIXED_STRING_FORMAT_HXX
-#include "unennhexium/unennhexium_fixed_string.hxx"
+#include "./unennhexium_fixed_string.hxx"
 #include <version>
 
 // MARK: format
