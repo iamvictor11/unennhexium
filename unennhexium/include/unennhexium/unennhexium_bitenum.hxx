@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 廖宇康(夏空真宇/iamvictor)
 // License: MIT (see LICENSE)
-#ifndef UNENNHEXIUM_ETC_UNENNHEXIUM_ETC_BITENUM_HXX
-#define UNENNHEXIUM_ETC_UNENNHEXIUM_ETC_BITENUM_HXX
+#ifndef UNENNHEXIUM_UNENNHEXIUM_BITENUM_HXX
+#define UNENNHEXIUM_UNENNHEXIUM_BITENUM_HXX
+#include "./unennhexium_config.hxx"
+#include <array>
 #include <bitset>
 #include <cstddef>
+#include <cstdint>
 #include <initializer_list>
+#include <limits>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 
@@ -29,163 +34,360 @@ class bitenum_T final
 public:
     using enum_type = T;
     using bitset_type = std::bitset<static_cast<size_t>(MAX_ENUM)>;
-    using reference = typename bitset_type::reference;
+    class reference;
     static constexpr size_t bit_count = static_cast<size_t>(MAX_ENUM);
 private:
-    bitset_type m_bits {};
+    using word_type = std::uint64_t;
+    static constexpr size_t word_bits = 64;
+    static constexpr size_t word_count = (bit_count + word_bits - 1) / word_bits;
+    static constexpr word_type word_mask = ~word_type{ 0 };
+    static constexpr size_t last_word_bits = bit_count % word_bits;
+    static constexpr word_type last_word_mask =
+        last_word_bits == 0 ? word_mask : ((word_type{ 1 } << last_word_bits) - 1);
+    std::array<word_type, word_count> m_words {};
 private:
-    static size_t bit_index(const T value) noexcept
+    static constexpr size_t bit_index(const T value) noexcept
     {
         return static_cast<size_t>(value);
     }
+    static constexpr void check_position_(const size_t position)
+    {
+        if (position >= bit_count)
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::bitenum: position out of range" });
+    }
+    constexpr bool bit_at_(const size_t position) const noexcept
+    {
+        return ((m_words[position / word_bits] >> (position % word_bits)) & word_type{ 1 }) != 0;
+    }
+    constexpr void set_bit_(const size_t position, const bool value) noexcept
+    {
+        const word_type mask = word_type{ 1 } << (position % word_bits);
+        if (value)
+            m_words[position / word_bits] |= mask;
+        else
+            m_words[position / word_bits] &= ~mask;
+    }
+    constexpr void flip_bit_(const size_t position) noexcept
+    {
+        m_words[position / word_bits] ^= word_type{ 1 } << (position % word_bits);
+    }
+    constexpr void trim_() noexcept
+    {
+        if constexpr (last_word_bits != 0)
+            m_words[word_count - 1] &= last_word_mask;
+    }
+    template <typename UnsignedInteger>
+    constexpr UnsignedInteger to_integral_() const
+    {
+        static_assert(std::is_unsigned_v<UnsignedInteger>);
+        constexpr size_t digits = static_cast<size_t>(std::numeric_limits<UnsignedInteger>::digits);
+        UnsignedInteger result = 0;
+        for (size_t index = 0; index < bit_count; ++index)
+        {
+            if (!bit_at_(index))
+                continue;
+            if (index >= digits)
+                UNENNHEXIUM_THROW(std::overflow_error{ "unennhexium::bitenum: value does not fit" });
+            result |= static_cast<UnsignedInteger>(UnsignedInteger{ 1 } << index);
+        }
+        return result;
+    }
 public:
-    bitenum_T() noexcept = default;
-    bitenum_T(const bitenum_T& other) noexcept = default;
-    bitenum_T(bitenum_T&& other) noexcept = default;
-    bitenum_T& operator=(const bitenum_T& other) noexcept = default;
-    bitenum_T& operator=(bitenum_T&& other) noexcept = default;
-    ~bitenum_T() noexcept = default;
-    bitenum_T(std::initializer_list<T> values)
+    class reference final
+    {
+        friend class bitenum_T;
+    private:
+        word_type* m_word;
+        word_type m_mask;
+        constexpr reference(word_type& word, const size_t offset) noexcept :
+            m_word{ &word }, m_mask{ word_type{ 1 } << offset } {}
+    public:
+        constexpr reference(const reference& other) noexcept = default;
+        constexpr reference& operator=(const reference& other) noexcept
+        {
+            return *this = static_cast<bool>(other);
+        }
+        constexpr reference& operator=(const bool value) noexcept
+        {
+            if (value)
+                *m_word |= m_mask;
+            else
+                *m_word &= ~m_mask;
+            return *this;
+        }
+        constexpr bool operator~() const noexcept
+        {
+            return (*m_word & m_mask) == 0;
+        }
+        constexpr operator bool() const noexcept
+        {
+            return (*m_word & m_mask) != 0;
+        }
+        constexpr reference& flip() noexcept
+        {
+            *m_word ^= m_mask;
+            return *this;
+        }
+        constexpr reference& operator&=(const bool value) noexcept
+        {
+            if (!value)
+                *m_word &= ~m_mask;
+            return *this;
+        }
+        constexpr reference& operator|=(const bool value) noexcept
+        {
+            if (value)
+                *m_word |= m_mask;
+            return *this;
+        }
+        constexpr reference& operator^=(const bool value) noexcept
+        {
+            if (value)
+                *m_word ^= m_mask;
+            return *this;
+        }
+    };
+public:
+    constexpr bitenum_T() noexcept = default;
+    constexpr bitenum_T(const bitenum_T& other) noexcept = default;
+    constexpr bitenum_T(bitenum_T&& other) noexcept = default;
+    constexpr bitenum_T& operator=(const bitenum_T& other) noexcept = default;
+    constexpr bitenum_T& operator=(bitenum_T&& other) noexcept = default;
+    constexpr ~bitenum_T() noexcept = default;
+    constexpr bitenum_T(std::initializer_list<T> values)
     {
         for (const T value : values)
-            m_bits.set(bit_index(value));
+            set(value);
     }
-    bitenum_T(const bitset_type& bits) noexcept :
-        m_bits{ bits } {}
+    bitenum_T(const bitset_type& bits) noexcept
+    {
+        for (size_t index = 0; index < bit_count; ++index)
+            if (bits[index])
+                set_bit_(index, true);
+    }
 public:
-    bool operator[](const T position) const noexcept
+    constexpr bool operator[](const T position) const noexcept
     {
-        return m_bits[bit_index(position)];
+        return bit_at_(bit_index(position));
     }
-    reference operator[](const T position) noexcept
+    constexpr reference operator[](const T position) noexcept
     {
-        return m_bits[bit_index(position)];
+        const size_t index = bit_index(position);
+        return reference{ m_words[index / word_bits], index % word_bits };
     }
-    bool test(const T position) const
+    constexpr bool test(const T position) const
     {
-        return m_bits.test(bit_index(position));
+        const size_t index = bit_index(position);
+        check_position_(index);
+        return bit_at_(index);
     }
-    bitenum_T& set() noexcept
+    constexpr bitenum_T& set() noexcept
     {
-        m_bits.set();
+        for (word_type& word : m_words)
+            word = word_mask;
+        trim_();
         return *this;
     }
-    bitenum_T& set(const T position, const bool value = true)
+    constexpr bitenum_T& set(const T position, const bool value = true)
     {
-        m_bits.set(bit_index(position), value);
+        const size_t index = bit_index(position);
+        check_position_(index);
+        set_bit_(index, value);
         return *this;
     }
-    bitenum_T& reset() noexcept
+    constexpr bitenum_T& reset() noexcept
     {
-        m_bits.reset();
+        for (word_type& word : m_words)
+            word = 0;
         return *this;
     }
-    bitenum_T& reset(const T position)
+    constexpr bitenum_T& reset(const T position)
     {
-        m_bits.reset(bit_index(position));
+        const size_t index = bit_index(position);
+        check_position_(index);
+        set_bit_(index, false);
         return *this;
     }
-    bitenum_T& flip() noexcept
+    constexpr bitenum_T& flip() noexcept
     {
-        m_bits.flip();
+        for (word_type& word : m_words)
+            word = ~word;
+        trim_();
         return *this;
     }
-    bitenum_T& flip(const T position)
+    constexpr bitenum_T& flip(const T position)
     {
-        m_bits.flip(bit_index(position));
+        const size_t index = bit_index(position);
+        check_position_(index);
+        flip_bit_(index);
         return *this;
     }
-    size_t count() const noexcept
+    constexpr size_t count() const noexcept
     {
-        return m_bits.count();
+        size_t result = 0;
+        for (const word_type word : m_words)
+        {
+            word_type value = word;
+            while (value != 0)
+            {
+                value &= value - 1;
+                ++result;
+            }
+        }
+        return result;
     }
     constexpr size_t size() const noexcept
     {
         return bit_count;
     }
-    bool all() const noexcept
+    constexpr bool all() const noexcept
     {
-        return m_bits.all();
+        for (size_t index = 0; index + 1 < word_count; ++index)
+            if (m_words[index] != word_mask)
+                return false;
+        return m_words[word_count - 1] == last_word_mask;
     }
-    bool any() const noexcept
+    constexpr bool any() const noexcept
     {
-        return m_bits.any();
+        for (const word_type word : m_words)
+            if (word != 0)
+                return true;
+        return false;
     }
-    bool none() const noexcept
+    constexpr bool none() const noexcept
     {
-        return m_bits.none();
+        return !any();
     }
-    unsigned long to_ulong() const
+    constexpr unsigned long to_ulong() const
     {
-        return m_bits.to_ulong();
+        return to_integral_<unsigned long>();
     }
-    unsigned long long to_ullong() const
+    constexpr unsigned long long to_ullong() const
     {
-        return m_bits.to_ullong();
+        return to_integral_<unsigned long long>();
     }
     template <typename CharT = char, typename Traits = std::char_traits<CharT>, typename Allocator = std::allocator<CharT>>
-    std::basic_string<CharT, Traits, Allocator> to_string(const CharT zero = CharT('0'), const CharT one = CharT('1')) const
+    constexpr std::basic_string<CharT, Traits, Allocator> to_string(const CharT zero = CharT('0'), const CharT one = CharT('1')) const
     {
-        return m_bits.template to_string<CharT, Traits, Allocator>(zero, one);
+        std::basic_string<CharT, Traits, Allocator> result(bit_count, zero);
+        for (size_t index = 0; index < bit_count; ++index)
+            if (bit_at_(index))
+                result[bit_count - index - 1] = one;
+        return result;
     }
-    const bitset_type& to_bitset() const noexcept
+    bitset_type to_bitset() const
     {
-        return m_bits;
+        bitset_type result {};
+        for (size_t index = 0; index < bit_count; ++index)
+            if (bit_at_(index))
+                result.set(index);
+        return result;
     }
-    bitenum_T& operator&=(const bitenum_T& other) noexcept
+    constexpr bitenum_T& operator&=(const bitenum_T& other) noexcept
     {
-        m_bits &= other.m_bits;
+        for (size_t index = 0; index < word_count; ++index)
+            m_words[index] &= other.m_words[index];
         return *this;
     }
-    bitenum_T& operator|=(const bitenum_T& other) noexcept
+    constexpr bitenum_T& operator|=(const bitenum_T& other) noexcept
     {
-        m_bits |= other.m_bits;
+        for (size_t index = 0; index < word_count; ++index)
+            m_words[index] |= other.m_words[index];
         return *this;
     }
-    bitenum_T& operator^=(const bitenum_T& other) noexcept
+    constexpr bitenum_T& operator^=(const bitenum_T& other) noexcept
     {
-        m_bits ^= other.m_bits;
+        for (size_t index = 0; index < word_count; ++index)
+            m_words[index] ^= other.m_words[index];
         return *this;
     }
-    bitenum_T& operator<<=(const size_t position) noexcept
+    constexpr bitenum_T& operator<<=(const size_t position) noexcept
     {
-        m_bits <<= position;
+        if (position >= bit_count)
+        {
+            reset();
+            return *this;
+        }
+        const size_t word_shift = position / word_bits;
+        const size_t bit_shift = position % word_bits;
+        if (word_shift != 0)
+        {
+            for (size_t index = word_count; index > word_shift; --index)
+                m_words[index - 1] = m_words[index - 1 - word_shift];
+            for (size_t index = 0; index < word_shift; ++index)
+                m_words[index] = 0;
+        }
+        if (bit_shift != 0)
+        {
+            for (size_t index = word_count - 1; index > 0; --index)
+                m_words[index] = (m_words[index] << bit_shift) | (m_words[index - 1] >> (word_bits - bit_shift));
+            m_words[0] <<= bit_shift;
+        }
+        trim_();
         return *this;
     }
-    bitenum_T& operator>>=(const size_t position) noexcept
+    constexpr bitenum_T& operator>>=(const size_t position) noexcept
     {
-        m_bits >>= position;
+        if (position >= bit_count)
+        {
+            reset();
+            return *this;
+        }
+        const size_t word_shift = position / word_bits;
+        const size_t bit_shift = position % word_bits;
+        if (word_shift != 0)
+        {
+            for (size_t index = 0; index + word_shift < word_count; ++index)
+                m_words[index] = m_words[index + word_shift];
+            for (size_t index = word_count - word_shift; index < word_count; ++index)
+                m_words[index] = 0;
+        }
+        if (bit_shift != 0)
+        {
+            for (size_t index = 0; index + 1 < word_count; ++index)
+                m_words[index] = (m_words[index] >> bit_shift) | (m_words[index + 1] << (word_bits - bit_shift));
+            m_words[word_count - 1] >>= bit_shift;
+        }
         return *this;
     }
-    bitenum_T operator~() const noexcept
+    constexpr bitenum_T operator~() const noexcept
     {
-        return bitenum_T{ ~m_bits };
+        bitenum_T result{ *this };
+        result.flip();
+        return result;
     }
-    friend bitenum_T operator&(const bitenum_T& lhs, const bitenum_T& rhs) noexcept
+    friend constexpr bitenum_T operator&(bitenum_T lhs, const bitenum_T& rhs) noexcept
     {
-        return bitenum_T{ lhs.m_bits & rhs.m_bits };
+        lhs &= rhs;
+        return lhs;
     }
-    friend bitenum_T operator|(const bitenum_T& lhs, const bitenum_T& rhs) noexcept
+    friend constexpr bitenum_T operator|(bitenum_T lhs, const bitenum_T& rhs) noexcept
     {
-        return bitenum_T{ lhs.m_bits | rhs.m_bits };
+        lhs |= rhs;
+        return lhs;
     }
-    friend bitenum_T operator^(const bitenum_T& lhs, const bitenum_T& rhs) noexcept
+    friend constexpr bitenum_T operator^(bitenum_T lhs, const bitenum_T& rhs) noexcept
     {
-        return bitenum_T{ lhs.m_bits ^ rhs.m_bits };
+        lhs ^= rhs;
+        return lhs;
     }
-    friend bitenum_T operator<<(bitenum_T value, const size_t position) noexcept
+    friend constexpr bitenum_T operator<<(bitenum_T value, const size_t position) noexcept
     {
         value <<= position;
         return value;
     }
-    friend bitenum_T operator>>(bitenum_T value, const size_t position) noexcept
+    friend constexpr bitenum_T operator>>(bitenum_T value, const size_t position) noexcept
     {
         value >>= position;
         return value;
     }
-    friend bool operator==(const bitenum_T& lhs, const bitenum_T& rhs) noexcept
+    friend constexpr bool operator==(const bitenum_T& lhs, const bitenum_T& rhs) noexcept
     {
-        return lhs.m_bits == rhs.m_bits;
+        return lhs.m_words == rhs.m_words;
+    }
+    friend constexpr bool operator!=(const bitenum_T& lhs, const bitenum_T& rhs) noexcept
+    {
+        return !(lhs == rhs);
     }
 };
 }
