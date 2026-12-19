@@ -26,7 +26,6 @@ template <size_t N> inline constexpr std::bitset<N> unionization(const std::bits
 template <size_t N> inline constexpr std::bitset<N> difference(const std::bitset<N>& a, const std::bitset<N>& b) noexcept { return a & ~b; }
 template <size_t N> inline constexpr std::bitset<N> complement(const std::bitset<N>& v) noexcept { return ~v; }
 template <size_t N> inline constexpr bool contains(const std::bitset<N>& super, const std::bitset<N>& sub) noexcept { return (super & sub) == sub; }
-template <auto MAX_ENUM> inline constexpr size_t count(const ::unennhexium::bitenum<MAX_ENUM>& flags) noexcept { return flags.count(); }
 template <auto MAX_ENUM> inline constexpr ::unennhexium::bitenum<MAX_ENUM> intersection(const ::unennhexium::bitenum<MAX_ENUM>& a, const ::unennhexium::bitenum<MAX_ENUM>& b) noexcept { return a & b; }
 template <auto MAX_ENUM> inline constexpr ::unennhexium::bitenum<MAX_ENUM> unionization(const ::unennhexium::bitenum<MAX_ENUM>& a, const ::unennhexium::bitenum<MAX_ENUM>& b) noexcept { return a | b; }
 template <auto MAX_ENUM> inline constexpr ::unennhexium::bitenum<MAX_ENUM> difference(const ::unennhexium::bitenum<MAX_ENUM>& a, const ::unennhexium::bitenum<MAX_ENUM>& b) noexcept { return a & ~b; }
