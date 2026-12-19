@@ -3,7 +3,7 @@
 // License: MIT (see LICENSE)
 #ifndef UNENNHEXIUM_ETC_UNENNHEXIUM_ETC_BFLAG_HXX
 #define UNENNHEXIUM_ETC_UNENNHEXIUM_ETC_BFLAG_HXX
-#include "../unennhexium_etc_bitenum.hxx"
+#include "../unennhexium_bitenum.hxx"
 #include <cstdint>
 #include <concepts>
 #include <bitset>
