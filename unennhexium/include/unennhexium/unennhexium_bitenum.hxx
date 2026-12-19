@@ -37,7 +37,7 @@ public:
     class reference;
     static constexpr size_t bit_count = static_cast<size_t>(MAX_ENUM);
 private:
-    using word_type = std::uint64_t;
+    using word_type = uint64_t;
     static constexpr size_t word_bits = 64;
     static constexpr size_t word_count = (bit_count + word_bits - 1) / word_bits;
     static constexpr word_type word_mask = ~word_type{ 0 };
