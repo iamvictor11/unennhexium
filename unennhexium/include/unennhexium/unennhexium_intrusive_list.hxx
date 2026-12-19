@@ -264,7 +264,7 @@ public:
         node_type* position = const_cast<node_type*>(pos.m_node);
         node_type* first = other.m_sentinel.m_next;
         node_type* last = other.m_sentinel.m_prev;
-        link_chain_(position, first, last);
+        s_link_chain(position, first, last);
         m_size += other.m_size;
         other.reset_();
     }
@@ -273,13 +273,13 @@ public:
         node_type* node = const_cast<node_type*>(it.m_node);
         if (node == pos.m_node || node->m_next == pos.m_node)
             return;
-        detach_(*node);
+        s_detach(*node);
         if (this != &other)
         {
             --other.m_size;
             ++m_size;
         }
-        link_chain_(const_cast<node_type*>(pos.m_node), node, node);
+        s_link_chain(const_cast<node_type*>(pos.m_node), node, node);
     }
     constexpr void splice(
         const_iterator pos, intrusive_list_T& other,
@@ -296,12 +296,12 @@ public:
         node_type* tail = last_node->m_prev;
         if (this != &other)
         {
-            const size_type count = count_nodes_(first_node, last_node);
+            const size_type count = s_count_nodes(first_node, last_node);
             other.m_size -= count;
             m_size += count;
         }
-        detach_chain_(first_node, last_node);
-        link_chain_(position, first_node, tail);
+        s_detach_chain(first_node, last_node);
+        s_link_chain(position, first_node, tail);
     }
     constexpr void reverse() noexcept
     {
@@ -322,7 +322,7 @@ public:
             return;
         node_type* head = m_sentinel.m_next;
         m_sentinel.m_prev->m_next = nullptr;
-        head = merge_sort_(head, comp);
+        head = s_merge_sort(head, comp);
         rebuild_(head);
     }
     constexpr void merge(intrusive_list_T& other) { merge(other, std::less<value_type>{}); }
@@ -335,7 +335,7 @@ public:
         {
             node_type* first = other.m_sentinel.m_next;
             node_type* last = other.m_sentinel.m_prev;
-            link_chain_(&m_sentinel, first, last);
+            s_link_chain(&m_sentinel, first, last);
             m_size = other.m_size;
             other.reset_();
             return;
@@ -344,7 +344,7 @@ public:
         m_sentinel.m_prev->m_next = nullptr;
         node_type* rhs = other.m_sentinel.m_next;
         other.m_sentinel.m_prev->m_next = nullptr;
-        node_type* merged = merge_chains_(lhs, rhs, comp);
+        node_type* merged = s_merge_chains(lhs, rhs, comp);
         m_size += other.m_size;
         other.reset_();
         rebuild_(merged);
@@ -401,14 +401,14 @@ private:
         node.m_prev = nullptr;
         --m_size;
     }
-    static constexpr void detach_(node_type& node) noexcept
+    static constexpr void s_detach(node_type& node) noexcept
     {
         node.m_prev->m_next = node.m_next;
         node.m_next->m_prev = node.m_prev;
         node.m_next = nullptr;
         node.m_prev = nullptr;
     }
-    static constexpr void detach_chain_(node_type* first, node_type* last) noexcept
+    static constexpr void s_detach_chain(node_type* first, node_type* last) noexcept
     {
         first->m_prev->m_next = last;
         last->m_prev = first->m_prev;
@@ -424,7 +424,7 @@ private:
         ++m_size;
         return iterator{ &node };
     }
-    static constexpr void link_chain_(node_type* pos, node_type* first, node_type* last) noexcept
+    static constexpr void s_link_chain(node_type* pos, node_type* first, node_type* last) noexcept
     {
         node_type* before = pos->m_prev;
         before->m_next = first;
@@ -432,7 +432,7 @@ private:
         last->m_next = pos;
         pos->m_prev = last;
     }
-    static constexpr size_type count_nodes_(const node_type* first, const node_type* last) noexcept
+    static constexpr size_type s_count_nodes(const node_type* first, const node_type* last) noexcept
     {
         size_type count = 0;
         for (const node_type* node = first; node != last; node = node->m_next)
@@ -453,7 +453,7 @@ private:
         head->m_prev = &m_sentinel;
     }
     template <typename Compare>
-    static constexpr node_type* merge_sort_(node_type* head, Compare& comp)
+    static constexpr node_type* s_merge_sort(node_type* head, Compare& comp)
     {
         if (head == nullptr || head->m_next == nullptr)
             return head;
@@ -466,12 +466,12 @@ private:
         }
         node_type* second = slow->m_next;
         slow->m_next = nullptr;
-        head = merge_sort_(head, comp);
-        second = merge_sort_(second, comp);
-        return merge_chains_(head, second, comp);
+        head = s_merge_sort(head, comp);
+        second = s_merge_sort(second, comp);
+        return s_merge_chains(head, second, comp);
     }
     template <typename Compare>
-    static constexpr node_type* merge_chains_(node_type* lhs, node_type* rhs, Compare& comp)
+    static constexpr node_type* s_merge_chains(node_type* lhs, node_type* rhs, Compare& comp)
     {
         node_type* result = nullptr;
         node_type** tail = &result;

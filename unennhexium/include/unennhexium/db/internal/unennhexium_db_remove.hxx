@@ -53,7 +53,7 @@ public:
     size_t where(Expression&& expression) const
     {
         auto query = m_select.where(std::forward<Expression>(expression));
-        return execute_(query);
+        return s_execute(query);
     }
     // DELETE FROM table
     size_t where(star) const
@@ -62,11 +62,11 @@ public:
             !select_type::pending_on,
             "unennhexium::db::remove: a join needs an ON clause before the statement runs"
         );
-        return execute_(m_select);
+        return s_execute(m_select);
     }
 private:
     template <typename QueryType>
-    static size_t execute_(const QueryType& query)
+    static size_t s_execute(const QueryType& query)
     {
         table_type& table = query.first_table();
         std::set<row_type*, std::less<>> targets;

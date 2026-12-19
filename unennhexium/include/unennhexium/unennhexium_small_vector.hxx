@@ -440,7 +440,7 @@ public:
                 UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::emplace: size exceeds max_size" });
             if (index == m_size)
                 return grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
-            value_type value = make_value_(std::forward<Args>(args)...);
+            value_type value = s_make_value(std::forward<Args>(args)...);
             ensure_capacity_(needed);
             return emplace_with_value_(index, std::move(value));
         }
@@ -605,13 +605,13 @@ private:
             UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::small_vector::at: index out of range" });
         return index;
     }
-    static constexpr size_type min_of_(const size_type lhs, const size_type rhs) noexcept
+    static constexpr size_type s_min_of(const size_type lhs, const size_type rhs) noexcept
     {
         return lhs < rhs ? lhs : rhs;
     }
     constexpr size_type max_size_() const noexcept
     {
-        return min_of_(static_cast<size_type>(std::numeric_limits<difference_type>::max()) / sizeof(value_type),
+        return s_min_of(static_cast<size_type>(std::numeric_limits<difference_type>::max()) / sizeof(value_type),
             allocator_traits::max_size(m_alloc));
     }
     constexpr pointer allocate_(const size_type count)
@@ -632,7 +632,7 @@ private:
         allocator_traits::destroy(m_alloc, location);
     }
     template <typename... Args>
-    static constexpr value_type make_value_(Args&&... args)
+    static constexpr value_type s_make_value(Args&&... args)
     {
         return value_type(std::forward<Args>(args)...);
     }
@@ -940,7 +940,7 @@ UNENNHEXIUM_RETHROW;
             ++m_size;
             return ptr_at_(index);
         }
-        value_type value = make_value_(std::forward<Args>(args)...);
+        value_type value = s_make_value(std::forward<Args>(args)...);
         return emplace_with_value_(index, std::move(value));
     }
     constexpr iterator emplace_with_value_(const size_type index, value_type&& value)
@@ -1108,7 +1108,7 @@ UNENNHEXIUM_RETHROW;
             {
                 const size_type this_size = m_size;
                 const size_type other_size = other.m_size;
-                const size_type common = min_of_(this_size, other_size);
+                const size_type common = s_min_of(this_size, other_size);
                 alignas(value_type) unsigned char buffer[sizeof(value_type)];
                 for (size_type i = 0; i < common; ++i)
                 {
@@ -1127,7 +1127,7 @@ UNENNHEXIUM_RETHROW;
         }
         const size_type this_size = m_size;
         const size_type other_size = other.m_size;
-        const size_type common = min_of_(this_size, other_size);
+        const size_type common = s_min_of(this_size, other_size);
         for (size_type i = 0; i < common; ++i)
             std::swap((*this)[i], other[i]);
         if (this_size > other_size)
@@ -1282,7 +1282,7 @@ UNENNHEXIUM_RETHROW;
             m_size = count;
             return;
         }
-        const size_type common = min_of_(count, m_size);
+        const size_type common = s_min_of(count, m_size);
         for (size_type i = 0; i < common; ++i)
             (*this)[i] = other[i];
         if (count > m_size)

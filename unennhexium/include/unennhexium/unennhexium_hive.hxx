@@ -123,7 +123,7 @@ public:
         ++m_index;
         while (true)
         {
-            if (is_sentinel_())
+            if (s_is_sentinel())
             {
                 m_index = 0;
                 return *this;
@@ -144,10 +144,10 @@ public:
     }
     constexpr hive_iterator_T& operator--() noexcept
     {
-        if (is_sentinel_())
+        if (s_is_sentinel())
         {
             m_block = m_block->prev;
-            if (is_sentinel_())
+            if (s_is_sentinel())
                 return *this;
             m_index = m_block->used;
         }
@@ -160,7 +160,7 @@ public:
                     return *this;
             }
             m_block = m_block->prev;
-            if (is_sentinel_())
+            if (s_is_sentinel())
                 return *this;
             m_index = m_block->used;
         }
@@ -188,7 +188,7 @@ public:
         return lhs.m_block->order <=> rhs.m_block->order;
     }
 private:
-    constexpr bool is_sentinel_() const noexcept { return m_block->slots == nullptr; }
+    constexpr bool s_is_sentinel() const noexcept { return m_block->slots == nullptr; }
     constexpr auto slot_pointer_() const noexcept
     {
         if constexpr (Const)
@@ -269,7 +269,7 @@ public:
     constexpr hive_T(const hive_limits_T block_limits, const allocator_type& alloc) : m_alloc{ alloc }
     {
         reset_();
-        m_limits = validated_limits_(block_limits);
+        m_limits = s_validated_limits(block_limits);
     }
     constexpr explicit hive_T(const size_type count, const allocator_type& alloc = allocator_type()) :
         m_alloc{ alloc }
@@ -284,7 +284,7 @@ public:
     ) : m_alloc{ alloc }
     {
         reset_();
-        m_limits = validated_limits_(block_limits);
+        m_limits = s_validated_limits(block_limits);
         append_defaults_(count);
     }
     constexpr hive_T(const size_type count, const T& value, const allocator_type& alloc = allocator_type()) :
@@ -301,7 +301,7 @@ public:
     ) : m_alloc{ alloc }
     {
         reset_();
-        m_limits = validated_limits_(block_limits);
+        m_limits = s_validated_limits(block_limits);
         append_copies_(count, value);
     }
     template <std::input_iterator InputIt>
@@ -319,7 +319,7 @@ public:
     ) : m_alloc{ alloc }
     {
         reset_();
-        m_limits = validated_limits_(block_limits);
+        m_limits = s_validated_limits(block_limits);
         insert_range_(first, last);
     }
 #if defined(__cpp_lib_containers_ranges)
@@ -341,7 +341,7 @@ public:
     ) : m_alloc{ alloc }
     {
         reset_();
-        m_limits = validated_limits_(block_limits);
+        m_limits = s_validated_limits(block_limits);
         insert_range_values_(std::forward<Range>(range));
     }
 #endif
@@ -497,7 +497,7 @@ public:
         while (m_capacity < count)
         {
             block_type* block = create_block_(next_block_capacity_());
-            if (is_sentinel_(m_append_block))
+            if (s_is_sentinel(m_append_block))
                 m_append_block = block;
         }
     }
@@ -547,7 +547,7 @@ public:
     }
     constexpr void reshape(const hive_limits_T block_limits)
     {
-        const hive_limits_T limits = validated_limits_(block_limits);
+        const hive_limits_T limits = s_validated_limits(block_limits);
         if ((limits.min == m_limits.min) && (limits.max == m_limits.max))
             return;
         if (blocks_within_limits_(limits))
@@ -561,7 +561,7 @@ UNENNHEXIUM_TRY
             while (block != &m_sentinel)
             {
                 block_type* next = block->next;
-                if (is_within_limits_(block->capacity, limits))
+                if (s_is_within_limits(block->capacity, limits))
                 {
                     block = next;
                     continue;
@@ -628,10 +628,10 @@ public:
     {
         block_type* block = const_cast<block_type*>(position.m_block);
         const size_type index = position.m_index;
-        assert((!is_sentinel_(block)) && (block->slots[index].occupied));
+        assert((!s_is_sentinel(block)) && (block->slots[index].occupied));
         const_iterator next = position;
         ++next;
-        allocator_traits::destroy(m_alloc, element_pointer_(block->slots + index));
+        allocator_traits::destroy(m_alloc, s_element_pointer(block->slots + index));
         free_node_(block->slots + index, block);
         --block->size;
         --m_size;
@@ -674,7 +674,7 @@ public:
                 node_type& node = block->slots[index];
                 if (node.occupied)
                 {
-                    allocator_traits::destroy(m_alloc, element_pointer_(&node));
+                    allocator_traits::destroy(m_alloc, s_element_pointer(&node));
                     node.occupied = false;
                 }
             }
@@ -784,7 +784,7 @@ public:
         }
         node_type* node = std::launder(reinterpret_cast<node_type*>(const_cast<value_type*>(element)));
         block_type* block = node->owner;
-        assert((block != nullptr) && (!is_sentinel_(block)) && (node->occupied));
+        assert((block != nullptr) && (!s_is_sentinel(block)) && (node->occupied));
         return iterator{ block, static_cast<size_type>(node - block->slots) };
     }
     constexpr const_iterator get_iterator(const const_pointer element) const noexcept
@@ -799,24 +799,24 @@ public:
         }
         node_type* node = std::launder(reinterpret_cast<node_type*>(const_cast<value_type*>(element)));
         block_type* block = node->owner;
-        assert((block != nullptr) && (!is_sentinel_(block)) && (node->occupied));
+        assert((block != nullptr) && (!s_is_sentinel(block)) && (node->occupied));
         return const_iterator{ block, static_cast<size_type>(node - block->slots) };
     }
 private:
-    static constexpr bool is_sentinel_(const block_type* block) noexcept { return block->slots == nullptr; }
-    static constexpr T* element_pointer_(node_type* node) noexcept
+    static constexpr bool s_is_sentinel(const block_type* block) noexcept { return block->slots == nullptr; }
+    static constexpr T* s_element_pointer(node_type* node) noexcept
     {
         return std::addressof(node->storage.value);
     }
-    static constexpr const T* element_pointer_(const node_type* node) noexcept
+    static constexpr const T* s_element_pointer(const node_type* node) noexcept
     {
         return std::addressof(node->storage.value);
     }
-    static constexpr bool is_within_limits_(const size_type block_capacity, const hive_limits_T limits) noexcept
+    static constexpr bool s_is_within_limits(const size_type block_capacity, const hive_limits_T limits) noexcept
     {
         return (limits.min <= block_capacity) && (block_capacity <= limits.max);
     }
-    static constexpr hive_limits_T validated_limits_(const hive_limits_T block_limits) noexcept
+    static constexpr hive_limits_T s_validated_limits(const hive_limits_T block_limits) noexcept
     {
         assert(is_within_hard_limits(block_limits));
         const hive_limits_T hard = block_capacity_hard_limits();
@@ -853,7 +853,7 @@ private:
     {
         for (const block_type* block = m_sentinel.next; block != &m_sentinel; block = block->next)
         {
-            if (!is_within_limits_(block->capacity, limits))
+            if (!s_is_within_limits(block->capacity, limits))
                 return false;
         }
         return true;
@@ -864,7 +864,7 @@ private:
         {
             for (size_type candidate = 0; candidate < block->used; ++candidate)
             {
-                if (block->slots[candidate].occupied && (element_pointer_(block->slots + candidate) == element))
+                if (block->slots[candidate].occupied && (s_element_pointer(block->slots + candidate) == element))
                 {
                     index = candidate;
                     return block;
@@ -906,7 +906,7 @@ UNENNHEXIUM_RETHROW;
     }
     constexpr block_type* create_block_(const size_type capacity)
     {
-        assert(is_within_limits_(capacity, m_limits));
+        assert(s_is_within_limits(capacity, m_limits));
         block_type* block = allocate_block_(capacity);
         block->prev = m_sentinel.prev;
         block->next = &m_sentinel;
@@ -965,8 +965,8 @@ UNENNHEXIUM_TRY
                 }
                 allocator_traits::construct(
                     m_alloc,
-                    element_pointer_(target->slots + target_slot),
-                    std::move(*element_pointer_(&node))
+                    s_element_pointer(target->slots + target_slot),
+                    std::move(*s_element_pointer(&node))
                 );
                 target->slots[target_slot].occupied = true;
                 target->slots[target_slot].owner = target;
@@ -980,7 +980,7 @@ UNENNHEXIUM_CATCH_ALL
             for (block_type* replacement : replacements)
             {
                 for (size_type index = 0; index < replacement->used; ++index)
-                    allocator_traits::destroy(m_alloc, element_pointer_(replacement->slots + index));
+                    allocator_traits::destroy(m_alloc, s_element_pointer(replacement->slots + index));
             }
             for (block_type* replacement : replacements)
                 destroy_block_(replacement);
@@ -1013,7 +1013,7 @@ UNENNHEXIUM_RETHROW;
             node_type& node = block->slots[index];
             if (node.occupied)
             {
-                allocator_traits::destroy(m_alloc, element_pointer_(&node));
+                allocator_traits::destroy(m_alloc, s_element_pointer(&node));
                 node.occupied = false;
             }
         }
@@ -1056,7 +1056,7 @@ UNENNHEXIUM_RETHROW;
         m_capacity = other.m_capacity;
         m_free_head = other.m_free_head;
         m_free_tail = other.m_free_tail;
-        m_append_block = is_sentinel_(other.m_append_block) ? &m_sentinel : other.m_append_block;
+        m_append_block = s_is_sentinel(other.m_append_block) ? &m_sentinel : other.m_append_block;
         other.reset_();
     }
     constexpr void swap_blocks_(hive_T& other) noexcept
@@ -1161,7 +1161,7 @@ UNENNHEXIUM_RETHROW;
         block_type* target = m_append_block;
         while (true)
         {
-            if (is_sentinel_(target))
+            if (s_is_sentinel(target))
             {
                 target = create_block_(next_block_capacity_());
                 m_append_block = target;
@@ -1202,7 +1202,7 @@ UNENNHEXIUM_RETHROW;
         }
 UNENNHEXIUM_TRY
         {
-            allocator_traits::construct(m_alloc, element_pointer_(node), std::forward<Args>(args)...);
+            allocator_traits::construct(m_alloc, s_element_pointer(node), std::forward<Args>(args)...);
         }
 UNENNHEXIUM_CATCH_ALL
         {
@@ -1282,7 +1282,7 @@ UNENNHEXIUM_RETHROW;
         assert(m_alloc == other.m_alloc);
         for (const block_type* block = other.m_sentinel.next; block != &other.m_sentinel; block = block->next)
         {
-            if ((block->size != 0) && (!is_within_limits_(block->capacity, m_limits)))
+            if ((block->size != 0) && (!s_is_within_limits(block->capacity, m_limits)))
                 UNENNHEXIUM_THROW(std::length_error{ "unennhexium::hive::splice: active block capacity is outside the limits" });
         }
         block_type* block = other.m_sentinel.next;

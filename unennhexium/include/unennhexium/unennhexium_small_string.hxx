@@ -141,7 +141,7 @@ public:
     ) : m_alloc{ alloc }
     {
         assert(pos <= other.m_size && "unennhexium::basic_small_string: position out of range");
-        assign_ptr_(other.data_() + pos, min_of_(count, other.m_size - pos));
+        assign_ptr_(other.data_() + pos, s_min_of(count, other.m_size - pos));
     }
     constexpr basic_small_string_T(basic_small_string_T&& other)
     noexcept (std::is_nothrow_move_constructible_v<allocator_type>) : m_alloc{ std::move(other.m_alloc) }
@@ -231,7 +231,7 @@ public:
         if (count > max_size_())
             UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::assign: count exceeds max_size" });
         ensure_capacity_(count);
-        assign_chars_(data_(), count, ch);
+        s_assign_chars(data_(), count, ch);
         m_size = count;
         terminate_();
         return *this;
@@ -246,13 +246,13 @@ public:
         const size_type count = npos)
     {
         assert(pos <= str.m_size && "unennhexium::basic_small_string::assign: position out of range");
-        return assign_ptr_(str.data_() + pos, min_of_(count, str.m_size - pos));
+        return assign_ptr_(str.data_() + pos, s_min_of(count, str.m_size - pos));
     }
     constexpr basic_small_string_T& assign(const CharT* s, const size_type count)
     {
         return assign_ptr_(s, count);
     }
-    constexpr basic_small_string_T& assign(const CharT* s) { return assign_ptr_(s, length_of_(s)); }
+    constexpr basic_small_string_T& assign(const CharT* s) { return assign_ptr_(s, s_length_of(s)); }
     constexpr basic_small_string_T& assign(const string_view_type sv) { return assign_ptr_(sv.data(), sv.size()); }
     template <std::input_iterator InputIt>
     constexpr basic_small_string_T& assign(InputIt first, InputIt last)
@@ -368,10 +368,10 @@ public:
             pointer buffer = allocate_(new_capacity + 1);
             const size_type size = m_size;
             if (pos > 0)
-                copy_chars_(buffer, data_(), pos);
-            assign_chars_(buffer + pos, count, ch);
+                s_copy_chars(buffer, data_(), pos);
+            s_assign_chars(buffer + pos, count, ch);
             if (size > pos)
-                copy_chars_(buffer + pos + count, data_() + pos, size - pos);
+                s_copy_chars(buffer + pos + count, data_() + pos, size - pos);
             buffer[size + count] = value_type{};
             release_storage_();
             m_heap = buffer;
@@ -379,8 +379,8 @@ public:
             m_size = size + count;
             return *this;
         }
-        shift_chars_(data_() + pos + count, data_() + pos, m_size - pos);
-        assign_chars_(data_() + pos, count, ch);
+        s_shift_chars(data_() + pos + count, data_() + pos, m_size - pos);
+        s_assign_chars(data_() + pos, count, ch);
         m_size += count;
         terminate_();
         return *this;
@@ -433,7 +433,7 @@ public:
     constexpr basic_small_string_T& erase(const size_type index = 0, const size_type count = npos)
     {
         assert(index <= m_size && "unennhexium::basic_small_string::erase: position out of range");
-        erase_chars_(index, min_of_(count, m_size - index));
+        erase_chars_(index, s_min_of(count, m_size - index));
         return *this;
     }
     template <typename Position>
@@ -481,7 +481,7 @@ public:
         if (count > max_size_() - m_size)
             UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::append: size exceeds max_size" });
         ensure_capacity_(m_size + count);
-        assign_chars_(data_() + m_size, count, ch);
+        s_assign_chars(data_() + m_size, count, ch);
         m_size += count;
         terminate_();
         return *this;
@@ -674,13 +674,13 @@ public:
     constexpr basic_small_string_T substr(const size_type pos = 0, const size_type count = npos) const
     {
         assert(pos <= m_size && "unennhexium::basic_small_string::substr: position out of range");
-        return basic_small_string_T{ *this, pos, min_of_(count, m_size - pos) };
+        return basic_small_string_T{ *this, pos, s_min_of(count, m_size - pos) };
     }
     constexpr size_type copy(pointer dest, const size_type count, const size_type pos = 0) const
     {
         assert(pos <= m_size && "unennhexium::basic_small_string::copy: position out of range");
-        const size_type len = min_of_(count, m_size - pos);
-        copy_chars_(dest, data_() + pos, len);
+        const size_type len = s_min_of(count, m_size - pos);
+        s_copy_chars(dest, data_() + pos, len);
         return len;
     }
 public:
@@ -812,7 +812,7 @@ public:
         if (count > m_size)
         {
             ensure_capacity_(count);
-            assign_chars_(data_() + m_size, count - m_size, value_type{});
+            s_assign_chars(data_() + m_size, count - m_size, value_type{});
         }
         m_size = count;
         terminate_();
@@ -824,7 +824,7 @@ public:
         if (count > m_size)
         {
             ensure_capacity_(count);
-            assign_chars_(data_() + m_size, count - m_size, ch);
+            s_assign_chars(data_() + m_size, count - m_size, ch);
         }
         m_size = count;
         terminate_();
@@ -836,7 +836,7 @@ public:
             UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::resize_and_overwrite: count exceeds max_size" });
         ensure_capacity_(count);
         if (count > m_size)
-            assign_chars_(data_() + m_size, count - m_size, value_type{});
+            s_assign_chars(data_() + m_size, count - m_size, value_type{});
         m_size = count;
         terminate_();
         const size_type written = static_cast<size_type>(op(data_(), count));
@@ -870,16 +870,16 @@ public:
         {
             const size_type this_size = m_size;
             const size_type other_size = other.m_size;
-            const size_type common = min_of_(this_size, other_size);
+            const size_type common = s_min_of(this_size, other_size);
             for (size_type i = 0; i < common; ++i)
             {
                 using std::swap;
                 swap(m_inline[i], other.m_inline[i]);
             }
             if (this_size > other_size)
-                copy_chars_(other.m_inline + common, m_inline + common, this_size - common);
+                s_copy_chars(other.m_inline + common, m_inline + common, this_size - common);
             else if (other_size > this_size)
-                copy_chars_(m_inline + common, other.m_inline + common, other_size - common);
+                s_copy_chars(m_inline + common, other.m_inline + common, other_size - common);
             m_inline[other_size] = value_type{};
             other.m_inline[this_size] = value_type{};
             m_size = other_size;
@@ -890,7 +890,7 @@ public:
         basic_small_string_T& inline_side = m_heap != nullptr ? other : *this;
         const size_type inline_count = inline_side.m_size;
         const size_type heap_count = heap_side.m_size;
-        copy_chars_(heap_side.m_inline, inline_side.data_(), inline_count);
+        s_copy_chars(heap_side.m_inline, inline_side.data_(), inline_count);
         heap_side.m_inline[inline_count] = value_type{};
         pointer heap_buffer = heap_side.m_heap;
         const size_type heap_capacity = heap_side.m_capacity;
@@ -910,7 +910,7 @@ private:
     {
         return m_heap != nullptr ? m_heap : static_cast<const_pointer>(m_inline);
     }
-    static constexpr size_type min_of_(const size_type lhs, const size_type rhs) noexcept
+    static constexpr size_type s_min_of(const size_type lhs, const size_type rhs) noexcept
     {
         return lhs < rhs ? lhs : rhs;
     }
@@ -932,7 +932,7 @@ private:
             UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::basic_small_string::at: index out of range" });
         return index;
     }
-    static constexpr size_type length_of_(const_pointer s) noexcept
+    static constexpr size_type s_length_of(const_pointer s) noexcept
     {
         size_type count = 0;
         while (!traits_type::eq(s[count], value_type{}))
@@ -977,7 +977,7 @@ private:
         pointer buffer = allocate_(new_capacity + 1);
         const size_type count = m_size;
         if (count > 0)
-            copy_chars_(buffer, data_(), count);
+            s_copy_chars(buffer, data_(), count);
         buffer[count] = value_type{};
         release_storage_();
         m_heap = buffer;
@@ -989,7 +989,7 @@ private:
         assert(m_size <= InlineCapacity && "unennhexium::basic_small_string: the characters do not fit into the inline storage");
         const size_type count = m_size;
         if (count > 0)
-            copy_chars_(m_inline, m_heap, count);
+            s_copy_chars(m_inline, m_heap, count);
         m_inline[count] = value_type{};
         deallocate_(m_heap, m_capacity + 1);
         m_heap = nullptr;
@@ -1003,7 +1003,7 @@ private:
             UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string: requested size exceeds max_size" });
         reallocate_(grown_capacity_(needed));
     }
-    static constexpr void assign_chars_(pointer dest, const size_type count, const value_type ch) noexcept
+    static constexpr void s_assign_chars(pointer dest, const size_type count, const value_type ch) noexcept
     {
         if (count == 0)
             return;
@@ -1018,7 +1018,7 @@ private:
         for (size_type i = 0; i < count; ++i)
             traits_type::assign(dest[i], ch);
     }
-    static constexpr void copy_chars_(pointer dest, const_pointer src, const size_type count) noexcept
+    static constexpr void s_copy_chars(pointer dest, const_pointer src, const size_type count) noexcept
     {
         if (count == 0)
             return;
@@ -1046,7 +1046,7 @@ private:
     {
         if (removed == 0)
             return;
-        copy_chars_(data_() + index, data_() + index + removed, m_size - index - removed);
+        s_copy_chars(data_() + index, data_() + index + removed, m_size - index - removed);
         m_size -= removed;
         terminate_();
     }
@@ -1059,7 +1059,7 @@ private:
             const size_type new_capacity = grown_capacity_(count);
             pointer buffer = allocate_(new_capacity + 1);
             if (count > 0)
-                copy_chars_(buffer, s, count);
+                s_copy_chars(buffer, s, count);
             buffer[count] = value_type{};
             release_storage_();
             m_heap = buffer;
@@ -1068,7 +1068,7 @@ private:
             return *this;
         }
         if (count > 0)
-            copy_chars_(data_(), s, count);
+            s_copy_chars(data_(), s, count);
         m_size = count;
         terminate_();
         return *this;
@@ -1085,8 +1085,8 @@ private:
             pointer buffer = allocate_(new_capacity + 1);
             const size_type size = m_size;
             if (size > 0)
-                copy_chars_(buffer, data_(), size);
-            copy_chars_(buffer + size, s, count);
+                s_copy_chars(buffer, data_(), size);
+            s_copy_chars(buffer + size, s, count);
             buffer[size + count] = value_type{};
             release_storage_();
             m_heap = buffer;
@@ -1094,12 +1094,12 @@ private:
             m_size = size + count;
             return *this;
         }
-        copy_chars_(data_() + m_size, s, count);
+        s_copy_chars(data_() + m_size, s, count);
         m_size += count;
         terminate_();
         return *this;
     }
-    static constexpr void shift_chars_(pointer dest, const_pointer src, const size_type count) noexcept
+    static constexpr void s_shift_chars(pointer dest, const_pointer src, const size_type count) noexcept
     {
         if (count == 0)
             return;
@@ -1122,10 +1122,10 @@ private:
             pointer buffer = allocate_(new_capacity + 1);
             const size_type size = m_size;
             if (index > 0)
-                copy_chars_(buffer, data_(), index);
-            copy_chars_(buffer + index, s, count);
+                s_copy_chars(buffer, data_(), index);
+            s_copy_chars(buffer + index, s, count);
             if (size > index)
-                copy_chars_(buffer + index + count, data_() + index, size - index);
+                s_copy_chars(buffer + index + count, data_() + index, size - index);
             buffer[size + count] = value_type{};
             release_storage_();
             m_heap = buffer;
@@ -1133,8 +1133,8 @@ private:
             m_size = size + count;
             return;
         }
-        shift_chars_(data_() + index + count, data_() + index, m_size - index);
-        copy_chars_(data_() + index, s, count);
+        s_shift_chars(data_() + index + count, data_() + index, m_size - index);
+        s_copy_chars(data_() + index, s, count);
         m_size += count;
         terminate_();
     }
@@ -1164,11 +1164,11 @@ private:
             const size_type new_capacity = grown_capacity_(needed);
             pointer buffer = allocate_(new_capacity + 1);
             if (pos > 0)
-                copy_chars_(buffer, data_(), pos);
+                s_copy_chars(buffer, data_(), pos);
             if (text_count > 0)
-                copy_chars_(buffer + pos, text, text_count);
+                s_copy_chars(buffer + pos, text, text_count);
             if (tail > 0)
-                copy_chars_(buffer + pos + text_count, data_() + pos + removed, tail);
+                s_copy_chars(buffer + pos + text_count, data_() + pos + removed, tail);
             buffer[needed] = value_type{};
             release_storage_();
             m_heap = buffer;
@@ -1179,12 +1179,12 @@ private:
         if (tail > 0 && text_count != removed)
         {
             if (text_count > removed)
-                shift_chars_(data_() + pos + text_count, data_() + pos + removed, tail);
+                s_shift_chars(data_() + pos + text_count, data_() + pos + removed, tail);
             else
-                copy_chars_(data_() + pos + text_count, data_() + pos + removed, tail);
+                s_copy_chars(data_() + pos + text_count, data_() + pos + removed, tail);
         }
         if (text_count > 0)
-            copy_chars_(data_() + pos, text, text_count);
+            s_copy_chars(data_() + pos, text, text_count);
         m_size = needed;
         terminate_();
     }
@@ -1192,7 +1192,7 @@ private:
         const_pointer text, const size_type text_count)
     {
         assert(pos <= m_size && "unennhexium::basic_small_string::replace: position out of range");
-        const size_type removed = min_of_(count, m_size - pos);
+        const size_type removed = s_min_of(count, m_size - pos);
         if (text_count > max_size_() - (m_size - removed))
             UNENNHEXIUM_THROW(std::length_error{ "unennhexium::basic_small_string::replace: size exceeds max_size" });
         if (text_count > 0 && (std::is_constant_evaluated() || inside_storage_(text)))
@@ -1222,7 +1222,7 @@ private:
         {
             pointer buffer = allocate_(count + 1);
             if (count > 0)
-                copy_chars_(buffer, other.data_(), count);
+                s_copy_chars(buffer, other.data_(), count);
             buffer[count] = value_type{};
             m_heap = buffer;
             m_capacity = count;
@@ -1230,7 +1230,7 @@ private:
             return;
         }
         if (count > 0)
-            copy_chars_(m_inline, other.data_(), count);
+            s_copy_chars(m_inline, other.data_(), count);
         m_inline[count] = value_type{};
         m_size = count;
     }
@@ -1255,7 +1255,7 @@ private:
         }
         if (other.m_size > 0)
         {
-            copy_chars_(m_inline, other.m_inline, other.m_size);
+            s_copy_chars(m_inline, other.m_inline, other.m_size);
             m_size = other.m_size;
         }
         other.m_size = 0;

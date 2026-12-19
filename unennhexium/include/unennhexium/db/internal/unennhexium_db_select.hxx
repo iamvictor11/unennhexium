@@ -1633,7 +1633,7 @@ private:
         using projection = type_list_cat_t<type_list<Members...>, columns>;
         return select_impl<context, kinds, projection, Where, type_list<OnTypes...>, true>{
             std::tuple_cat(m_tables, std::tuple<OtherTable*>{ std::addressof(other) }),
-            std::tuple_cat(m_columns, join_values_<OtherTable>(arguments)...),
+            std::tuple_cat(m_columns, s_join_values<OtherTable>(arguments)...),
             m_where,
             m_ons
         };
@@ -1641,12 +1641,12 @@ private:
 public:
 private:
     template <typename TableType, typename Argument>
-    static auto join_values_(const Argument& argument)
+    static auto s_join_values(const Argument& argument)
     {
         if constexpr (std::is_same_v<Argument, star>)
         {
             (void)argument;
-            return star_values_<TableType>(std::make_index_sequence<TableType::column_count>{});
+            return s_star_values<TableType>(std::make_index_sequence<TableType::column_count>{});
         }
         else
         {
@@ -1654,7 +1654,7 @@ private:
         }
     }
     template <typename TableType, size_t... Indices>
-    static auto star_values_(std::index_sequence<Indices...>)
+    static auto s_star_values(std::index_sequence<Indices...>)
     {
         return std::make_tuple(std::tuple_element_t<Indices, typename TableType::row_tuple>::member...);
     }
@@ -1993,19 +1993,19 @@ public:
             false
         >{
             std::tuple<TableType*>{ std::addressof(source) },
-            concat_tuples_(column_values_<TableType>(arguments)...),
+            s_concat_tuples(s_column_values<TableType>(arguments)...),
             no_where{},
             std::tuple<>{},
         };
     }
 private:
     template <typename TableType, typename Argument>
-    static auto column_values_(const Argument& argument)
+    static auto s_column_values(const Argument& argument)
     {
         if constexpr (std::is_same_v<Argument, star>)
         {
             (void)argument;
-            return star_values_<TableType>(std::make_index_sequence<TableType::column_count>{});
+            return s_star_values<TableType>(std::make_index_sequence<TableType::column_count>{});
         }
         else
         {
@@ -2013,12 +2013,12 @@ private:
         }
     }
     template <typename TableType, size_t... Indices>
-    static auto star_values_(std::index_sequence<Indices...>)
+    static auto s_star_values(std::index_sequence<Indices...>)
     {
         return std::make_tuple(std::tuple_element_t<Indices, typename TableType::row_tuple>::member...);
     }
     template <typename... Tuples>
-    static auto concat_tuples_(Tuples... tuples)
+    static auto s_concat_tuples(Tuples... tuples)
     {
         if constexpr (sizeof...(Tuples) == 0)
             return std::tuple<>{};

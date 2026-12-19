@@ -186,7 +186,7 @@ public:
     ) :
         m_hash{ hash }, m_equal{ equal }, m_alloc{ alloc }
     {
-        const size_type count = next_power_of_two_(bucket_count == 0 ? 1 : bucket_count);
+        const size_type count = s_next_power_of_two(bucket_count == 0 ? 1 : bucket_count);
         m_buckets = allocate_buckets_(count);
         m_bucket_count = count;
     }
@@ -283,7 +283,7 @@ public:
         }
         const size_type new_index = hash & (m_bucket_count - 1);
         node_type** bucket = m_buckets + new_index;
-        link_at_head_(bucket, *node);
+        s_link_at_head(bucket, *node);
         ++m_size;
         return iterator{ node, bucket, buckets_end_() };
     }
@@ -299,7 +299,7 @@ public:
         const_iterator next = position;
         ++next;
         unlink_(*node, position.m_bucket);
-        return to_iterator_(next);
+        return s_to_iterator(next);
     }
     constexpr size_type erase(const key_type& key)
     {
@@ -332,7 +332,7 @@ public:
 public:
     constexpr iterator find(const key_type& key)
     {
-        return to_iterator_(find_const_(key));
+        return s_to_iterator(find_const_(key));
     }
     constexpr const_iterator find(const key_type& key) const
     {
@@ -353,7 +353,7 @@ public:
             return { end(), end() };
         const_iterator last = first;
         ++last;
-        return{ to_iterator_(first), to_iterator_(last) };
+        return{ s_to_iterator(first), s_to_iterator(last) };
     }
     constexpr std::pair<const_iterator, const_iterator> equal_range(const key_type& key) const
     {
@@ -398,7 +398,7 @@ public:
     constexpr void rehash(const size_type count)
     {
         const size_type minimum = minimum_bucket_count_();
-        const size_type target = next_power_of_two_((count > minimum) ? count : minimum);
+        const size_type target = s_next_power_of_two((count > minimum) ? count : minimum);
         if (target == m_bucket_count)
             return;
         node_type** buckets = allocate_buckets_(target);
@@ -409,7 +409,7 @@ public:
             {
                 node_type* next = node->m_next;
                 const size_type new_index = m_hash(key_of_(static_cast<const_reference>(*node))) & (target - 1);
-                link_at_head_(buckets + new_index, *node);
+                s_link_at_head(buckets + new_index, *node);
                 node = next;
             }
         }
@@ -448,7 +448,7 @@ private:
         node_type** end = m_buckets + m_bucket_count;
         return const_iterator{ nullptr, end, end };
     }
-    static constexpr iterator to_iterator_(const const_iterator& position) noexcept
+    static constexpr iterator s_to_iterator(const const_iterator& position) noexcept
     {
         return iterator{
             const_cast<node_type*>(position.m_node),
@@ -456,13 +456,13 @@ private:
             position.m_bucket_end
         };
     }
-    static constexpr node_type** buckets_end_of_(node_type** buckets, const size_type count) noexcept
+    static constexpr node_type** s_buckets_end_of(node_type** buckets, const size_type count) noexcept
     {
         return buckets + count;
     }
     constexpr node_type** buckets_end_() noexcept
     {
-        return buckets_end_of_(m_buckets, m_bucket_count);
+        return s_buckets_end_of(m_buckets, m_bucket_count);
     }
     constexpr decltype(auto) key_of_(const_reference value) const
     {
@@ -502,14 +502,14 @@ private:
             ++count;
         return (count == 0) ? 1 : count;
     }
-    static constexpr size_type next_power_of_two_(size_type value) noexcept
+    static constexpr size_type s_next_power_of_two(size_type value) noexcept
     {
         size_type result = 1;
         while (result < value && result <= (std::numeric_limits<size_type>::max() >> 1))
             result <<= 1;
         return result;
     }
-    static constexpr void link_at_head_(node_type** bucket, node_type& node) noexcept
+    static constexpr void s_link_at_head(node_type** bucket, node_type& node) noexcept
     {
         node.m_next = *bucket;
         node.m_pprev = &node;

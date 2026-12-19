@@ -86,7 +86,7 @@ public:
     }
 private:
     template <typename Table, size_t... Indices>
-    static auto into_star_(Table& table, std::index_sequence<Indices...>)
+    static auto s_into_star(Table& table, std::index_sequence<Indices...>)
     {
         return into(
             table,
@@ -99,7 +99,7 @@ public:
     requires (is_table_v<Table>)
     static auto into(Table& table, star)
     {
-        return into_star_(table, std::make_index_sequence<Table::column_count>{});
+        return s_into_star(table, std::make_index_sequence<Table::column_count>{});
     }
 };
 }

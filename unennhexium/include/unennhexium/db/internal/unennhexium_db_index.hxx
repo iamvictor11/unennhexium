@@ -162,7 +162,7 @@ public:
     const_iterator end() const noexcept { return const_iterator{}; }
     void clear() noexcept
     {
-        release_nodes_(m_root);
+        s_release_nodes(m_root);
         m_root = nullptr;
         m_head = nullptr;
         m_tail = nullptr;
@@ -210,7 +210,7 @@ public:
     {
         if (m_root == nullptr)
         {
-            node_type* leaf = make_leaf_();
+            node_type* leaf = s_make_leaf();
             leaf->keys.push_back(key);
             leaf->values.push_back(value);
             m_root = leaf;
@@ -228,7 +228,7 @@ public:
         ++m_size;
         if (right != nullptr)
         {
-            node_type* root = make_internal_();
+            node_type* root = s_make_internal();
             root->keys.push_back(std::move(*separator));
             root->children.push_back(m_root);
             root->children.push_back(right);
@@ -272,7 +272,7 @@ public:
         return erased;
     }
 private:
-    static node_type* make_leaf_()
+    static node_type* s_make_leaf()
     {
         node_type* node = new node_type{};
         node->leaf = true;
@@ -280,7 +280,7 @@ private:
         node->values.reserve(NodeCapacity + 1);
         return node;
     }
-    static node_type* make_internal_()
+    static node_type* s_make_internal()
     {
         node_type* node = new node_type{};
         node->leaf = false;
@@ -288,13 +288,13 @@ private:
         node->children.reserve(NodeCapacity + 2);
         return node;
     }
-    static void release_nodes_(node_type* node) noexcept
+    static void s_release_nodes(node_type* node) noexcept
     {
         if (node == nullptr)
             return;
         if (!node->leaf)
             for (node_type* child : node->children)
-                release_nodes_(child);
+                s_release_nodes(child);
         delete node;
     }
     [[nodiscard]]
@@ -310,7 +310,7 @@ private:
     }
     void split_leaf_(node_type* node, std::optional<Key>& separator, node_type*& right)
     {
-        node_type* sibling = make_leaf_();
+        node_type* sibling = s_make_leaf();
         const size_t split = node->keys.size() / 2;
         sibling->keys.assign(
             std::make_move_iterator(node->keys.begin() + static_cast<std::ptrdiff_t>(split)),
@@ -335,7 +335,7 @@ private:
     }
     void split_internal_(node_type* node, std::optional<Key>& separator, node_type*& right)
     {
-        node_type* sibling = make_internal_();
+        node_type* sibling = s_make_internal();
         const size_t middle = node->keys.size() / 2;
         separator = std::move(node->keys[middle]);
         sibling->keys.assign(
@@ -387,7 +387,7 @@ private:
         }
         return true;
     }
-    static const Key& first_key_(const node_type& node) noexcept
+    static const Key& s_first_key(const node_type& node) noexcept
     {
         const node_type* current = std::addressof(node);
         while (!current->leaf)
@@ -451,7 +451,7 @@ private:
         }
         else if (index > 0)
         {
-            node->keys[index - 1] = first_key_(*node->children[index]);
+            node->keys[index - 1] = s_first_key(*node->children[index]);
         }
         return erased;
     }
@@ -459,11 +459,11 @@ private:
     {
         if (other.m_root == nullptr)
             return;
-        node_type* root = clone_node_(other.m_root);
+        node_type* root = s_clone_node(other.m_root);
         std::vector<node_type*> leaves;
 UNENNHEXIUM_TRY
         {
-            collect_leaves_(root, leaves);
+            s_collect_leaves(root, leaves);
             node_type* previous = nullptr;
             for (node_type* leaf : leaves)
             {
@@ -475,7 +475,7 @@ UNENNHEXIUM_TRY
         }
 UNENNHEXIUM_CATCH_ALL
         {
-            release_nodes_(root);
+            s_release_nodes(root);
 UNENNHEXIUM_RETHROW;
         }
         m_root = root;
@@ -483,7 +483,7 @@ UNENNHEXIUM_RETHROW;
         m_tail = leaves.back();
         m_size = other.m_size;
     }
-    static node_type* clone_node_(const node_type* source)
+    static node_type* s_clone_node(const node_type* source)
     {
         node_type* node = new node_type{};
         node->leaf = source->leaf;
@@ -495,17 +495,17 @@ UNENNHEXIUM_TRY
             {
                 node->children.reserve(source->children.size());
                 for (const node_type* child : source->children)
-                    node->children.push_back(clone_node_(child));
+                    node->children.push_back(s_clone_node(child));
             }
         }
 UNENNHEXIUM_CATCH_ALL
         {
-            release_nodes_(node);
+            s_release_nodes(node);
 UNENNHEXIUM_RETHROW;
         }
         return node;
     }
-    static void collect_leaves_(node_type* node, std::vector<node_type*>& leaves)
+    static void s_collect_leaves(node_type* node, std::vector<node_type*>& leaves)
     {
         if (node == nullptr)
             return;
@@ -515,7 +515,7 @@ UNENNHEXIUM_RETHROW;
             return;
         }
         for (node_type* child : node->children)
-            collect_leaves_(child, leaves);
+            s_collect_leaves(child, leaves);
     }
 };
 // MARK: index_tree

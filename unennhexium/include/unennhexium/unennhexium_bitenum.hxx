@@ -38,42 +38,42 @@ public:
     static constexpr size_t bit_count = static_cast<size_t>(MAX_ENUM);
 private:
     using word_type = uint64_t;
-    static constexpr size_t word_bits = 64;
-    static constexpr size_t word_count = (bit_count + word_bits - 1) / word_bits;
-    static constexpr word_type word_mask = ~word_type{ 0 };
-    static constexpr size_t last_word_bits = bit_count % word_bits;
-    static constexpr word_type last_word_mask = last_word_bits == 0 ? word_mask : ((word_type{ 1 } << last_word_bits) - 1);
-    std::array<word_type, word_count> m_words {};
+    static constexpr size_t s_word_bits = 64;
+    static constexpr size_t s_word_count = (bit_count + s_word_bits - 1) / s_word_bits;
+    static constexpr word_type s_word_mask = ~word_type{ 0 };
+    static constexpr size_t s_last_word_bits = bit_count % s_word_bits;
+    static constexpr word_type s_last_word_mask = s_last_word_bits == 0 ? s_word_mask : ((word_type{ 1 } << s_last_word_bits) - 1);
+    std::array<word_type, s_word_count> m_words {};
 private:
-    static constexpr size_t bit_index(const T value) noexcept
+    static constexpr size_t s_bit_index(const T value) noexcept
     {
         return static_cast<size_t>(value);
     }
-    static constexpr void check_position_(const size_t position)
+    static constexpr void s_check_position(const size_t position)
     {
         if (position >= bit_count)
             UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::bitenum: position out of range" });
     }
     constexpr bool bit_at_(const size_t position) const noexcept
     {
-        return ((m_words[position / word_bits] >> (position % word_bits)) & word_type{ 1 }) != 0;
+        return ((m_words[position / s_word_bits] >> (position % s_word_bits)) & word_type{ 1 }) != 0;
     }
     constexpr void set_bit_(const size_t position, const bool value) noexcept
     {
-        const word_type mask = word_type{ 1 } << (position % word_bits);
+        const word_type mask = word_type{ 1 } << (position % s_word_bits);
         if (value)
-            m_words[position / word_bits] |= mask;
+            m_words[position / s_word_bits] |= mask;
         else
-            m_words[position / word_bits] &= ~mask;
+            m_words[position / s_word_bits] &= ~mask;
     }
     constexpr void flip_bit_(const size_t position) noexcept
     {
-        m_words[position / word_bits] ^= word_type{ 1 } << (position % word_bits);
+        m_words[position / s_word_bits] ^= word_type{ 1 } << (position % s_word_bits);
     }
     constexpr void trim_() noexcept
     {
-        if constexpr (last_word_bits != 0)
-            m_words[word_count - 1] &= last_word_mask;
+        if constexpr (s_last_word_bits != 0)
+            m_words[s_word_count - 1] &= s_last_word_mask;
     }
     template <typename UnsignedInteger>
     constexpr UnsignedInteger to_integral_() const
@@ -167,30 +167,30 @@ public:
 public:
     constexpr bool operator[](const T position) const noexcept
     {
-        return bit_at_(bit_index(position));
+        return bit_at_(s_bit_index(position));
     }
     constexpr reference operator[](const T position) noexcept
     {
-        const size_t index = bit_index(position);
-        return reference{ m_words[index / word_bits], index % word_bits };
+        const size_t index = s_bit_index(position);
+        return reference{ m_words[index / s_word_bits], index % s_word_bits };
     }
     constexpr bool test(const T position) const
     {
-        const size_t index = bit_index(position);
-        check_position_(index);
+        const size_t index = s_bit_index(position);
+        s_check_position(index);
         return bit_at_(index);
     }
     constexpr bitenum_T& set() noexcept
     {
         for (word_type& word : m_words)
-            word = word_mask;
+            word = s_word_mask;
         trim_();
         return *this;
     }
     constexpr bitenum_T& set(const T position, const bool value = true)
     {
-        const size_t index = bit_index(position);
-        check_position_(index);
+        const size_t index = s_bit_index(position);
+        s_check_position(index);
         set_bit_(index, value);
         return *this;
     }
@@ -202,8 +202,8 @@ public:
     }
     constexpr bitenum_T& reset(const T position)
     {
-        const size_t index = bit_index(position);
-        check_position_(index);
+        const size_t index = s_bit_index(position);
+        s_check_position(index);
         set_bit_(index, false);
         return *this;
     }
@@ -216,8 +216,8 @@ public:
     }
     constexpr bitenum_T& flip(const T position)
     {
-        const size_t index = bit_index(position);
-        check_position_(index);
+        const size_t index = s_bit_index(position);
+        s_check_position(index);
         flip_bit_(index);
         return *this;
     }
@@ -241,10 +241,10 @@ public:
     }
     constexpr bool all() const noexcept
     {
-        for (size_t index = 0; index + 1 < word_count; ++index)
-            if (m_words[index] != word_mask)
+        for (size_t index = 0; index + 1 < s_word_count; ++index)
+            if (m_words[index] != s_word_mask)
                 return false;
-        return m_words[word_count - 1] == last_word_mask;
+        return m_words[s_word_count - 1] == s_last_word_mask;
     }
     constexpr bool any() const noexcept
     {
@@ -284,19 +284,19 @@ public:
     }
     constexpr bitenum_T& operator&=(const bitenum_T& other) noexcept
     {
-        for (size_t index = 0; index < word_count; ++index)
+        for (size_t index = 0; index < s_word_count; ++index)
             m_words[index] &= other.m_words[index];
         return *this;
     }
     constexpr bitenum_T& operator|=(const bitenum_T& other) noexcept
     {
-        for (size_t index = 0; index < word_count; ++index)
+        for (size_t index = 0; index < s_word_count; ++index)
             m_words[index] |= other.m_words[index];
         return *this;
     }
     constexpr bitenum_T& operator^=(const bitenum_T& other) noexcept
     {
-        for (size_t index = 0; index < word_count; ++index)
+        for (size_t index = 0; index < s_word_count; ++index)
             m_words[index] ^= other.m_words[index];
         return *this;
     }
@@ -307,19 +307,19 @@ public:
             reset();
             return *this;
         }
-        const size_t word_shift = position / word_bits;
-        const size_t bit_shift = position % word_bits;
+        const size_t word_shift = position / s_word_bits;
+        const size_t bit_shift = position % s_word_bits;
         if (word_shift != 0)
         {
-            for (size_t index = word_count; index > word_shift; --index)
+            for (size_t index = s_word_count; index > word_shift; --index)
                 m_words[index - 1] = m_words[index - 1 - word_shift];
             for (size_t index = 0; index < word_shift; ++index)
                 m_words[index] = 0;
         }
         if (bit_shift != 0)
         {
-            for (size_t index = word_count - 1; index > 0; --index)
-                m_words[index] = (m_words[index] << bit_shift) | (m_words[index - 1] >> (word_bits - bit_shift));
+            for (size_t index = s_word_count - 1; index > 0; --index)
+                m_words[index] = (m_words[index] << bit_shift) | (m_words[index - 1] >> (s_word_bits - bit_shift));
             m_words[0] <<= bit_shift;
         }
         trim_();
@@ -332,20 +332,20 @@ public:
             reset();
             return *this;
         }
-        const size_t word_shift = position / word_bits;
-        const size_t bit_shift = position % word_bits;
+        const size_t word_shift = position / s_word_bits;
+        const size_t bit_shift = position % s_word_bits;
         if (word_shift != 0)
         {
-            for (size_t index = 0; index + word_shift < word_count; ++index)
+            for (size_t index = 0; index + word_shift < s_word_count; ++index)
                 m_words[index] = m_words[index + word_shift];
-            for (size_t index = word_count - word_shift; index < word_count; ++index)
+            for (size_t index = s_word_count - word_shift; index < s_word_count; ++index)
                 m_words[index] = 0;
         }
         if (bit_shift != 0)
         {
-            for (size_t index = 0; index + 1 < word_count; ++index)
-                m_words[index] = (m_words[index] >> bit_shift) | (m_words[index + 1] << (word_bits - bit_shift));
-            m_words[word_count - 1] >>= bit_shift;
+            for (size_t index = 0; index + 1 < s_word_count; ++index)
+                m_words[index] = (m_words[index] >> bit_shift) | (m_words[index + 1] << (s_word_bits - bit_shift));
+            m_words[s_word_count - 1] >>= bit_shift;
         }
         return *this;
     }
