@@ -42,8 +42,7 @@ private:
     static constexpr size_t word_count = (bit_count + word_bits - 1) / word_bits;
     static constexpr word_type word_mask = ~word_type{ 0 };
     static constexpr size_t last_word_bits = bit_count % word_bits;
-    static constexpr word_type last_word_mask =
-        last_word_bits == 0 ? word_mask : ((word_type{ 1 } << last_word_bits) - 1);
+    static constexpr word_type last_word_mask = last_word_bits == 0 ? word_mask : ((word_type{ 1 } << last_word_bits) - 1);
     std::array<word_type, word_count> m_words {};
 private:
     static constexpr size_t bit_index(const T value) noexcept
