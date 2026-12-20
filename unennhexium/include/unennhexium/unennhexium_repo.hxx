@@ -22,13 +22,13 @@ namespace unennhexium_internal
 {
 class repo_T;
 template <typename T>
-class volume_T;
+class segment_T;
 
-// MARK: repo_volume_node_T
-struct repo_volume_node_T final
+// MARK: repo_segment_node_T
+struct repo_segment_node_T final
 {
-    repo_volume_node_T* prev { nullptr };
-    repo_volume_node_T* next { nullptr };
+    repo_segment_node_T* prev { nullptr };
+    repo_segment_node_T* next { nullptr };
     void* data { nullptr };
     size_t capacity { 0 };
     size_t size { 0 };
@@ -40,14 +40,14 @@ struct repo_volume_node_T final
 class repo_T final
 {
     template <typename T>
-    friend class volume_T;
+    friend class segment_T;
 public:
     using size_type = size_t;
 private:
-    repo_volume_node_T* m_head { nullptr };
+    repo_segment_node_T* m_head { nullptr };
     size_type m_count { 0 };
 private:
-    void unlink_node_(repo_volume_node_T* node) noexcept
+    void unlink_node_(repo_segment_node_T* node) noexcept
     {
         if (node->prev != nullptr)
             node->prev->next = node->next;
@@ -57,7 +57,7 @@ private:
             node->next->prev = node->prev;
         --m_count;
     }
-    static void s_destroy_node(repo_volume_node_T* node) noexcept
+    static void s_destroy_node(repo_segment_node_T* node) noexcept
     {
         if (node->destroy != nullptr)
             node->destroy(node->data, node->size);
@@ -90,15 +90,15 @@ public:
     ~repo_T() { clear(); }
 public:
     template <typename T>
-    volume_T<T> acquire(size_type capacity);
+    segment_T<T> acquire(size_type capacity);
     template <typename T>
-    void release(volume_T<T>& volume) noexcept;
+    void release(segment_T<T>& segment) noexcept;
     void clear() noexcept
     {
-        repo_volume_node_T* node = m_head;
+        repo_segment_node_T* node = m_head;
         while (node != nullptr)
         {
-            repo_volume_node_T* next = node->next;
+            repo_segment_node_T* next = node->next;
             s_destroy_node(node);
             node = next;
         }
@@ -109,9 +109,9 @@ public:
     bool empty() const noexcept { return m_count == 0; }
 };
 
-// MARK: volume_T
+// MARK: segment_T
 template <typename T>
-class volume_T final
+class segment_T final
 {
     friend class repo_T;
 public:
@@ -127,9 +127,9 @@ public:
     using reverse_iterator = std::reverse_iterator<iterator>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 private:
-    repo_volume_node_T* m_node { nullptr };
+    repo_segment_node_T* m_node { nullptr };
 private:
-    explicit volume_T(repo_volume_node_T* node) noexcept :
+    explicit segment_T(repo_segment_node_T* node) noexcept :
         m_node{ node } {}
     void destroy_to_(const size_type count) noexcept
     {
@@ -140,21 +140,21 @@ private:
         }
     }
 public:
-    volume_T() noexcept = default;
-    volume_T(std::nullptr_t) noexcept {}
-    volume_T(const volume_T& other) noexcept = default;
-    volume_T& operator=(const volume_T& other) noexcept = default;
-    volume_T& operator=(std::nullptr_t) noexcept
+    segment_T() noexcept = default;
+    segment_T(std::nullptr_t) noexcept {}
+    segment_T(const segment_T& other) noexcept = default;
+    segment_T& operator=(const segment_T& other) noexcept = default;
+    segment_T& operator=(std::nullptr_t) noexcept
     {
         m_node = nullptr;
         return *this;
     }
-    volume_T(volume_T&& other) noexcept :
+    segment_T(segment_T&& other) noexcept :
         m_node{ other.m_node }
     {
         other.m_node = nullptr;
     }
-    volume_T& operator=(volume_T&& other) noexcept
+    segment_T& operator=(segment_T&& other) noexcept
     {
         if (this != &other)
         {
@@ -163,7 +163,7 @@ public:
         }
         return *this;
     }
-    ~volume_T() noexcept = default;
+    ~segment_T() noexcept = default;
 public:
     explicit operator bool() const noexcept { return m_node != nullptr; }
 public:
@@ -178,13 +178,13 @@ public:
     reference at(const size_type index)
     {
         if (index >= size())
-            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::volume::at: index out of range" });
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::segment::at: index out of range" });
         return data()[index];
     }
     const_reference at(const size_type index) const
     {
         if (index >= size())
-            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::volume::at: index out of range" });
+            UNENNHEXIUM_THROW(std::out_of_range{ "unennhexium::segment::at: index out of range" });
         return data()[index];
     }
     reference front() noexcept { return data()[0]; }
@@ -206,13 +206,13 @@ public:
 public:
     void reserve(const size_type new_capacity)
     {
-        assert(new_capacity <= capacity() && "unennhexium::volume::reserve: capacity exceeded");
+        assert(new_capacity <= capacity() && "unennhexium::segment::reserve: capacity exceeded");
     }
     void shrink_to_fit() noexcept {}
     void resize(const size_type count)
     requires (std::default_initializable<value_type>)
     {
-        assert(count <= capacity() && "unennhexium::volume::resize: count exceeds capacity");
+        assert(count <= capacity() && "unennhexium::segment::resize: count exceeds capacity");
         if (count < size())
         {
             destroy_to_(count);
@@ -224,7 +224,7 @@ public:
     void resize(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= capacity() && "unennhexium::volume::resize: count exceeds capacity");
+        assert(count <= capacity() && "unennhexium::segment::resize: count exceeds capacity");
         if (count < size())
         {
             destroy_to_(count);
@@ -239,7 +239,7 @@ public:
     void assign(const size_type count, const_reference value)
     requires (std::copy_constructible<value_type>)
     {
-        assert(count <= capacity() && "unennhexium::volume::assign: count exceeds capacity");
+        assert(count <= capacity() && "unennhexium::segment::assign: count exceeds capacity");
         if (count == 0)
         {
             clear();
@@ -274,7 +274,7 @@ public:
     template <typename... Args>
     reference emplace_back(Args&&... args)
     {
-        assert(m_node->size < m_node->capacity && "unennhexium::volume::emplace_back: capacity exceeded");
+        assert(m_node->size < m_node->capacity && "unennhexium::segment::emplace_back: capacity exceeded");
         pointer slot = std::construct_at(data() + m_node->size, std::forward<Args>(args)...);
         ++m_node->size;
         return *slot;
@@ -283,15 +283,15 @@ public:
     void push_back(value_type&& value) { emplace_back(std::move(value)); }
     void pop_back()
     {
-        assert(m_node->size > 0 && "unennhexium::volume::pop_back: empty volume");
+        assert(m_node->size > 0 && "unennhexium::segment::pop_back: empty segment");
         destroy_to_(m_node->size - 1);
     }
     template <typename... Args>
     iterator emplace(const_iterator position, Args&&... args)
     {
         const size_type index = static_cast<size_type>(position - cbegin());
-        assert(index <= size() && "unennhexium::volume::emplace: position out of range");
-        assert(size() < capacity() && "unennhexium::volume::emplace: capacity exceeded");
+        assert(index <= size() && "unennhexium::segment::emplace: position out of range");
+        assert(size() < capacity() && "unennhexium::segment::emplace: capacity exceeded");
         if (index == size())
         {
             emplace_back(std::forward<Args>(args)...);
@@ -316,8 +316,8 @@ public:
     iterator insert(const_iterator position, const size_type count, const_reference value)
     {
         const size_type index = static_cast<size_type>(position - cbegin());
-        assert(index <= size() && "unennhexium::volume::insert: position out of range");
-        assert(count <= capacity() - size() && "unennhexium::volume::insert: capacity exceeded");
+        assert(index <= size() && "unennhexium::segment::insert: position out of range");
+        assert(count <= capacity() - size() && "unennhexium::segment::insert: capacity exceeded");
         if (count == 0)
             return data() + index;
         value_type copy { value };
@@ -330,7 +330,7 @@ public:
     iterator insert(const_iterator position, InputIt first, InputIt last)
     {
         const size_type index = static_cast<size_type>(position - cbegin());
-        assert(index <= size() && "unennhexium::volume::insert: position out of range");
+        assert(index <= size() && "unennhexium::segment::insert: position out of range");
         iterator cursor = begin() + index;
         for (; first != last; ++first)
             cursor = emplace(cursor, *first) + 1;
@@ -345,7 +345,7 @@ public:
     iterator insert_range(const_iterator position, Range&& range)
     {
         const size_type index = static_cast<size_type>(position - cbegin());
-        assert(index <= size() && "unennhexium::volume::insert_range: position out of range");
+        assert(index <= size() && "unennhexium::segment::insert_range: position out of range");
         iterator cursor = begin() + index;
         for (auto&& value : range)
             cursor = emplace(cursor, std::forward<decltype(value)>(value)) + 1;
@@ -360,7 +360,7 @@ public:
     iterator erase(const_iterator position)
     {
         const size_type index = static_cast<size_type>(position - cbegin());
-        assert(index < size() && "unennhexium::volume::erase: position out of range");
+        assert(index < size() && "unennhexium::segment::erase: position out of range");
         for (size_type i = index; i + 1 < size(); ++i)
             data()[i] = std::move(data()[i + 1]);
         destroy_to_(size() - 1);
@@ -368,61 +368,61 @@ public:
     }
     iterator erase(const_iterator first, const_iterator last)
     {
-        assert(first <= last && "unennhexium::volume::erase: invalid range");
+        assert(first <= last && "unennhexium::segment::erase: invalid range");
         const size_type index = static_cast<size_type>(first - cbegin());
         const size_type count = static_cast<size_type>(last - first);
-        assert(index + count <= size() && "unennhexium::volume::erase: invalid range");
+        assert(index + count <= size() && "unennhexium::segment::erase: invalid range");
         for (size_type i = index; i + count < size(); ++i)
             data()[i] = std::move(data()[i + count]);
         destroy_to_(size() - count);
         return data() + index;
     }
-    void swap(volume_T& other) noexcept
+    void swap(segment_T& other) noexcept
     {
         std::swap(m_node, other.m_node);
     }
 public:
-    friend bool operator==(const volume_T& lhs, const volume_T& rhs)
+    friend bool operator==(const segment_T& lhs, const segment_T& rhs)
     {
         return lhs.size() == rhs.size() && std::equal(lhs.begin(), lhs.end(), rhs.begin());
     }
-    friend bool operator==(const volume_T& lhs, std::nullptr_t) noexcept
+    friend bool operator==(const segment_T& lhs, std::nullptr_t) noexcept
     {
         return lhs.m_node == nullptr;
     }
-    friend bool operator==(std::nullptr_t, const volume_T& rhs) noexcept
+    friend bool operator==(std::nullptr_t, const segment_T& rhs) noexcept
     {
         return rhs.m_node == nullptr;
     }
-    friend auto operator<=>(const volume_T& lhs, const volume_T& rhs)
+    friend auto operator<=>(const segment_T& lhs, const segment_T& rhs)
     {
         return std::lexicographical_compare_three_way(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
     }
 };
 
 template <typename T>
-void swap(volume_T<T>& lhs, volume_T<T>& rhs) noexcept
+void swap(segment_T<T>& lhs, segment_T<T>& rhs) noexcept
 {
     lhs.swap(rhs);
 }
 
 template <typename T>
-volume_T<T> repo_T::acquire(const size_type capacity)
+segment_T<T> repo_T::acquire(const size_type capacity)
 {
     static_assert(
         !std::is_const_v<T> && !std::is_reference_v<T>,
-        "unennhexium::volume requires a non-const object type"
+        "unennhexium::segment requires a non-const object type"
     );
     static_assert(
         std::destructible<T>,
-        "unennhexium::volume requires a destructible element type"
+        "unennhexium::segment requires a destructible element type"
     );
     std::allocator<T> allocator {};
     T* const data = allocator.allocate(capacity);
-    repo_volume_node_T* node = nullptr;
+    repo_segment_node_T* node = nullptr;
 UNENNHEXIUM_TRY
     {
-        node = new repo_volume_node_T{};
+        node = new repo_segment_node_T{};
     }
 UNENNHEXIUM_CATCH_ALL
     {
@@ -448,18 +448,18 @@ UNENNHEXIUM_RETHROW;
         m_head->prev = node;
     m_head = node;
     ++m_count;
-    return volume_T<T>{ node };
+    return segment_T<T>{ node };
 }
 
 template <typename T>
-void repo_T::release(volume_T<T>& volume) noexcept
+void repo_T::release(segment_T<T>& segment) noexcept
 {
-    repo_volume_node_T* node = volume.m_node;
+    repo_segment_node_T* node = segment.m_node;
     if (node == nullptr)
         return;
     unlink_node_(node);
     s_destroy_node(node);
-    volume.m_node = nullptr;
+    segment.m_node = nullptr;
 }
 }
 
@@ -467,7 +467,7 @@ namespace unennhexium
 {
 using repo = ::unennhexium_internal::repo_T;
 template <typename T>
-using volume = ::unennhexium_internal::volume_T<T>;
+using segment = ::unennhexium_internal::segment_T<T>;
 }
 
 #endif
