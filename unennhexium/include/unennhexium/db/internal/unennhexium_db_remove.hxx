@@ -30,14 +30,14 @@ public:
     requires (is_table_v<OtherTable> && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(OtherTable& other, Arguments... arguments) const
     {
-        auto next = m_select.join(other, std::forward<Arguments>(arguments)...);
+        auto next = m_select.join(other, std::forward<Arguments>(arguments) ...);
         return remove_impl<std::decay_t<decltype(next)>>{ std::move(next) };
     }
     template <typename OtherTable, typename... Arguments>
     requires (is_table_v<OtherTable> && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(left, OtherTable& other, Arguments... arguments) const
     {
-        auto next = m_select.join(left{}, other, std::forward<Arguments>(arguments)...);
+        auto next = m_select.join(left{}, other, std::forward<Arguments>(arguments) ...);
         return remove_impl<std::decay_t<decltype(next)>>{ std::move(next) };
     }
     template <typename Expression>

@@ -645,7 +645,7 @@ private:
         return compare_prefix_impl_(lhs, rhs, std::make_index_sequence<Prefix>{});
     }
     template <typename Left, typename Right, size_t... Indices>
-    static int compare_prefix_impl_(const Left& lhs, const Right& rhs, std::index_sequence<Indices...>)
+    static int compare_prefix_impl_(const Left& lhs, const Right& rhs, std::index_sequence<Indices ...>)
     {
         int result = 0;
         auto compare_one = [&result](const auto& left, const auto& right)
@@ -661,9 +661,9 @@ private:
         return result;
     }
     template <size_t... Indices>
-    static key_type make_key_(const row_type& row, std::index_sequence<Indices...>)
+    static key_type make_key_(const row_type& row, std::index_sequence<Indices ...>)
     {
-        return key_type{ row.*std::get<Indices>(IndexDecl::members)... };
+        return key_type{ row.*std::get<Indices>(IndexDecl::members) ... };
     }
 };
 }

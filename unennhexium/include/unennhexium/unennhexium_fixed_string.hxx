@@ -21,9 +21,9 @@
 #include <utility>
 #include <version>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_fixed_string
 {
-namespace fixed_string_detail
+namespace detail
 {
 template <typename Position, typename CharT>
 concept char_position = std::same_as<Position, CharT*> || std::same_as<Position, const CharT*>;
@@ -234,7 +234,7 @@ public:
         return insert(pos, temp.view());
     }
     template <typename Position>
-    requires (fixed_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, const value_type ch)
     {
         const size_type index = position_index_(position);
@@ -242,7 +242,7 @@ public:
         return begin() + index;
     }
     template <typename Position>
-    requires (fixed_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, const size_type count, const value_type ch)
     {
         const size_type index = position_index_(position);
@@ -250,7 +250,7 @@ public:
         return begin() + index;
     }
     template <typename Position, std::input_iterator InputIt>
-    requires (fixed_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(position);
@@ -258,13 +258,13 @@ public:
         return begin() + index;
     }
     template <typename Position>
-    requires (fixed_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, std::initializer_list<value_type> values)
     {
         return insert(position, values.begin(), values.end());
     }
     template <typename Position, std::ranges::input_range Range>
-    requires (fixed_string_detail::char_position<Position, CharT> && std::convertible_to<std::ranges::range_reference_t<Range>, CharT>)
+    requires (detail::char_position<Position, CharT> && std::convertible_to<std::ranges::range_reference_t<Range>, CharT>)
     constexpr iterator insert_range(Position position, Range&& range)
     {
         return insert(position, std::ranges::begin(range), std::ranges::end(range));
@@ -277,7 +277,7 @@ public:
         return *this;
     }
     template <typename Position>
-    requires (fixed_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(position);
@@ -286,7 +286,7 @@ public:
         return begin() + index;
     }
     template <typename First, typename Last>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr iterator erase(First first, Last last)
     {
         const size_type index = position_index_(first);
@@ -386,46 +386,46 @@ public:
         return replace_at_(pos, count, text);
     }
     template <typename First, typename Last>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, const basic_fixed_string_T& str)
     {
         return replace(first, last, str.view());
     }
     template <typename First, typename Last>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, const string_view_type sv)
     {
         const basic_fixed_string_T text { sv };
         return replace_range_(first, last, text);
     }
     template <typename First, typename Last>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, const CharT* s, const size_type count2)
     {
         return replace(first, last, string_view_type{ s, count2 });
     }
     template <typename First, typename Last>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, const CharT* s)
     {
         return replace(first, last, string_view_type{ s });
     }
     template <typename First, typename Last>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, const size_type count2, const value_type ch)
     {
         const basic_fixed_string_T text(count2, ch);
         return replace_range_(first, last, text);
     }
     template <typename First, typename Last, std::input_iterator InputIt>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, InputIt first2, InputIt last2)
     {
         const basic_fixed_string_T text { first2, last2 };
         return replace_range_(first, last, text);
     }
     template <typename First, typename Last>
-    requires (fixed_string_detail::char_position<First, CharT> && fixed_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_fixed_string_T& replace(First first, Last last, std::initializer_list<value_type> values)
     {
         return replace(first, last, values.begin(), values.end());
@@ -816,7 +816,7 @@ constexpr std::strong_ordering operator<=>(
     const basic_fixed_string_T<CharT, N2, Traits>& rhs
 ) noexcept
 {
-    return fixed_string_detail::ordering_from_compare(lhs.view().compare(rhs.view()));
+    return detail::ordering_from_compare(lhs.view().compare(rhs.view()));
 }
 
 template <typename CharT, size_t N, typename Traits>
@@ -834,13 +834,13 @@ constexpr bool operator==(const CharT* lhs, const basic_fixed_string_T<CharT, N,
 template <typename CharT, size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(const basic_fixed_string_T<CharT, N, Traits>& lhs, const CharT* rhs) noexcept
 {
-    return fixed_string_detail::ordering_from_compare(lhs.view().compare(std::basic_string_view<CharT, Traits>(rhs)));
+    return detail::ordering_from_compare(lhs.view().compare(std::basic_string_view<CharT, Traits>(rhs)));
 }
 
 template <typename CharT, size_t N, typename Traits>
 constexpr std::strong_ordering operator<=>(const CharT* lhs, const basic_fixed_string_T<CharT, N, Traits>& rhs) noexcept
 {
-    return fixed_string_detail::ordering_from_compare(std::basic_string_view<CharT, Traits>(lhs).compare(rhs.view()));
+    return detail::ordering_from_compare(std::basic_string_view<CharT, Traits>(lhs).compare(rhs.view()));
 }
 
 template <typename CharT, size_t N, typename Traits>
@@ -867,7 +867,7 @@ constexpr std::strong_ordering operator<=>(
     const std::basic_string_view<CharT, Traits> rhs
 ) noexcept
 {
-    return fixed_string_detail::ordering_from_compare(lhs.view().compare(rhs));
+    return detail::ordering_from_compare(lhs.view().compare(rhs));
 }
 
 template <typename CharT, size_t N, typename Traits>
@@ -876,7 +876,7 @@ constexpr std::strong_ordering operator<=>(
     const basic_fixed_string_T<CharT, N, Traits>& rhs
 ) noexcept
 {
-    return fixed_string_detail::ordering_from_compare(lhs.compare(rhs.view()));
+    return detail::ordering_from_compare(lhs.compare(rhs.view()));
 }
 
 template <typename CharT, size_t N1, size_t N2, typename Traits>
@@ -944,20 +944,20 @@ constexpr void swap(
 // MARK: aliases
 namespace unennhexium
 {
-template <size_t N> using fixed_string = ::unennhexium_internal::basic_fixed_string_T<char, N>;
-template <size_t N> using fixed_wstring = ::unennhexium_internal::basic_fixed_string_T<wchar_t, N>;
-template <size_t N> using fixed_u8string = ::unennhexium_internal::basic_fixed_string_T<char8_t, N>;
-template <size_t N> using fixed_u16string = ::unennhexium_internal::basic_fixed_string_T<char16_t, N>;
-template <size_t N> using fixed_u32string = ::unennhexium_internal::basic_fixed_string_T<char32_t, N>;
+template <size_t N> using fixed_string = ::unennhexium_internal_fixed_string::basic_fixed_string_T<char, N>;
+template <size_t N> using fixed_wstring = ::unennhexium_internal_fixed_string::basic_fixed_string_T<wchar_t, N>;
+template <size_t N> using fixed_u8string = ::unennhexium_internal_fixed_string::basic_fixed_string_T<char8_t, N>;
+template <size_t N> using fixed_u16string = ::unennhexium_internal_fixed_string::basic_fixed_string_T<char16_t, N>;
+template <size_t N> using fixed_u32string = ::unennhexium_internal_fixed_string::basic_fixed_string_T<char32_t, N>;
 }
 
 // MARK: hash
 namespace std
 {
 template <typename CharT, size_t N, typename Traits>
-struct hash<::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits>>
+struct hash<::unennhexium_internal_fixed_string::basic_fixed_string_T<CharT, N, Traits>>
 {
-    size_t operator()(const ::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits>& value) const noexcept
+    size_t operator()(const ::unennhexium_internal_fixed_string::basic_fixed_string_T<CharT, N, Traits>& value) const noexcept
     {
         return std::hash<basic_string_view<CharT, Traits>>{}(value.view());
     }

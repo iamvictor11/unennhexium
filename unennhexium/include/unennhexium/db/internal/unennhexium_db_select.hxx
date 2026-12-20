@@ -33,30 +33,30 @@ struct bool_list final {};
 template <typename Left, typename Right>
 struct bool_list_cat;
 template <bool... Left, bool... Right>
-struct bool_list_cat<bool_list<Left...>, bool_list<Right...>> final
+struct bool_list_cat<bool_list<Left ...>, bool_list<Right ...>> final
 {
-    using type = bool_list<Left..., Right...>;
+    using type = bool_list<Left ..., Right ...>;
 };
 template <typename Left, typename Right>
 using bool_list_cat_t = typename bool_list_cat<Left, Right>::type;
 template <size_t Index, typename List>
 struct bool_list_at;
 template <bool First, bool... Rest>
-struct bool_list_at<0, bool_list<First, Rest...>> final
+struct bool_list_at<0, bool_list<First, Rest ...>> final
 {
     static constexpr bool value = First;
 };
 template <size_t Index, bool First, bool... Rest>
-struct bool_list_at<Index, bool_list<First, Rest...>> final
+struct bool_list_at<Index, bool_list<First, Rest ...>> final
 {
-    static constexpr bool value = bool_list_at<Index - 1, bool_list<Rest...>>::value;
+    static constexpr bool value = bool_list_at<Index - 1, bool_list<Rest ...>>::value;
 };
 template <typename Left, typename Right>
 struct type_list_cat;
 template <typename... Left, typename... Right>
-struct type_list_cat<type_list<Left...>, type_list<Right...>> final
+struct type_list_cat<type_list<Left ...>, type_list<Right ...>> final
 {
-    using type = type_list<Left..., Right...>;
+    using type = type_list<Left ..., Right ...>;
 };
 template <typename Left, typename Right>
 using type_list_cat_t = typename type_list_cat<Left, Right>::type;
@@ -73,39 +73,39 @@ struct type_list_cat_all<List> final
     using type = List;
 };
 template <typename First, typename Second, typename... Rest>
-struct type_list_cat_all<First, Second, Rest...> final
+struct type_list_cat_all<First, Second, Rest ...> final
 {
-    using type = typename type_list_cat_all<type_list_cat_t<First, Second>, Rest...>::type;
+    using type = typename type_list_cat_all<type_list_cat_t<First, Second>, Rest ...>::type;
 };
 template <typename... Lists>
-using type_list_cat_all_t = typename type_list_cat_all<Lists...>::type;
+using type_list_cat_all_t = typename type_list_cat_all<Lists ...>::type;
 template <typename List>
 struct type_list_size;
 template <typename... Types>
-struct type_list_size<type_list<Types...>> final : std::integral_constant<size_t, sizeof...(Types)> {};
+struct type_list_size<type_list<Types ...>> final : std::integral_constant<size_t, sizeof...(Types)> {};
 template <size_t Index, typename List>
 struct type_list_at;
 template <typename First, typename... Rest>
-struct type_list_at<0, type_list<First, Rest...>> final
+struct type_list_at<0, type_list<First, Rest ...>> final
 {
     using type = First;
 };
 template <size_t Index, typename First, typename... Rest>
-struct type_list_at<Index, type_list<First, Rest...>> final
+struct type_list_at<Index, type_list<First, Rest ...>> final
 {
-    using type = typename type_list_at<Index - 1, type_list<Rest...>>::type;
+    using type = typename type_list_at<Index - 1, type_list<Rest ...>>::type;
 };
 template <size_t Index, typename List>
 using type_list_at_t = typename type_list_at<Index, List>::type;
 template <typename List, typename T>
 struct type_list_push_unique;
 template <typename... Types, typename T>
-struct type_list_push_unique<type_list<Types...>, T> final
+struct type_list_push_unique<type_list<Types ...>, T> final
 {
     using type = std::conditional_t<
         (std::is_same_v<Types, T> || ...),
-        type_list<Types...>,
-        type_list<Types..., T>
+        type_list<Types ...>,
+        type_list<Types ..., T>
     >;
 };
 // MARK: row index / row context
@@ -114,7 +114,7 @@ struct row_index_of final
 {
     static constexpr size_t value = []
     {
-        constexpr bool matches[] { std::is_same_v<Row, Rows>..., false };
+        constexpr bool matches[] { std::is_same_v<Row, Rows> ..., false };
         for (size_t index = 0; index < sizeof...(Rows); ++index)
             if (matches[index])
                 return index;
@@ -122,7 +122,7 @@ struct row_index_of final
     }();
 };
 template <typename Row, typename... Rows>
-inline constexpr size_t row_index_of_v = row_index_of<Row, Rows...>::value;
+inline constexpr size_t row_index_of_v = row_index_of<Row, Rows ...>::value;
 // A row that is missing (outer join) is replaced by a default constructed row for callbacks.
 template <typename Row>
 Row& row_or_default(Row* pointer) noexcept
@@ -147,7 +147,7 @@ struct row_context final
         sizeof...(Rows) > 0,
         "unennhexium::db::row_context requires at least one row type"
     );
-    std::tuple<Rows*...> rows {};
+    std::tuple<Rows* ...> rows {};
     template <size_t Index>
     [[nodiscard]]
     auto& get() const noexcept
@@ -158,9 +158,9 @@ struct row_context final
 template <auto Column, typename Context>
 struct column_level;
 template <auto Column, typename... Rows>
-struct column_level<Column, row_context<Rows...>> final
+struct column_level<Column, row_context<Rows ...>> final
 {
-    static constexpr size_t value = row_index_of_v<member_row_type_t<decltype(Column)>, Rows...>;
+    static constexpr size_t value = row_index_of_v<member_row_type_t<decltype(Column)>, Rows ...>;
 };
 template <auto Column, typename Context>
 inline constexpr size_t column_level_v = column_level<Column, Context>::value;
@@ -175,18 +175,18 @@ constexpr bool equivalent_(const Left& left, const Right& right) noexcept
 template <typename Callback, typename... Rows>
 struct callback_binding final
 {
-    static constexpr bool all_rows = std::is_invocable_v<const Callback&, Rows&...>;
+    static constexpr bool all_rows = std::is_invocable_v<const Callback&, Rows& ...>;
     static constexpr size_t single_count = ((std::is_invocable_v<const Callback&, Rows&> ? 1 : 0) + ...);
     static constexpr size_t single_index = []
     {
-        constexpr bool matches[] { std::is_invocable_v<const Callback&, Rows&>..., false };
+        constexpr bool matches[] { std::is_invocable_v<const Callback&, Rows&> ..., false };
         for (size_t index = 0; index < sizeof...(Rows); ++index)
             if (matches[index])
                 return index;
         return sizeof...(Rows);
     }();
     static constexpr bool single_row = (!all_rows) && (single_count == 1);
-    static constexpr bool context = std::is_invocable_v<const Callback&, const row_context<Rows...>&>;
+    static constexpr bool context = std::is_invocable_v<const Callback&, const row_context<Rows ...>&>;
     static constexpr bool valid = all_rows || single_row || context;
 };
 // MARK: expression DSL (WHERE / ON)
@@ -201,12 +201,12 @@ class no_where final
 {
 public:
     template <typename... Rows>
-    constexpr bool matches(const row_context<Rows...>&) const noexcept
+    constexpr bool matches(const row_context<Rows ...>&) const noexcept
     {
         return true;
     }
     template <typename... Rows>
-    constexpr bool matches_join(const row_context<Rows...>&) const noexcept
+    constexpr bool matches_join(const row_context<Rows ...>&) const noexcept
     {
         return true;
     }
@@ -257,7 +257,7 @@ struct binary_value_expr final
     Left left;
     Right right;
     template <typename... Rows>
-    auto value(const row_context<Rows...>& context) const
+    auto value(const row_context<Rows ...>& context) const
     {
         return compute_(Tag{}, value_of(left, context), value_of(right, context));
     }
@@ -267,7 +267,7 @@ struct unary_value_expr final
 {
     Inner inner;
     template <typename... Rows>
-    auto value(const row_context<Rows...>& context) const
+    auto value(const row_context<Rows ...>& context) const
     {
         return compute_(Tag{}, value_of(inner, context));
     }
@@ -285,23 +285,23 @@ template <typename T>
 struct is_literal_expr;
 // MARK: value access
 template <auto Member, typename... Rows>
-const auto& value_of(column_ref<Member>, const row_context<Rows...>& context)
+const auto& value_of(column_ref<Member>, const row_context<Rows ...>& context)
 {
-    constexpr size_t level = row_index_of_v<member_row_type_t<decltype(Member)>, Rows...>;
+    constexpr size_t level = row_index_of_v<member_row_type_t<decltype(Member)>, Rows ...>;
     return context.template get<level>().*Member;
 }
 template <typename Value, typename... Rows>
-const Value& value_of(const literal_expr<Value>& operand, const row_context<Rows...>&)
+const Value& value_of(const literal_expr<Value>& operand, const row_context<Rows ...>&)
 {
     return operand.value;
 }
 template <typename Tag, typename Left, typename Right, typename... Rows>
-auto value_of(const binary_value_expr<Tag, Left, Right>& operand, const row_context<Rows...>& context)
+auto value_of(const binary_value_expr<Tag, Left, Right>& operand, const row_context<Rows ...>& context)
 {
     return operand.value(context);
 }
 template <typename Tag, typename Inner, typename... Rows>
-auto value_of(const unary_value_expr<Tag, Inner>& operand, const row_context<Rows...>& context)
+auto value_of(const unary_value_expr<Tag, Inner>& operand, const row_context<Rows ...>& context)
 {
     return operand.value(context);
 }
@@ -446,23 +446,23 @@ std::optional<column_value_of<Column>> operand_constraint_(const Operand&, const
 }
 // MARK: missing-row handling (ON conditions treat a missing row as satisfied)
 template <auto Member, typename... Rows>
-bool operand_missing_(column_ref<Member>, const row_context<Rows...>& context)
+bool operand_missing_(column_ref<Member>, const row_context<Rows ...>& context)
 {
-    constexpr size_t level = row_index_of_v<member_row_type_t<decltype(Member)>, Rows...>;
+    constexpr size_t level = row_index_of_v<member_row_type_t<decltype(Member)>, Rows ...>;
     return std::get<level>(context.rows) == nullptr;
 }
 template <typename Value, typename... Rows>
-constexpr bool operand_missing_(const literal_expr<Value>&, const row_context<Rows...>&)
+constexpr bool operand_missing_(const literal_expr<Value>&, const row_context<Rows ...>&)
 {
     return false;
 }
 template <typename Tag, typename Left, typename Right, typename... Rows>
-bool operand_missing_(const binary_value_expr<Tag, Left, Right>& operand, const row_context<Rows...>& context)
+bool operand_missing_(const binary_value_expr<Tag, Left, Right>& operand, const row_context<Rows ...>& context)
 {
     return operand_missing_(operand.left, context) || operand_missing_(operand.right, context);
 }
 template <typename Tag, typename Inner, typename... Rows>
-bool operand_missing_(const unary_value_expr<Tag, Inner>& operand, const row_context<Rows...>& context)
+bool operand_missing_(const unary_value_expr<Tag, Inner>& operand, const row_context<Rows ...>& context)
 {
     return operand_missing_(operand.inner, context);
 }
@@ -473,12 +473,12 @@ struct compare_expr final
     Left left;
     Right right;
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
         return compare_values_(Tag{}, value_of(left, context), value_of(right, context));
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         if (operand_missing_(left, context) || operand_missing_(right, context))
             return true;
@@ -570,12 +570,12 @@ struct and_expr final
     Left left;
     Right right;
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
         return left.matches(context) && right.matches(context);
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         return left.matches_join(context) && right.matches_join(context);
     }
@@ -659,12 +659,12 @@ struct or_expr final
     Left left;
     Right right;
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
         return left.matches(context) || right.matches(context);
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         return left.matches_join(context) || right.matches_join(context);
     }
@@ -684,12 +684,12 @@ struct not_expr final
 {
     Inner inner;
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
         return !inner.matches(context);
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         return !inner.matches_join(context);
     }
@@ -710,9 +710,9 @@ struct pred_expr final
 {
     Callback callback;
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
-        using binding = callback_binding<Callback, Rows...>;
+        using binding = callback_binding<Callback, Rows ...>;
         static_assert(
             binding::valid,
             "unennhexium::db: the predicate cannot be called with the selected rows"
@@ -731,12 +731,12 @@ struct pred_expr final
         }
     }
     template <typename... Rows, size_t... Indices>
-    bool matches_all_rows_(const row_context<Rows...>& context, std::index_sequence<Indices...>) const
+    bool matches_all_rows_(const row_context<Rows ...>& context, std::index_sequence<Indices ...>) const
     {
-        return static_cast<bool>(callback(row_or_default(std::get<Indices>(context.rows))...));
+        return static_cast<bool>(callback(row_or_default(std::get<Indices>(context.rows)) ...));
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         // A predicate cannot tell which rows it uses, so any missing row (outer join) makes the
         // ON condition count as satisfied; otherwise null-extended rows would be filtered out.
@@ -745,7 +745,7 @@ struct pred_expr final
         return matches(context);
     }
     template <typename... Rows, size_t... Indices>
-    static bool has_missing_rows_(const row_context<Rows...>& context, std::index_sequence<Indices...>)
+    static bool has_missing_rows_(const row_context<Rows ...>& context, std::index_sequence<Indices ...>)
     {
         return ((std::get<Indices>(context.rows) == nullptr) || ...);
     }
@@ -768,14 +768,14 @@ struct between_expr final
     Low low;
     High high;
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
         const auto& value = value_of(operand, context);
         return compare_values_(greater_equal_tag{}, value, value_of(low, context)) &&
                compare_values_(less_equal_tag{}, value, value_of(high, context));
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         if (operand_missing_(operand, context))
             return true;
@@ -820,7 +820,7 @@ struct in_expr final
     Operand operand;
     std::vector<Value> values;
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
         const auto& value = value_of(operand, context);
         for (const Value& item : values)
@@ -829,7 +829,7 @@ struct in_expr final
         return false;
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         if (operand_missing_(operand, context))
             return true;
@@ -873,13 +873,13 @@ template <auto Member>
 struct missing_expr final
 {
     template <typename... Rows>
-    bool matches(const row_context<Rows...>& context) const
+    bool matches(const row_context<Rows ...>& context) const
     {
-        constexpr size_t level = row_index_of_v<member_row_type_t<decltype(Member)>, Rows...>;
+        constexpr size_t level = row_index_of_v<member_row_type_t<decltype(Member)>, Rows ...>;
         return std::get<level>(context.rows) == nullptr;
     }
     template <typename... Rows>
-    bool matches_join(const row_context<Rows...>& context) const
+    bool matches_join(const row_context<Rows ...>& context) const
     {
         // A predicate cannot tell which rows it uses, so any missing row (outer join) makes the
         // ON condition count as satisfied; otherwise null-extended rows would be filtered out.
@@ -993,56 +993,56 @@ auto make_operand(T&& value)
 template <typename Expression, typename RowList>
 struct expression_valid;
 template <auto Member, typename... Rows>
-struct expression_valid<column_ref<Member>, type_list<Rows...>> final :
-    std::bool_constant<(row_index_of_v<member_row_type_t<decltype(Member)>, Rows...> < sizeof...(Rows))> {};
+struct expression_valid<column_ref<Member>, type_list<Rows ...>> final :
+    std::bool_constant<(row_index_of_v<member_row_type_t<decltype(Member)>, Rows ...> < sizeof...(Rows))> {};
 template <typename Value, typename... Rows>
-struct expression_valid<literal_expr<Value>, type_list<Rows...>> final : std::true_type {};
+struct expression_valid<literal_expr<Value>, type_list<Rows ...>> final : std::true_type {};
 template <typename Tag, typename Left, typename Right, typename... Rows>
-struct expression_valid<compare_expr<Tag, Left, Right>, type_list<Rows...>> final :
+struct expression_valid<compare_expr<Tag, Left, Right>, type_list<Rows ...>> final :
     std::bool_constant<
-        expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value
+        expression_valid<Left, type_list<Rows ...>>::value &&
+        expression_valid<Right, type_list<Rows ...>>::value
     > {};
 template <typename Left, typename Right, typename... Rows>
-struct expression_valid<and_expr<Left, Right>, type_list<Rows...>> final :
+struct expression_valid<and_expr<Left, Right>, type_list<Rows ...>> final :
     std::bool_constant<
-        expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value
+        expression_valid<Left, type_list<Rows ...>>::value &&
+        expression_valid<Right, type_list<Rows ...>>::value
     > {};
 template <typename Left, typename Right, typename... Rows>
-struct expression_valid<or_expr<Left, Right>, type_list<Rows...>> final :
+struct expression_valid<or_expr<Left, Right>, type_list<Rows ...>> final :
     std::bool_constant<
-        expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value
+        expression_valid<Left, type_list<Rows ...>>::value &&
+        expression_valid<Right, type_list<Rows ...>>::value
     > {};
 template <typename Inner, typename... Rows>
-struct expression_valid<not_expr<Inner>, type_list<Rows...>> final :
-    std::bool_constant<expression_valid<Inner, type_list<Rows...>>::value> {};
+struct expression_valid<not_expr<Inner>, type_list<Rows ...>> final :
+    std::bool_constant<expression_valid<Inner, type_list<Rows ...>>::value> {};
 template <typename Callback, typename... Rows>
-struct expression_valid<pred_expr<Callback>, type_list<Rows...>> final :
-    std::bool_constant<callback_binding<Callback, Rows...>::valid> {};
+struct expression_valid<pred_expr<Callback>, type_list<Rows ...>> final :
+    std::bool_constant<callback_binding<Callback, Rows ...>::valid> {};
 template <typename Operand, typename Low, typename High, typename... Rows>
-struct expression_valid<between_expr<Operand, Low, High>, type_list<Rows...>> final :
+struct expression_valid<between_expr<Operand, Low, High>, type_list<Rows ...>> final :
     std::bool_constant<
-        expression_valid<Operand, type_list<Rows...>>::value &&
-        expression_valid<Low, type_list<Rows...>>::value &&
-        expression_valid<High, type_list<Rows...>>::value
+        expression_valid<Operand, type_list<Rows ...>>::value &&
+        expression_valid<Low, type_list<Rows ...>>::value &&
+        expression_valid<High, type_list<Rows ...>>::value
     > {};
 template <typename Operand, typename Value, typename... Rows>
-struct expression_valid<in_expr<Operand, Value>, type_list<Rows...>> final :
-    std::bool_constant<expression_valid<Operand, type_list<Rows...>>::value> {};
+struct expression_valid<in_expr<Operand, Value>, type_list<Rows ...>> final :
+    std::bool_constant<expression_valid<Operand, type_list<Rows ...>>::value> {};
 template <typename Tag, typename Left, typename Right, typename... Rows>
-struct expression_valid<binary_value_expr<Tag, Left, Right>, type_list<Rows...>> final :
+struct expression_valid<binary_value_expr<Tag, Left, Right>, type_list<Rows ...>> final :
     std::bool_constant<
-        expression_valid<Left, type_list<Rows...>>::value &&
-        expression_valid<Right, type_list<Rows...>>::value
+        expression_valid<Left, type_list<Rows ...>>::value &&
+        expression_valid<Right, type_list<Rows ...>>::value
     > {};
 template <typename Tag, typename Inner, typename... Rows>
-struct expression_valid<unary_value_expr<Tag, Inner>, type_list<Rows...>> final :
-    std::bool_constant<expression_valid<Inner, type_list<Rows...>>::value> {};
+struct expression_valid<unary_value_expr<Tag, Inner>, type_list<Rows ...>> final :
+    std::bool_constant<expression_valid<Inner, type_list<Rows ...>>::value> {};
 template <auto Member, typename... Rows>
-struct expression_valid<missing_expr<Member>, type_list<Rows...>> final :
-    std::bool_constant<expression_valid<column_ref<Member>, type_list<Rows...>>::value> {};
+struct expression_valid<missing_expr<Member>, type_list<Rows ...>> final :
+    std::bool_constant<expression_valid<column_ref<Member>, type_list<Rows ...>>::value> {};
 template <typename Expression, typename RowList>
 inline constexpr bool expression_valid_v = expression_valid<Expression, RowList>::value;
 // MARK: operators / helpers
@@ -1288,7 +1288,7 @@ auto in(Column column, First&& first, Rest&&... rest)
     );
     return in_expr<operand_of_t<Column>, value_type>{
         make_operand(std::forward<Column>(column)),
-        std::vector<value_type>{ std::forward<First>(first), std::forward<Rest>(rest)... }
+        std::vector<value_type>{ std::forward<First>(first), std::forward<Rest>(rest) ... }
     };
 }
 template <auto Member>
@@ -1342,7 +1342,7 @@ inline constexpr bool provides_equality_v =
 template <typename Table, size_t Level, typename Context, typename ExprList>
 struct index_plan;
 template <typename Table, size_t Level, typename Context, typename... Expressions>
-struct index_plan<Table, Level, Context, type_list<Expressions...>> final
+struct index_plan<Table, Level, Context, type_list<Expressions ...>> final
 {
     // Extra probe kinds: 0 = equality prefix only, 2 = IN on the column after the equality prefix.
     static constexpr size_t index_count = Table::index_count;
@@ -1353,10 +1353,10 @@ struct index_plan<Table, Level, Context, type_list<Expressions...>> final
     template <auto Column>
     static constexpr bool in_constrained = (provides_in_v<Expressions, Column, Level, Context> || ...);
     template <size_t IndexIndex, size_t... Positions>
-    static constexpr size_t equality_prefix_impl(std::index_sequence<Positions...>)
+    static constexpr size_t equality_prefix_impl(std::index_sequence<Positions ...>)
     {
         using index_decl = typename Table::template index_decl_at<IndexIndex>;
-        constexpr bool flags[] { equality_constrained<std::get<Positions>(index_decl::members)>..., false };
+        constexpr bool flags[] { equality_constrained<std::get<Positions>(index_decl::members)> ..., false };
         size_t count = 0;
         for (size_t position = 0; position < index_decl::column_count; ++position)
         {
@@ -1375,7 +1375,7 @@ struct index_plan<Table, Level, Context, type_list<Expressions...>> final
     static constexpr std::array<size_t, index_count> prefix_lengths = []
     {
         std::array<size_t, index_count> result {};
-        [&]<size_t... Indices>(std::index_sequence<Indices...>)
+        [&]<size_t... Indices>(std::index_sequence<Indices ...>)
         {
             ((result[Indices] = equality_prefix<Indices>()), ...);
         }(std::make_index_sequence<index_count>{});
@@ -1403,7 +1403,7 @@ struct index_plan<Table, Level, Context, type_list<Expressions...>> final
     static constexpr std::array<int, index_count> extras = []
     {
         std::array<int, index_count> result {};
-        [&]<size_t... Indices>(std::index_sequence<Indices...>)
+        [&]<size_t... Indices>(std::index_sequence<Indices ...>)
         {
             ((result[Indices] = extra_kind<Indices>()), ...);
         }(std::make_index_sequence<index_count>{});
@@ -1462,8 +1462,8 @@ struct index_plan<Table, Level, Context, type_list<Expressions...>> final
 };
 // MARK: from/join arguments (columns are runtime arguments)
 template <typename TableType, typename RowTuple, size_t... Indices>
-auto all_columns_of_(std::index_sequence<Indices...>)
-    -> type_list<std::remove_const_t<decltype(std::tuple_element_t<Indices, RowTuple>::member)>...>;
+auto all_columns_of_(std::index_sequence<Indices ...>)
+    -> type_list<std::remove_const_t<decltype(std::tuple_element_t<Indices, RowTuple>::member)> ...>;
 template <typename TableType>
 using all_columns_of_t = decltype(all_columns_of_<TableType, typename TableType::row_tuple>(
     std::make_index_sequence<TableType::column_count>{}
@@ -1503,11 +1503,11 @@ template <
     bool PendingOn
 >
 class select_impl<
-    type_list<Tables...>,
-    bool_list<Kinds...>,
-    type_list<Members...>,
+    type_list<Tables ...>,
+    bool_list<Kinds ...>,
+    type_list<Members ...>,
     Where,
-    type_list<OnTypes...>,
+    type_list<OnTypes ...>,
     PendingOn
 > final
 {
@@ -1516,9 +1516,9 @@ class select_impl<
         "unennhexium::db::select: every table needs a join kind"
     );
 public:
-    using context_type = row_context<typename Tables::row_type...>;
-    using row_types = type_list<typename Tables::row_type...>;
-    using first_table_type = std::tuple_element_t<0, std::tuple<Tables...>>;
+    using context_type = row_context<typename Tables::row_type ...>;
+    using row_types = type_list<typename Tables::row_type ...>;
+    using first_table_type = std::tuple_element_t<0, std::tuple<Tables ...>>;
     static constexpr size_t table_count = sizeof...(Tables);
     static constexpr size_t column_count = sizeof...(Members);
     template <typename Member>
@@ -1526,20 +1526,20 @@ public:
     template <size_t Level>
     static constexpr bool left_at() noexcept
     {
-        return bool_list_at<Level, bool_list<Kinds...>>::value;
+        return bool_list_at<Level, bool_list<Kinds ...>>::value;
     }
     static constexpr bool pending_on = PendingOn;
 private:
-    std::tuple<Tables*...> m_tables;
-    std::tuple<Members...> m_columns;
+    std::tuple<Tables* ...> m_tables;
+    std::tuple<Members ...> m_columns;
     Where m_where;
-    std::tuple<OnTypes...> m_ons;
+    std::tuple<OnTypes ...> m_ons;
 public:
     select_impl(
-        std::tuple<Tables*...> tables,
-        std::tuple<Members...> columns,
+        std::tuple<Tables* ...> tables,
+        std::tuple<Members ...> columns,
         Where where,
-        std::tuple<OnTypes...> ons
+        std::tuple<OnTypes ...> ons
     ) :
         m_tables{ std::move(tables) },
         m_columns{ std::move(columns) },
@@ -1578,11 +1578,11 @@ private:
     auto replace_where_(Filter filter) const
     {
         return select_impl<
-            type_list<Tables...>,
-            bool_list<Kinds...>,
-            type_list<Members...>,
+            type_list<Tables ...>,
+            bool_list<Kinds ...>,
+            type_list<Members ...>,
             Filter,
-            type_list<OnTypes...>,
+            type_list<OnTypes ...>,
             PendingOn
         >{
             m_tables,
@@ -1595,11 +1595,11 @@ private:
     auto with_on_(Filter filter) const
     {
         return select_impl<
-            type_list<Tables...>,
-            bool_list<Kinds...>,
-            type_list<Members...>,
+            type_list<Tables ...>,
+            bool_list<Kinds ...>,
+            type_list<Members ...>,
             Where,
-            type_list<OnTypes..., Filter>,
+            type_list<OnTypes ..., Filter>,
             false
         >{
             m_tables,
@@ -1615,25 +1615,25 @@ public:
     requires (is_table_v<OtherTable> && (!PendingOn) && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(OtherTable& other, Arguments... arguments) const
     {
-        return join_impl_(bool_list<false>{}, other, std::forward<Arguments>(arguments)...);
+        return join_impl_(bool_list<false>{}, other, std::forward<Arguments>(arguments) ...);
     }
     template <typename OtherTable, typename... Arguments>
     requires (is_table_v<OtherTable> && (!PendingOn) && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(left, OtherTable& other, Arguments... arguments) const
     {
-        return join_impl_(bool_list<true>{}, other, std::forward<Arguments>(arguments)...);
+        return join_impl_(bool_list<true>{}, other, std::forward<Arguments>(arguments) ...);
     }
 private:
     template <bool Left, typename OtherTable, typename... Arguments>
     auto join_impl_(bool_list<Left>, OtherTable& other, Arguments... arguments) const
     {
-        using columns = type_list_cat_all_t<argument_columns_t<OtherTable, Arguments>...>;
-        using context = type_list_cat_t<type_list<Tables...>, type_list<OtherTable>>;
-        using kinds = bool_list_cat_t<bool_list<Kinds...>, bool_list<Left>>;
-        using projection = type_list_cat_t<type_list<Members...>, columns>;
-        return select_impl<context, kinds, projection, Where, type_list<OnTypes...>, true>{
+        using columns = type_list_cat_all_t<argument_columns_t<OtherTable, Arguments> ...>;
+        using context = type_list_cat_t<type_list<Tables ...>, type_list<OtherTable>>;
+        using kinds = bool_list_cat_t<bool_list<Kinds ...>, bool_list<Left>>;
+        using projection = type_list_cat_t<type_list<Members ...>, columns>;
+        return select_impl<context, kinds, projection, Where, type_list<OnTypes ...>, true>{
             std::tuple_cat(m_tables, std::tuple<OtherTable*>{ std::addressof(other) }),
-            std::tuple_cat(m_columns, s_join_values<OtherTable>(arguments)...),
+            std::tuple_cat(m_columns, s_join_values<OtherTable>(arguments) ...),
             m_where,
             m_ons
         };
@@ -1654,9 +1654,9 @@ private:
         }
     }
     template <typename TableType, size_t... Indices>
-    static auto s_star_values(std::index_sequence<Indices...>)
+    static auto s_star_values(std::index_sequence<Indices ...>)
     {
-        return std::make_tuple(std::tuple_element_t<Indices, typename TableType::row_tuple>::member...);
+        return std::make_tuple(std::tuple_element_t<Indices, typename TableType::row_tuple>::member ...);
     }
 public:
     [[nodiscard]]
@@ -1685,11 +1685,11 @@ public:
             "unennhexium::db::select::to requires a non-const element type"
         );
         static_assert(
-            std::is_constructible_v<T, projected_column_t<Members>...>,
+            std::is_constructible_v<T, projected_column_t<Members> ...>,
             "unennhexium::db::select::to: every field of T must be udb::cell<column type>"
         );
         static_assert(
-            !std::is_constructible_v<T, projected_column_t<Members>..., field_count_probe>,
+            !std::is_constructible_v<T, projected_column_t<Members> ..., field_count_probe>,
             "unennhexium::db::select::to: T has more fields than the selected columns"
         );
         static_assert(
@@ -1701,7 +1701,7 @@ public:
         const size_t count = std::min(output.size(), results.size());
 
         for (size_t index = 0; index < count; ++index)
-            project_(output[index], results[index], std::index_sequence_for<Members...>{});
+            project_(output[index], results[index], std::index_sequence_for<Members ...>{});
 
         return count;
     }
@@ -1740,7 +1740,7 @@ private:
         return matches_joins_impl_(context, std::make_index_sequence<sizeof...(OnTypes)>{});
     }
     template <size_t... Indices>
-    bool matches_joins_impl_(const context_type& context, std::index_sequence<Indices...>) const
+    bool matches_joins_impl_(const context_type& context, std::index_sequence<Indices ...>) const
     {
         return (std::get<Indices>(m_ons).matches_join(context) && ...);
     }
@@ -1757,7 +1757,7 @@ private:
         }
         else
         {
-            using table_type = std::tuple_element_t<Level, std::tuple<Tables...>>;
+            using table_type = std::tuple_element_t<Level, std::tuple<Tables ...>>;
             using row_type = typename table_type::row_type;
             bool produced = false;
             auto visit_row = [&](row_type* row)
@@ -1787,10 +1787,10 @@ private:
     template <size_t Level, typename Visit>
     bool try_index_(const context_type& partial, Visit& visit) const
     {
-        using table_type = std::tuple_element_t<Level, std::tuple<Tables...>>;
-        using plan = index_plan<table_type, Level, context_type, type_list<Where, OnTypes...>>;
+        using table_type = std::tuple_element_t<Level, std::tuple<Tables ...>>;
+        using plan = index_plan<table_type, Level, context_type, type_list<Where, OnTypes ...>>;
         bool used = false;
-        [&]<size_t... Indices>(std::index_sequence<Indices...>)
+        [&]<size_t... Indices>(std::index_sequence<Indices ...>)
         {
             (try_candidate_<Level, plan::candidate_index[Indices], plan::candidate_prefix[Indices], plan::candidate_extra[Indices]>(partial, used, visit), ...);
         }(std::make_index_sequence<plan::candidate_count>{});
@@ -1801,7 +1801,7 @@ private:
     {
         if (used)
             return;
-        using table_type = std::tuple_element_t<Level, std::tuple<Tables...>>;
+        using table_type = std::tuple_element_t<Level, std::tuple<Tables ...>>;
         using index_decl = typename table_type::template index_decl_at<IndexIndex>;
         auto key = build_prefix_key_<Level, index_decl, Prefix>(partial);
         if (!key.has_value())
@@ -1908,15 +1908,15 @@ private:
     template <size_t Level, typename IndexDecl, size_t... Indices>
     std::optional<typename IndexDecl::template prefix_key_type<sizeof...(Indices)>> build_prefix_key_impl_(
         const context_type& partial,
-        std::index_sequence<Indices...>
+        std::index_sequence<Indices ...>
     ) const
     {
         auto parts = std::make_tuple(
-            find_constraint_<std::get<Indices>(IndexDecl::members), Level>(partial)...
+            find_constraint_<std::get<Indices>(IndexDecl::members), Level>(partial) ...
         );
         if (!(std::get<Indices>(parts).has_value() && ...))
             return std::nullopt;
-        return typename IndexDecl::template prefix_key_type<sizeof...(Indices)>{ *std::get<Indices>(parts)... };
+        return typename IndexDecl::template prefix_key_type<sizeof...(Indices)>{ *std::get<Indices>(parts) ... };
     }
     // Equality constraints come from the WHERE expression and from the ON expressions.
     template <auto Column, size_t Level>
@@ -1935,7 +1935,7 @@ private:
     void find_on_constraint_(
         const context_type& partial,
         std::optional<column_value_of<Column>>& result,
-        std::index_sequence<Indices...>
+        std::index_sequence<Indices ...>
     ) const
     {
         (try_on_constraint_<Column, Level>(std::get<Indices>(m_ons), partial, result), ...);
@@ -1953,21 +1953,21 @@ private:
     }
     // MARK: projection
     template <typename T, size_t... Indices>
-    void project_(T& output, const context_type& context, std::index_sequence<Indices...>) const
+    void project_(T& output, const context_type& context, std::index_sequence<Indices ...>) const
     {
-        output = T{ field_<Indices>(context)... };
+        output = T{ field_<Indices>(context) ... };
     }
     template <size_t Index>
     auto field_(const context_type& context) const
     {
-        using member_type = std::tuple_element_t<Index, std::tuple<Members...>>;
+        using member_type = std::tuple_element_t<Index, std::tuple<Members ...>>;
         using value_type = member_value_type_t<member_type>;
-        constexpr size_t level = row_index_of_v<member_row_type_t<member_type>, typename Tables::row_type...>;
+        constexpr size_t level = row_index_of_v<member_row_type_t<member_type>, typename Tables::row_type ...>;
         static_assert(
             level < sizeof...(Tables),
             "unennhexium::db::select: the selected column does not belong to any selected table"
         );
-        using row_type = typename std::tuple_element_t<level, std::tuple<Tables...>>::row_type;
+        using row_type = typename std::tuple_element_t<level, std::tuple<Tables ...>>::row_type;
         row_type* row = std::get<level>(context.rows);
         const member_type member = std::get<Index>(m_columns);
         const value_type* value = (row != nullptr) ? std::addressof(row->*member) : nullptr;
@@ -1983,7 +1983,7 @@ public:
     requires (is_table_v<TableType> && (is_from_argument_v<TableType, Arguments> && ...))
     static auto from(TableType& source, Arguments... arguments)
     {
-        using columns = type_list_cat_all_t<argument_columns_t<TableType, Arguments>...>;
+        using columns = type_list_cat_all_t<argument_columns_t<TableType, Arguments> ...>;
         return select_impl<
             type_list<TableType>,
             bool_list<false>,
@@ -1993,7 +1993,7 @@ public:
             false
         >{
             std::tuple<TableType*>{ std::addressof(source) },
-            s_concat_tuples(s_column_values<TableType>(arguments)...),
+            s_concat_tuples(s_column_values<TableType>(arguments) ...),
             no_where{},
             std::tuple<>{},
         };
@@ -2013,9 +2013,9 @@ private:
         }
     }
     template <typename TableType, size_t... Indices>
-    static auto s_star_values(std::index_sequence<Indices...>)
+    static auto s_star_values(std::index_sequence<Indices ...>)
     {
-        return std::make_tuple(std::tuple_element_t<Indices, typename TableType::row_tuple>::member...);
+        return std::make_tuple(std::tuple_element_t<Indices, typename TableType::row_tuple>::member ...);
     }
     template <typename... Tuples>
     static auto s_concat_tuples(Tuples... tuples)
@@ -2023,7 +2023,7 @@ private:
         if constexpr (sizeof...(Tuples) == 0)
             return std::tuple<>{};
         else
-            return std::tuple_cat(std::move(tuples)...);
+            return std::tuple_cat(std::move(tuples) ...);
     }
 };
 }

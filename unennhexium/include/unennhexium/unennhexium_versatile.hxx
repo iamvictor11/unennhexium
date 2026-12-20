@@ -10,7 +10,7 @@
 #include <utility>
 #include <cassert>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_versatile
 {
 template <typename... Ts>
 struct versatile_T {
@@ -19,8 +19,8 @@ struct versatile_T {
     static_assert((!std::is_array_v<Ts> && ...), "unennhexium::versatile forbids array types");
     static_assert((std::is_trivially_copyable_v<Ts> && ...), "unennhexium::versatile without tag requires trivially copyable types;");
 public:
-    static constexpr std::size_t size  = std::max({ sizeof(Ts)... });
-    static constexpr std::size_t align = std::max({ alignof(Ts)... });
+    static constexpr std::size_t size  = std::max({ sizeof(Ts) ... });
+    static constexpr std::size_t align = std::max({ alignof(Ts) ... });
     template <typename T>
     static constexpr bool contains = (std::is_same_v<T, Ts> || ...);
 public:
@@ -34,10 +34,10 @@ public:
     ~versatile_T() = default;
 public:
     template <typename T, typename... Args>
-    T& emplace(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args...>)
+    T& emplace(Args&&... args) noexcept(std::is_nothrow_constructible_v<T, Args ...>)
     {
         static_assert(contains<T>, "unennhexium::versatile: unsupported type");
-        return *std::construct_at(reinterpret_cast<T*>(data), std::forward<Args>(args)...);
+        return *std::construct_at(reinterpret_cast<T*>(data), std::forward<Args>(args) ...);
     }
 public:
     template <typename T>
@@ -62,7 +62,7 @@ public:
 namespace unennhexium
 {
 template <typename... Ts>
-using versatile = ::unennhexium_internal::versatile_T<Ts...>;
+using versatile = ::unennhexium_internal_versatile::versatile_T<Ts ...>;
 }
 
 #endif

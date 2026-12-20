@@ -48,8 +48,8 @@ public:
     using primary_index_type = index<primary_member>;
     static constexpr size_t index_count = 1 + sizeof...(Indexes);
     template <size_t IndexIndex>
-    using index_decl_at = std::tuple_element_t<IndexIndex, std::tuple<primary_index_type, Indexes...>>;
-    using index_tuple = std::tuple<index_tree<Schema, primary_index_type>, index_tree<Schema, Indexes>...>;
+    using index_decl_at = std::tuple_element_t<IndexIndex, std::tuple<primary_index_type, Indexes ...>>;
+    using index_tuple = std::tuple<index_tree<Schema, primary_index_type>, index_tree<Schema, Indexes> ...>;
 private:
     unennhexium::hive<row_type> m_rows {};
     index_tuple m_indexes {};
@@ -132,10 +132,10 @@ private:
         return m_rows;
     }
     template <typename... Arguments>
-    requires (std::is_constructible_v<row_type, Arguments...>)
+    requires (std::is_constructible_v<row_type, Arguments ...>)
     row_type& append(Arguments&&... arguments)
     {
-        row_type& row = *m_rows.emplace(std::forward<Arguments>(arguments)...);
+        row_type& row = *m_rows.emplace(std::forward<Arguments>(arguments) ...);
         index_row_(row);
         return row;
     }
@@ -223,7 +223,7 @@ private:
 template <typename T>
 struct is_table final : std::false_type {};
 template <typename Schema, typename... Indexes>
-struct is_table<table<Schema, Indexes...>> final : std::true_type {};
+struct is_table<table<Schema, Indexes ...>> final : std::true_type {};
 template <typename T>
 inline constexpr bool is_table_v = is_table<T>::value;
 // udb::truncate(table): remove every row immediately.

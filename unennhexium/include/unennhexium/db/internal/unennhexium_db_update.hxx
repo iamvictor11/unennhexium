@@ -36,10 +36,10 @@ public:
     )
     auto set(Values... values) const
     {
-        using values_type = std::tuple<column_value_of<Columns>...>;
-        return update_set<SelectType, values_type, Columns...>{
+        using values_type = std::tuple<column_value_of<Columns> ...>;
+        return update_set<SelectType, values_type, Columns ...>{
             m_select,
-            values_type{ static_cast<column_value_of<Columns>>(std::forward<Values>(values))... }
+            values_type{ static_cast<column_value_of<Columns>>(std::forward<Values>(values)) ... }
         };
     }
 };
@@ -51,7 +51,7 @@ public:
     using table_type = typename select_type::first_table_type;
     using row_type = typename table_type::row_type;
     static constexpr size_t assignment_count = sizeof...(Columns);
-    inline static constexpr auto members { std::make_tuple(Columns...) };
+    inline static constexpr auto members { std::make_tuple(Columns ...) };
 private:
     select_type m_select;
     ValuesTuple m_values;
@@ -63,8 +63,8 @@ public:
     requires (is_table_v<OtherTable> && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(OtherTable& other, Arguments... arguments) const
     {
-        auto next = m_select.join(other, std::forward<Arguments>(arguments)...);
-        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns...>{
+        auto next = m_select.join(other, std::forward<Arguments>(arguments) ...);
+        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns ...>{
             std::move(next),
             m_values
         };
@@ -73,8 +73,8 @@ public:
     requires (is_table_v<OtherTable> && (is_join_argument_v<OtherTable, Arguments> && ...))
     auto join(left, OtherTable& other, Arguments... arguments) const
     {
-        auto next = m_select.join(left{}, other, std::forward<Arguments>(arguments)...);
-        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns...>{
+        auto next = m_select.join(left{}, other, std::forward<Arguments>(arguments) ...);
+        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns ...>{
             std::move(next),
             m_values
         };
@@ -84,7 +84,7 @@ public:
     auto on(Expression&& expression) const
     {
         auto next = m_select.on(std::forward<Expression>(expression));
-        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns...>{
+        return update_set<std::decay_t<decltype(next)>, ValuesTuple, Columns ...>{
             std::move(next),
             m_values
         };
@@ -139,7 +139,7 @@ UNENNHEXIUM_RETHROW;
         return targets.size();
     }
     template <size_t... Indices>
-    void apply_(row_type& row, std::index_sequence<Indices...>) const
+    void apply_(row_type& row, std::index_sequence<Indices ...>) const
     {
         ((row.*std::get<Indices>(members) = std::get<Indices>(m_values)), ...);
     }

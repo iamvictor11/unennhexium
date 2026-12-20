@@ -11,7 +11,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_intrusive_ptr
 {
 template <typename T>
 class intrusive_ptr_T;
@@ -387,7 +387,7 @@ intrusive_ptr_T<T> reinterpret_pointer_cast(const intrusive_ptr_T<U>& other) noe
 template <typename T, typename... Args>
 intrusive_ptr_T<T> make_intrusive(Args&&... args)
 {
-    return intrusive_ptr_T<T>{ new T{ std::forward<Args>(args)... } };
+    return intrusive_ptr_T<T>{ new T{ std::forward<Args>(args) ... } };
 }
 
 // MARK: swap
@@ -428,29 +428,29 @@ private:
 }
 namespace unennhexium
 {
-using intrusive_ref_counter = ::unennhexium_internal::intrusive_ref_counter_T;
-using atomic_intrusive_ref_counter = ::unennhexium_internal::atomic_intrusive_ref_counter_T;
+using intrusive_ref_counter = ::unennhexium_internal_intrusive_ptr::intrusive_ref_counter_T;
+using atomic_intrusive_ref_counter = ::unennhexium_internal_intrusive_ptr::atomic_intrusive_ref_counter_T;
 template <typename T>
-using intrusive_ptr = ::unennhexium_internal::intrusive_ptr_T<T>;
-template <typename Derived, typename Counter = ::unennhexium_internal::intrusive_ref_counter_T>
-using enable_intrusive_from_this = ::unennhexium_internal::enable_intrusive_from_this_T<Derived, Counter>;
-using ::unennhexium_internal::make_intrusive;
-using ::unennhexium_internal::static_pointer_cast;
+using intrusive_ptr = ::unennhexium_internal_intrusive_ptr::intrusive_ptr_T<T>;
+template <typename Derived, typename Counter = ::unennhexium_internal_intrusive_ptr::intrusive_ref_counter_T>
+using enable_intrusive_from_this = ::unennhexium_internal_intrusive_ptr::enable_intrusive_from_this_T<Derived, Counter>;
+using ::unennhexium_internal_intrusive_ptr::make_intrusive;
+using ::unennhexium_internal_intrusive_ptr::static_pointer_cast;
 #if UNENNHEXIUM_HAS_RTTI
-using ::unennhexium_internal::dynamic_pointer_cast;
+using ::unennhexium_internal_intrusive_ptr::dynamic_pointer_cast;
 #endif
-using ::unennhexium_internal::const_pointer_cast;
-using ::unennhexium_internal::reinterpret_pointer_cast;
-using ::unennhexium_internal::swap;
+using ::unennhexium_internal_intrusive_ptr::const_pointer_cast;
+using ::unennhexium_internal_intrusive_ptr::reinterpret_pointer_cast;
+using ::unennhexium_internal_intrusive_ptr::swap;
 }
 
 // MARK: hash
 namespace std
 {
 template <typename T>
-struct hash<::unennhexium_internal::intrusive_ptr_T<T>>
+struct hash<::unennhexium_internal_intrusive_ptr::intrusive_ptr_T<T>>
 {
-    size_t operator()(const ::unennhexium_internal::intrusive_ptr_T<T>& pointer) const noexcept
+    size_t operator()(const ::unennhexium_internal_intrusive_ptr::intrusive_ptr_T<T>& pointer) const noexcept
     {
         return std::hash<T*>{}(pointer.get());
     }

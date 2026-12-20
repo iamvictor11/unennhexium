@@ -67,7 +67,7 @@ inline constexpr auto primes = std::to_array<uint64_t>({
 template <std::size_t N>
 inline constexpr uint64_t mod_impl(uint64_t h) { return h % primes[N]; }
 template <std::size_t... Is>
-inline constexpr auto make_mod(std::index_sequence<Is...>) { return std::to_array<uint64_t (*)(uint64_t)>({ &mod_impl<Is>... }); }
+inline constexpr auto make_mod(std::index_sequence<Is ...>) { return std::to_array<uint64_t (*)(uint64_t)>({ &mod_impl<Is> ... }); }
 inline constexpr auto mod = make_mod(std::make_index_sequence<std::size(primes)>{});
 // MARK: fnv1a
 inline constexpr uint64_t fnv1a(std::string_view s)

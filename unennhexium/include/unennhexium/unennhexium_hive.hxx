@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_hive
 {
 template <typename T>
 struct hive_slot_T;
@@ -592,13 +592,13 @@ public:
     template <typename... Args>
     constexpr iterator emplace(Args&&... args)
     {
-        return emplace_impl_(std::forward<Args>(args)...);
+        return emplace_impl_(std::forward<Args>(args) ...);
     }
     template <typename... Args>
     constexpr iterator emplace_hint(const_iterator hint, Args&&... args)
     {
         (void)hint;
-        return emplace(std::forward<Args>(args)...);
+        return emplace(std::forward<Args>(args) ...);
     }
     constexpr iterator insert(const T& value) { return emplace(value); }
     constexpr iterator insert(T&& value) { return emplace(std::move(value)); }
@@ -1202,7 +1202,7 @@ UNENNHEXIUM_RETHROW;
         }
 UNENNHEXIUM_TRY
         {
-            allocator_traits::construct(m_alloc, s_element_pointer(node), std::forward<Args>(args)...);
+            allocator_traits::construct(m_alloc, s_element_pointer(node), std::forward<Args>(args) ...);
         }
 UNENNHEXIUM_CATCH_ALL
         {
@@ -1394,24 +1394,24 @@ constexpr typename hive_T<T, FirstBlockCapacity, Allocator>::size_type erase_if(
 
 namespace unennhexium
 {
-using hive_limits = ::unennhexium_internal::hive_limits_T;
+using hive_limits = ::unennhexium_internal_hive::hive_limits_T;
 
-using ::unennhexium_internal::erase;
-using ::unennhexium_internal::erase_if;
+using ::unennhexium_internal_hive::erase;
+using ::unennhexium_internal_hive::erase_if;
 
 template <
     typename T,
-    size_t FirstBlockCapacity = ::unennhexium_internal::hive_default_first_block_capacity,
+    size_t FirstBlockCapacity = ::unennhexium_internal_hive::hive_default_first_block_capacity,
     typename Allocator = std::allocator<T>
 >
-using hive = ::unennhexium_internal::hive_T<T, FirstBlockCapacity, Allocator>;
+using hive = ::unennhexium_internal_hive::hive_T<T, FirstBlockCapacity, Allocator>;
 
 namespace pmr
 {
 template <typename T>
-using hive = ::unennhexium_internal::hive_T<
+using hive = ::unennhexium_internal_hive::hive_T<
     T,
-    ::unennhexium_internal::hive_default_first_block_capacity,
+    ::unennhexium_internal_hive::hive_default_first_block_capacity,
     std::pmr::polymorphic_allocator<T>
 >;
 }

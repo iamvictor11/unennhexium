@@ -13,7 +13,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_intrusive_list
 {
 template <typename Tag>
 class intrusive_list_node_T;
@@ -527,10 +527,10 @@ constexpr auto operator<=>(const intrusive_list_T<T, Tag>& lhs, const intrusive_
 namespace unennhexium
 {
 template <typename Tag>
-using intrusive_list_node = ::unennhexium_internal::intrusive_list_node_T<Tag>;
+using intrusive_list_node = ::unennhexium_internal_intrusive_list::intrusive_list_node_T<Tag>;
 
 template <typename Tag, typename T>
-using intrusive_list = ::unennhexium_internal::intrusive_list_T<T, Tag>;
+using intrusive_list = ::unennhexium_internal_intrusive_list::intrusive_list_T<T, Tag>;
 }
 
 #endif

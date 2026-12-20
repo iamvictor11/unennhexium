@@ -19,9 +19,9 @@
 #include <type_traits>
 #include <utility>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_small_vector
 {
-namespace small_vector_detail
+namespace detail
 {
 template <typename T, size_t N, bool Plain>
 struct small_vector_storage_T;
@@ -100,7 +100,7 @@ private:
     static constexpr bool s_zeroFill = s_plainStorage && s_trivialCopy;
     static constexpr bool s_relocateByMove = std::is_nothrow_move_constructible_v<value_type> ||
         !std::is_copy_constructible_v<value_type>;
-    using storage_type = small_vector_detail::small_vector_storage_T<value_type, InlineCapacity, s_plainStorage>;
+    using storage_type = detail::small_vector_storage_T<value_type, InlineCapacity, s_plainStorage>;
 private:
     [[no_unique_address]] allocator_type m_alloc {};
     storage_type m_storage;
@@ -439,12 +439,12 @@ public:
             if (needed > max_size_())
                 UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::emplace: size exceeds max_size" });
             if (index == m_size)
-                return grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
-            value_type value = s_make_value(std::forward<Args>(args)...);
+                return grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args) ...);
+            value_type value = s_make_value(std::forward<Args>(args) ...);
             ensure_capacity_(needed);
             return emplace_with_value_(index, std::move(value));
         }
-        return emplace_with_args_(index, std::forward<Args>(args)...);
+        return emplace_with_args_(index, std::forward<Args>(args) ...);
     }
     constexpr iterator insert(const_iterator position, const_reference value)
     {
@@ -538,14 +538,14 @@ public:
     {
         if (m_size < m_capacity)
         {
-            pointer slot = place_at_(m_size, std::forward<Args>(args)...);
+            pointer slot = place_at_(m_size, std::forward<Args>(args) ...);
             ++m_size;
             return *slot;
         }
         const size_type needed = m_size + 1;
         if (needed > max_size_())
             UNENNHEXIUM_THROW(std::length_error{ "unennhexium::small_vector::emplace_back: size exceeds max_size" });
-        return *grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args)...);
+        return *grow_emplace_back_(grown_capacity_(needed), std::forward<Args>(args) ...);
     }
     template <std::ranges::input_range Range>
     requires (std::convertible_to<std::ranges::range_reference_t<Range>, value_type>)
@@ -625,7 +625,7 @@ private:
     template <typename... Args>
     constexpr void construct_at_(pointer location, Args&&... args)
     {
-        allocator_traits::construct(m_alloc, location, std::forward<Args>(args)...);
+        allocator_traits::construct(m_alloc, location, std::forward<Args>(args) ...);
     }
     constexpr void destroy_at_(pointer location) noexcept
     {
@@ -634,13 +634,13 @@ private:
     template <typename... Args>
     static constexpr value_type s_make_value(Args&&... args)
     {
-        return value_type(std::forward<Args>(args)...);
+        return value_type(std::forward<Args>(args) ...);
     }
     template <typename... Args>
     constexpr pointer place_at_(const size_type index, Args&&... args)
     {
         pointer slot = ptr_at_(index);
-        construct_at_(slot, std::forward<Args>(args)...);
+        construct_at_(slot, std::forward<Args>(args) ...);
         return slot;
     }
     constexpr void drop_at_(const size_type index) noexcept
@@ -936,11 +936,11 @@ UNENNHEXIUM_RETHROW;
     {
         if (index == m_size)
         {
-            place_at_(m_size, std::forward<Args>(args)...);
+            place_at_(m_size, std::forward<Args>(args) ...);
             ++m_size;
             return ptr_at_(index);
         }
-        value_type value = s_make_value(std::forward<Args>(args)...);
+        value_type value = s_make_value(std::forward<Args>(args) ...);
         return emplace_with_value_(index, std::move(value));
     }
     constexpr iterator emplace_with_value_(const size_type index, value_type&& value)
@@ -974,7 +974,7 @@ UNENNHEXIUM_RETHROW;
         pointer buffer = allocate_(new_capacity);
 UNENNHEXIUM_TRY
         {
-            construct_at_(buffer + m_size, std::forward<Args>(args)...);
+            construct_at_(buffer + m_size, std::forward<Args>(args) ...);
         }
 UNENNHEXIUM_CATCH_ALL
         {
@@ -1336,7 +1336,7 @@ noexcept (noexcept (lhs.swap(rhs)))
 namespace unennhexium
 {
 template <typename T, size_t InlineCapacity, typename Allocator = std::allocator<T>>
-using small_vector = ::unennhexium_internal::small_vector_T<T, InlineCapacity, Allocator>;
+using small_vector = ::unennhexium_internal_small_vector::small_vector_T<T, InlineCapacity, Allocator>;
 }
 
 #endif

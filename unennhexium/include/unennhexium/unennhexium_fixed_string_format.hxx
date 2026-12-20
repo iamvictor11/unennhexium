@@ -13,7 +13,7 @@
 namespace std
 {
 template <typename CharT, size_t N, typename Traits>
-struct formatter<::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits>, CharT> :
+struct formatter<::unennhexium_internal_fixed_string::basic_fixed_string_T<CharT, N, Traits>, CharT> :
     formatter<basic_string_view<CharT, Traits>, CharT>
 {
     template <typename ParseContext>
@@ -22,7 +22,7 @@ struct formatter<::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits>,
         return std::formatter<basic_string_view<CharT, Traits>, CharT>::parse(context);
     }
     template <typename FormatContext>
-    auto format(const ::unennhexium_internal::basic_fixed_string_T<CharT, N, Traits>& value, FormatContext& context) const
+    auto format(const ::unennhexium_internal_fixed_string::basic_fixed_string_T<CharT, N, Traits>& value, FormatContext& context) const
     {
         return std::formatter<basic_string_view<CharT, Traits>, CharT>::format(value.view(), context);
     }

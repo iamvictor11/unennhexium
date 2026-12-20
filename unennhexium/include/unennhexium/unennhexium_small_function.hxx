@@ -17,12 +17,12 @@
 #include <typeinfo>
 #endif
 
-namespace unennhexium_internal
+namespace unennhexium_internal_small_function
 {
 template <typename Signature, size_t InlineCapacity, size_t Alignment = alignof(std::max_align_t)>
 class small_function_T;
 
-namespace small_function_detail
+namespace detail
 {
 template <typename T>
 struct is_small_function_t final : std::false_type {};
@@ -35,13 +35,13 @@ inline constexpr bool is_small_function_v = is_small_function_t<T>::value;
 
 template <typename F, typename Ret, size_t InlineCapacity, size_t Alignment, typename... Args>
 concept storable_callable =
-    (!std::is_same_v<std::remove_cvref_t<F>, small_function_T<Ret(Args...), InlineCapacity, Alignment>>) &&
+    (!std::is_same_v<std::remove_cvref_t<F>, small_function_T<Ret(Args ...), InlineCapacity, Alignment>>) &&
     (!is_small_function_v<std::remove_cvref_t<F>>) &&
     std::is_object_v<F> &&
     std::is_copy_constructible_v<F> &&
     std::is_nothrow_move_constructible_v<F> &&
     std::is_nothrow_destructible_v<F> &&
-    std::is_invocable_r_v<Ret, F&, Args...>;
+    std::is_invocable_r_v<Ret, F&, Args ...>;
 
 #if defined(__STDCPP_DEFAULT_NEW_ALIGNMENT__)
 inline constexpr size_t default_new_alignment = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
@@ -77,7 +77,7 @@ F* allocate_target(CArgs&&... args)
         memory = ::operator new(sizeof(F));
 UNENNHEXIUM_TRY
     {
-        return std::construct_at(static_cast<F*>(memory), std::forward<CArgs>(args)...);
+        return std::construct_at(static_cast<F*>(memory), std::forward<CArgs>(args) ...);
     }
 UNENNHEXIUM_CATCH_ALL
     {
@@ -103,7 +103,7 @@ void destroy_target(F* object) noexcept
 
 // MARK: small_function_T
 template <typename Ret, typename... Args, size_t InlineCapacity, size_t Alignment>
-class small_function_T<Ret(Args...), InlineCapacity, Alignment>
+class small_function_T<Ret(Args ...), InlineCapacity, Alignment>
 {
     static_assert(
         InlineCapacity > 0,
@@ -118,14 +118,14 @@ class small_function_T<Ret(Args...), InlineCapacity, Alignment>
         "unennhexium::small_function: Alignment must be a power of two"
     );
 public:
-    using signature_type = Ret(Args...);
+    using signature_type = Ret(Args ...);
 private:
     struct storage_T final
     {
         alignas(Alignment) std::byte bytes[InlineCapacity]{};
         void* heap { nullptr };
     };
-    using invoke_function = Ret (*)(storage_T&, Args&&...);
+    using invoke_function = Ret (*)(storage_T&, Args&& ...);
     using copy_function = void (*)(storage_T&, const storage_T&);
     using move_function = void (*)(storage_T&, storage_T&) noexcept;
     using destroy_function = void (*)(storage_T&) noexcept;
@@ -154,54 +154,54 @@ private:
         static F* pointer(storage_T& storage) noexcept
         {
             if constexpr (s_inline)
-                return small_function_detail::object_at<F>(storage.bytes);
+                return detail::object_at<F>(storage.bytes);
             else
                 return static_cast<F*>(storage.heap);
         }
         static const F* const_pointer(const storage_T& storage) noexcept
         {
             if constexpr (s_inline)
-                return small_function_detail::const_object_at<F>(storage.bytes);
+                return detail::const_object_at<F>(storage.bytes);
             else
                 return static_cast<const F*>(storage.heap);
         }
         static Ret invoke(storage_T& storage, Args&&... args)
         {
             if constexpr (std::is_void_v<Ret>)
-                std::invoke(*pointer(storage), std::forward<Args>(args)...);
+                std::invoke(*pointer(storage), std::forward<Args>(args) ...);
             else
-                return std::invoke(*pointer(storage), std::forward<Args>(args)...);
+                return std::invoke(*pointer(storage), std::forward<Args>(args) ...);
         }
         static Ret invoke_const(storage_T& storage, Args&&... args)
         {
-            if constexpr (std::is_invocable_r_v<Ret, const F&, Args...>)
+            if constexpr (std::is_invocable_r_v<Ret, const F&, Args ...>)
             {
                 if constexpr (std::is_void_v<Ret>)
-                    std::invoke(*const_pointer(storage), std::forward<Args>(args)...);
+                    std::invoke(*const_pointer(storage), std::forward<Args>(args) ...);
                 else
-                    return std::invoke(*const_pointer(storage), std::forward<Args>(args)...);
+                    return std::invoke(*const_pointer(storage), std::forward<Args>(args) ...);
             }
             else
             {
-                return invoke(storage, std::forward<Args>(args)...);
+                return invoke(storage, std::forward<Args>(args) ...);
             }
         }
         static void copy(storage_T& destination, const storage_T& source)
         {
             if constexpr (s_inline)
                 std::construct_at(
-                    small_function_detail::storage_as<F>(destination.bytes),
+                    detail::storage_as<F>(destination.bytes),
                     *const_pointer(source)
                 );
             else
-                destination.heap = small_function_detail::allocate_target<F>(*const_pointer(source));
+                destination.heap = detail::allocate_target<F>(*const_pointer(source));
         }
         static void move(storage_T& destination, storage_T& source) noexcept
         {
             if constexpr (s_inline)
             {
                 std::construct_at(
-                    small_function_detail::storage_as<F>(destination.bytes),
+                    detail::storage_as<F>(destination.bytes),
                     std::move(*pointer(source))
                 );
                 std::destroy_at(pointer(source));
@@ -217,7 +217,7 @@ private:
             if constexpr (s_inline)
                 std::destroy_at(pointer(storage));
             else
-                small_function_detail::destroy_target<F>(static_cast<F*>(storage.heap));
+                detail::destroy_target<F>(static_cast<F*>(storage.heap));
         }
         static void* object(storage_T& storage) noexcept { return pointer(storage); }
         static const void* const_object(const storage_T& storage) noexcept { return const_pointer(storage); }
@@ -236,7 +236,7 @@ private:
 #else
         &::unennhexium_internal::type_token<F>,
 #endif
-        std::is_nothrow_invocable_r_v<Ret, F&, Args...>
+        std::is_nothrow_invocable_r_v<Ret, F&, Args ...>
     };
 private:
     mutable storage_T m_storage {};
@@ -260,7 +260,7 @@ public:
     template <typename F>
     requires (
         (!std::is_same_v<std::remove_cvref_t<F>, small_function_T>) &&
-        small_function_detail::storable_callable<std::decay_t<F>, Ret, InlineCapacity, Alignment, Args...>
+        detail::storable_callable<std::decay_t<F>, Ret, InlineCapacity, Alignment, Args ...>
     )
     constexpr small_function_T(F&& function)
     {
@@ -269,22 +269,22 @@ public:
     template <typename T, typename... CArgs>
     requires (
         (!std::is_same_v<std::remove_cvref_t<T>, small_function_T>) &&
-        small_function_detail::storable_callable<T, Ret, InlineCapacity, Alignment, Args...> &&
-        std::constructible_from<T, CArgs...>
+        detail::storable_callable<T, Ret, InlineCapacity, Alignment, Args ...> &&
+        std::constructible_from<T, CArgs ...>
     )
     explicit constexpr small_function_T(std::in_place_type_t<T>, CArgs&&... args)
     {
-        emplace_<T>(std::forward<CArgs>(args)...);
+        emplace_<T>(std::forward<CArgs>(args) ...);
     }
     template <typename T, typename U, typename... CArgs>
     requires (
         (!std::is_same_v<std::remove_cvref_t<T>, small_function_T>) &&
-        small_function_detail::storable_callable<T, Ret, InlineCapacity, Alignment, Args...> &&
-        std::constructible_from<T, std::initializer_list<U>&, CArgs...>
+        detail::storable_callable<T, Ret, InlineCapacity, Alignment, Args ...> &&
+        std::constructible_from<T, std::initializer_list<U>&, CArgs ...>
     )
     explicit constexpr small_function_T(std::in_place_type_t<T>, std::initializer_list<U> values, CArgs&&... args)
     {
-        emplace_<T>(values, std::forward<CArgs>(args)...);
+        emplace_<T>(values, std::forward<CArgs>(args) ...);
     }
     constexpr ~small_function_T()
     {
@@ -322,7 +322,7 @@ public:
     template <typename F>
     requires (
         (!std::is_same_v<std::remove_cvref_t<F>, small_function_T>) &&
-        small_function_detail::storable_callable<std::decay_t<F>, Ret, InlineCapacity, Alignment, Args...>
+        detail::storable_callable<std::decay_t<F>, Ret, InlineCapacity, Alignment, Args ...>
     )
     constexpr small_function_T& operator=(F&& function)
     {
@@ -339,13 +339,13 @@ public:
     {
         if (m_ops == nullptr)
             UNENNHEXIUM_THROW(std::bad_function_call{});
-        return m_ops->invoke(m_storage, std::forward<Args>(args)...);
+        return m_ops->invoke(m_storage, std::forward<Args>(args) ...);
     }
     Ret operator()(Args... args) const
     {
         if (m_ops == nullptr)
             UNENNHEXIUM_THROW(std::bad_function_call{});
-        return m_ops->invokeConst(m_storage, std::forward<Args>(args)...);
+        return m_ops->invokeConst(m_storage, std::forward<Args>(args) ...);
     }
     constexpr bool is_nothrow_invocable() const noexcept
     {
@@ -410,7 +410,7 @@ private:
     constexpr void emplace_(CArgs&&... args)
     {
         static_assert(
-            !small_function_detail::is_small_function_v<std::remove_cvref_t<F>>,
+            !detail::is_small_function_v<std::remove_cvref_t<F>>,
             "unennhexium::small_function: a small_function cannot be stored as a target"
         );
         static_assert(
@@ -430,7 +430,7 @@ private:
             "unennhexium::small_function: callable object must be nothrow destructible"
         );
         static_assert(
-            std::is_invocable_r_v<Ret, F&, Args...>,
+            std::is_invocable_r_v<Ret, F&, Args ...>,
             "unennhexium::small_function: callable object does not match the signature"
         );
 
@@ -438,11 +438,11 @@ private:
 
         if constexpr (model_T<F>::s_inline)
             std::construct_at(
-                small_function_detail::storage_as<F>(m_storage.bytes),
-                std::forward<CArgs>(args)...
+                detail::storage_as<F>(m_storage.bytes),
+                std::forward<CArgs>(args) ...
             );
         else
-            m_storage.heap = small_function_detail::allocate_target<F>(std::forward<CArgs>(args)...);
+            m_storage.heap = detail::allocate_target<F>(std::forward<CArgs>(args) ...);
         m_ops = &s_ops<F>;
     }
 };
@@ -496,7 +496,7 @@ constexpr void swap(
 namespace unennhexium
 {
 template <typename Signature, size_t InlineCapacity, size_t Alignment = alignof(std::max_align_t)>
-using small_function = ::unennhexium_internal::small_function_T<Signature, InlineCapacity, Alignment>;
+using small_function = ::unennhexium_internal_small_function::small_function_T<Signature, InlineCapacity, Alignment>;
 }
 
 

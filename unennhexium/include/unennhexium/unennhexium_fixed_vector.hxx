@@ -18,9 +18,9 @@
 #include <type_traits>
 #include <utility>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_fixed_vector
 {
-namespace fixed_vector_detail
+namespace detail
 {
 template <typename Position, typename T>
 concept element_position = std::same_as<Position, T*> || std::same_as<Position, const T*>;
@@ -86,7 +86,7 @@ private:
     static constexpr bool s_zeroFill = s_plainStorage && s_trivialCopy;
     static constexpr size_type s_swapBufferBytes = sizeof(value_type) > 256 ? sizeof(value_type) : 256;
     static constexpr size_type s_swapStep = s_swapBufferBytes / sizeof(value_type);
-    using storage_type = fixed_vector_detail::fixed_vector_storage_T<value_type, Capacity, s_plainStorage>;
+    using storage_type = detail::fixed_vector_storage_T<value_type, Capacity, s_plainStorage>;
 private:
     storage_type m_storage;
     size_type m_size { 0 };
@@ -271,7 +271,7 @@ public:
         destroy_to_(0);
     }
     template <typename Position, typename... Args>
-    requires (fixed_vector_detail::element_position<Position, value_type>)
+    requires (detail::element_position<Position, value_type>)
     constexpr iterator emplace(Position position, Args&&... args)
     {
         const size_type index = position_index_(position);
@@ -279,11 +279,11 @@ public:
         assert(m_size < Capacity && "unennhexium::fixed_vector::emplace: capacity exceeded");
         if (index == m_size)
         {
-            place_at_(m_size, std::forward<Args>(args)...);
+            place_at_(m_size, std::forward<Args>(args) ...);
             ++m_size;
             return ptr_at_(index);
         }
-        value_type temp { std::forward<Args>(args)... };
+        value_type temp { std::forward<Args>(args) ... };
         if constexpr (s_trivialCopy)
         {
             if (!std::is_constant_evaluated())
@@ -302,19 +302,19 @@ public:
         return ptr_at_(index);
     }
     template <typename Position>
-    requires (fixed_vector_detail::element_position<Position, value_type>)
+    requires (detail::element_position<Position, value_type>)
     constexpr iterator insert(Position position, const_reference value)
     {
         return emplace(position, value);
     }
     template <typename Position>
-    requires (fixed_vector_detail::element_position<Position, value_type>)
+    requires (detail::element_position<Position, value_type>)
     constexpr iterator insert(Position position, value_type&& value)
     {
         return emplace(position, std::move(value));
     }
     template <typename Position>
-    requires (fixed_vector_detail::element_position<Position, value_type>)
+    requires (detail::element_position<Position, value_type>)
     constexpr iterator insert(Position position, const size_type count, const_reference value)
     {
         const size_type index = position_index_(position);
@@ -343,7 +343,7 @@ public:
         return ptr_at_(index);
     }
     template <typename Position, typename InputIt>
-    requires (fixed_vector_detail::element_position<Position, value_type> && std::input_iterator<InputIt>)
+    requires (detail::element_position<Position, value_type> && std::input_iterator<InputIt>)
     constexpr iterator insert(Position position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(position);
@@ -372,19 +372,19 @@ public:
         return ptr_at_(index);
     }
     template <typename Position>
-    requires (fixed_vector_detail::element_position<Position, value_type>)
+    requires (detail::element_position<Position, value_type>)
     constexpr iterator insert(Position position, std::initializer_list<value_type> values)
     {
         return insert(position, values.begin(), values.end());
     }
     template <typename Position, std::ranges::input_range Range>
-    requires (fixed_vector_detail::element_position<Position, value_type> && std::convertible_to<std::ranges::range_reference_t<Range>, value_type>)
+    requires (detail::element_position<Position, value_type> && std::convertible_to<std::ranges::range_reference_t<Range>, value_type>)
     constexpr iterator insert_range(Position position, Range&& range)
     {
         return insert(position, std::ranges::begin(range), std::ranges::end(range));
     }
     template <typename Position>
-    requires (fixed_vector_detail::element_position<Position, value_type>)
+    requires (detail::element_position<Position, value_type>)
     constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(position);
@@ -392,7 +392,7 @@ public:
         return erase(cbegin() + index, cbegin() + index + 1);
     }
     template <typename First, typename Last>
-    requires (fixed_vector_detail::element_position<First, value_type> && fixed_vector_detail::element_position<Last, value_type>)
+    requires (detail::element_position<First, value_type> && detail::element_position<Last, value_type>)
     constexpr iterator erase(First first, Last last)
     {
         size_type index = position_index_(first);
@@ -435,7 +435,7 @@ public:
     constexpr reference emplace_back(Args&&... args)
     {
         assert(m_size < Capacity && "unennhexium::fixed_vector::emplace_back: capacity exceeded");
-        pointer slot = place_at_(m_size, std::forward<Args>(args)...);
+        pointer slot = place_at_(m_size, std::forward<Args>(args) ...);
         ++m_size;
         return *slot;
     }
@@ -520,10 +520,10 @@ private:
     }
     template <typename... Args>
     constexpr pointer place_at_(const size_type index, Args&&... args)
-    noexcept (std::is_nothrow_constructible_v<value_type, Args...>)
+    noexcept (std::is_nothrow_constructible_v<value_type, Args ...>)
     {
         pointer slot = ptr_at_(index);
-        std::construct_at(slot, std::forward<Args>(args)...);
+        std::construct_at(slot, std::forward<Args>(args) ...);
         return slot;
     }
     constexpr void drop_at_(const size_type index) noexcept
@@ -870,7 +870,7 @@ noexcept (noexcept (lhs.swap(rhs)))
 namespace unennhexium
 {
 template <typename T, size_t Capacity>
-using fixed_vector = ::unennhexium_internal::fixed_vector_T<T, Capacity>;
+using fixed_vector = ::unennhexium_internal_fixed_vector::fixed_vector_T<T, Capacity>;
 }
 
 #endif

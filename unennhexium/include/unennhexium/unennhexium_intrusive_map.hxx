@@ -14,9 +14,9 @@
 #include <type_traits>
 #include <utility>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_intrusive_map
 {
-namespace intrusive_map_detail
+namespace detail
 {
 template <typename T, auto KeyOfValue>
 constexpr auto key_type_helper()
@@ -37,8 +37,8 @@ class intrusive_map_node_T;
 
 template <
     typename Tag, typename T, auto KeyOfValue,
-    typename Hash = std::hash<intrusive_map_detail::key_type_t<T, KeyOfValue>>,
-    typename KeyEqual = std::equal_to<intrusive_map_detail::key_type_t<T, KeyOfValue>>,
+    typename Hash = std::hash<detail::key_type_t<T, KeyOfValue>>,
+    typename KeyEqual = std::equal_to<detail::key_type_t<T, KeyOfValue>>,
     typename Allocator = std::allocator<T>
 >
 class intrusive_map_T;
@@ -149,7 +149,7 @@ class intrusive_map_T final
         "unennhexium::intrusive_map: KeyOfValue must be callable with a const T&"
     );
 public:
-    using key_type = intrusive_map_detail::key_type_t<T, KeyOfValue>;
+    using key_type = detail::key_type_t<T, KeyOfValue>;
     using mapped_type = T;
     using value_type = T;
     using size_type = size_t;
@@ -587,14 +587,14 @@ constexpr bool operator==(
 namespace unennhexium
 {
 template <typename Tag>
-using intrusive_map_node = ::unennhexium_internal::intrusive_map_node_T<Tag>;
+using intrusive_map_node = ::unennhexium_internal_intrusive_map::intrusive_map_node_T<Tag>;
 template <
     typename Tag, typename T, auto KeyOfValue,
-    typename Hash = std::hash<::unennhexium_internal::intrusive_map_detail::key_type_t<T, KeyOfValue>>,
-    typename KeyEqual = std::equal_to<::unennhexium_internal::intrusive_map_detail::key_type_t<T, KeyOfValue>>,
+    typename Hash = std::hash<::unennhexium_internal_intrusive_map::detail::key_type_t<T, KeyOfValue>>,
+    typename KeyEqual = std::equal_to<::unennhexium_internal_intrusive_map::detail::key_type_t<T, KeyOfValue>>,
     typename Allocator = std::allocator<T>
 >
-using intrusive_map = ::unennhexium_internal::intrusive_map_T<Tag, T, KeyOfValue, Hash, KeyEqual, Allocator>;
+using intrusive_map = ::unennhexium_internal_intrusive_map::intrusive_map_T<Tag, T, KeyOfValue, Hash, KeyEqual, Allocator>;
 }
 
 #endif

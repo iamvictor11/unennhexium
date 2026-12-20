@@ -16,15 +16,15 @@ template <typename... Ts>
 struct list final
 {
 public:
-    using tuple_type   = std::tuple<Ts...>;
-    using variant_type = std::variant<Ts...>;
+    using tuple_type   = std::tuple<Ts ...>;
+    using variant_type = std::variant<Ts ...>;
 public:
     static constexpr size_t size = sizeof...(Ts);
 public:
-    template <typename... Us> using append  = list<Ts..., Us...>;
-    template <typename... Us> using prepend = list<Us..., Ts...>;
-    template <typename T>     using snoc    = list<Ts..., T>;
-    template <typename T>     using cons    = list<T, Ts...>;
+    template <typename... Us> using append  = list<Ts ..., Us ...>;
+    template <typename... Us> using prepend = list<Us ..., Ts ...>;
+    template <typename T>     using snoc    = list<Ts ..., T>;
+    template <typename T>     using cons    = list<T, Ts ...>;
     template <size_t N>       using at      = std::tuple_element_t<N, tuple_type>;
 };
 
@@ -32,9 +32,9 @@ public:
 template <typename A, typename B>
 struct append;
 template <typename... As, typename... Bs>
-struct append<list<As...>, list<Bs...>> final
+struct append<list<As ...>, list<Bs ...>> final
 {
-    using type = list<As..., Bs...>;
+    using type = list<As ..., Bs ...>;
 };
 template <typename A, typename B>
 using append_t = typename append<A, B>::type;
@@ -53,12 +53,12 @@ struct concat<L> final
     using type = L;
 };
 template <typename L1, typename L2, typename... Rest>
-struct concat<L1, L2, Rest...> final
+struct concat<L1, L2, Rest ...> final
 {
-    using type = typename concat<append_t<L1, L2>, Rest...>::type;
+    using type = typename concat<append_t<L1, L2>, Rest ...>::type;
 };
 template <typename... Lists>
-using concat_t = typename concat<Lists...>::type;
+using concat_t = typename concat<Lists ...>::type;
 }
 
 namespace unennhexium::fun::type

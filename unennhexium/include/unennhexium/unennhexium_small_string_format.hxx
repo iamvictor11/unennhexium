@@ -13,7 +13,7 @@
 namespace std
 {
 template <typename CharT, size_t InlineCapacity, typename Traits, typename Allocator>
-struct formatter<::unennhexium_internal::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>, CharT> :
+struct formatter<::unennhexium_internal_small_string::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>, CharT> :
     formatter<basic_string_view<CharT, Traits>, CharT>
 {
     template <typename ParseContext>
@@ -23,7 +23,7 @@ struct formatter<::unennhexium_internal::basic_small_string_T<CharT, InlineCapac
     }
     template <typename FormatContext>
     auto format(
-        const ::unennhexium_internal::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& value,
+        const ::unennhexium_internal_small_string::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& value,
         FormatContext& context
     ) const
     {

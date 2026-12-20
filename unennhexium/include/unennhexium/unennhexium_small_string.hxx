@@ -20,9 +20,9 @@
 #include <type_traits>
 #include <utility>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_small_string
 {
-namespace small_string_detail
+namespace detail
 {
 template <typename Position, typename CharT>
 concept char_position = std::same_as<Position, CharT*> || std::same_as<Position, const CharT*>;
@@ -393,7 +393,7 @@ public:
         return insert(pos, temp.view());
     }
     template <typename Position>
-    requires (small_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, const value_type ch)
     {
         const size_type index = position_index_(static_cast<const_iterator>(position));
@@ -401,7 +401,7 @@ public:
         return begin() + index;
     }
     template <typename Position>
-    requires (small_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, const size_type count, const value_type ch)
     {
         const size_type index = position_index_(static_cast<const_iterator>(position));
@@ -409,7 +409,7 @@ public:
         return begin() + index;
     }
     template <typename Position, std::input_iterator InputIt>
-    requires (small_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, InputIt first, InputIt last)
     {
         const size_type index = position_index_(static_cast<const_iterator>(position));
@@ -417,13 +417,13 @@ public:
         return begin() + index;
     }
     template <typename Position>
-    requires (small_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator insert(Position position, std::initializer_list<value_type> values)
     {
         return insert(position, values.begin(), values.end());
     }
     template <typename Position, std::ranges::input_range Range>
-    requires (small_string_detail::char_position<Position, CharT>
+    requires (detail::char_position<Position, CharT>
               && std::convertible_to<std::ranges::range_reference_t<Range>, CharT>)
     constexpr iterator insert_range(Position position, Range&& range)
     {
@@ -437,7 +437,7 @@ public:
         return *this;
     }
     template <typename Position>
-    requires (small_string_detail::char_position<Position, CharT>)
+    requires (detail::char_position<Position, CharT>)
     constexpr iterator erase(Position position)
     {
         const size_type index = position_index_(static_cast<const_iterator>(position));
@@ -446,7 +446,7 @@ public:
         return begin() + index;
     }
     template <typename First, typename Last>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr iterator erase(First first, Last last)
     {
         const size_type index = position_index_(static_cast<const_iterator>(first));
@@ -561,45 +561,45 @@ public:
         return replace(pos, count, text.view());
     }
     template <typename First, typename Last>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const basic_small_string_T& str)
     {
         return replace(first, last, str.view());
     }
     template <typename First, typename Last>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const string_view_type sv)
     {
         return replace_range_(static_cast<const_iterator>(first), static_cast<const_iterator>(last), sv);
     }
     template <typename First, typename Last>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const CharT* s, const size_type count2)
     {
         return replace(first, last, string_view_type{ s, count2 });
     }
     template <typename First, typename Last>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const CharT* s)
     {
         return replace(first, last, string_view_type{ s });
     }
     template <typename First, typename Last>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, const size_type count2, const value_type ch)
     {
         const basic_small_string_T text { count2, ch, m_alloc };
         return replace(first, last, text.view());
     }
     template <typename First, typename Last, std::input_iterator InputIt>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, InputIt first2, InputIt last2)
     {
         const basic_small_string_T text { first2, last2, m_alloc };
         return replace(first, last, text.view());
     }
     template <typename First, typename Last>
-    requires (small_string_detail::char_position<First, CharT> && small_string_detail::char_position<Last, CharT>)
+    requires (detail::char_position<First, CharT> && detail::char_position<Last, CharT>)
     constexpr basic_small_string_T& replace(First first, Last last, std::initializer_list<value_type> values)
     {
         return replace(first, last, values.begin(), values.end());
@@ -1456,24 +1456,24 @@ constexpr void swap(
 namespace unennhexium
 {
 template <size_t InlineCapacity, typename Traits = std::char_traits<char>, typename Allocator = std::allocator<char>>
-using small_string = ::unennhexium_internal::basic_small_string_T<char, InlineCapacity, Traits, Allocator>;
+using small_string = ::unennhexium_internal_small_string::basic_small_string_T<char, InlineCapacity, Traits, Allocator>;
 template <size_t InlineCapacity, typename Traits = std::char_traits<wchar_t>, typename Allocator = std::allocator<wchar_t>>
-using small_wstring = ::unennhexium_internal::basic_small_string_T<wchar_t, InlineCapacity, Traits, Allocator>;
+using small_wstring = ::unennhexium_internal_small_string::basic_small_string_T<wchar_t, InlineCapacity, Traits, Allocator>;
 template <size_t InlineCapacity, typename Traits = std::char_traits<char8_t>, typename Allocator = std::allocator<char8_t>>
-using small_u8string = ::unennhexium_internal::basic_small_string_T<char8_t, InlineCapacity, Traits, Allocator>;
+using small_u8string = ::unennhexium_internal_small_string::basic_small_string_T<char8_t, InlineCapacity, Traits, Allocator>;
 template <size_t InlineCapacity, typename Traits = std::char_traits<char16_t>, typename Allocator = std::allocator<char16_t>>
-using small_u16string = ::unennhexium_internal::basic_small_string_T<char16_t, InlineCapacity, Traits, Allocator>;
+using small_u16string = ::unennhexium_internal_small_string::basic_small_string_T<char16_t, InlineCapacity, Traits, Allocator>;
 template <size_t InlineCapacity, typename Traits = std::char_traits<char32_t>, typename Allocator = std::allocator<char32_t>>
-using small_u32string = ::unennhexium_internal::basic_small_string_T<char32_t, InlineCapacity, Traits, Allocator>;
+using small_u32string = ::unennhexium_internal_small_string::basic_small_string_T<char32_t, InlineCapacity, Traits, Allocator>;
 }
 
 // MARK: hash
 namespace std
 {
 template <typename CharT, size_t InlineCapacity, typename Traits, typename Allocator>
-struct hash<::unennhexium_internal::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>>
+struct hash<::unennhexium_internal_small_string::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>>
 {
-    size_t operator()(const ::unennhexium_internal::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& value) const noexcept
+    size_t operator()(const ::unennhexium_internal_small_string::basic_small_string_T<CharT, InlineCapacity, Traits, Allocator>& value) const noexcept
     {
         return std::hash<basic_string_view<CharT, Traits>>{}(value.view());
     }

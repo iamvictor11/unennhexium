@@ -17,12 +17,12 @@
 #include <typeinfo>
 #endif
 
-namespace unennhexium_internal
+namespace unennhexium_internal_fixed_function
 {
 template <typename Signature, size_t Capacity, size_t Alignment = alignof(std::max_align_t)>
 class fixed_function_T;
 
-namespace fixed_function_detail
+namespace detail
 {
 template <typename T>
 struct is_fixed_function_t final : std::false_type {};
@@ -35,13 +35,13 @@ inline constexpr bool is_fixed_function_v = is_fixed_function_t<T>::value;
 
 template <typename F, typename Ret, size_t Capacity, size_t Alignment, typename... Args>
 concept storable_callable =
-    (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T<Ret(Args...), Capacity, Alignment>>) &&
+    (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T<Ret(Args ...), Capacity, Alignment>>) &&
     (!is_fixed_function_v<std::remove_cvref_t<F>>) &&
     std::is_object_v<F> &&
     std::is_copy_constructible_v<F> &&
     std::is_nothrow_move_constructible_v<F> &&
     std::is_nothrow_destructible_v<F> &&
-    std::is_invocable_r_v<Ret, F&, Args...> &&
+    std::is_invocable_r_v<Ret, F&, Args ...> &&
     (sizeof(F) <= Capacity) &&
     (alignof(F) <= Alignment);
 
@@ -66,7 +66,7 @@ const T* const_object_at(const std::byte* storage) noexcept
 
 // MARK: fixed_function_T
 template <typename Ret, typename... Args, size_t Capacity, size_t Alignment>
-class fixed_function_T<Ret(Args...), Capacity, Alignment>
+class fixed_function_T<Ret(Args ...), Capacity, Alignment>
 {
     static_assert(
         Capacity > 0,
@@ -81,9 +81,9 @@ class fixed_function_T<Ret(Args...), Capacity, Alignment>
         "unennhexium::fixed_function: Alignment must be a power of two"
     );
 public:
-    using signature_type = Ret(Args...);
+    using signature_type = Ret(Args ...);
 private:
-    using invoke_function = Ret (*)(std::byte*, Args&&...);
+    using invoke_function = Ret (*)(std::byte*, Args&& ...);
     using copy_function = void (*)(std::byte*, const std::byte*);
     using move_function = void (*)(std::byte*, std::byte*) noexcept;
     using destroy_function = void (*)(std::byte*) noexcept;
@@ -107,41 +107,41 @@ private:
         static Ret invoke(std::byte* storage, Args&&... args)
         {
             if constexpr (std::is_void_v<Ret>)
-                std::invoke(*fixed_function_detail::object_at<F>(storage), std::forward<Args>(args)...);
+                std::invoke(*detail::object_at<F>(storage), std::forward<Args>(args) ...);
             else
-                return std::invoke(*fixed_function_detail::object_at<F>(storage), std::forward<Args>(args)...);
+                return std::invoke(*detail::object_at<F>(storage), std::forward<Args>(args) ...);
         }
         static Ret invoke_const(std::byte* storage, Args&&... args)
         {
-            if constexpr (std::is_invocable_r_v<Ret, const F&, Args...>)
+            if constexpr (std::is_invocable_r_v<Ret, const F&, Args ...>)
             {
                 if constexpr (std::is_void_v<Ret>)
-                    std::invoke(*fixed_function_detail::const_object_at<F>(storage), std::forward<Args>(args)...);
+                    std::invoke(*detail::const_object_at<F>(storage), std::forward<Args>(args) ...);
                 else
-                    return std::invoke(*fixed_function_detail::const_object_at<F>(storage), std::forward<Args>(args)...);
+                    return std::invoke(*detail::const_object_at<F>(storage), std::forward<Args>(args) ...);
             }
             else
             {
-                return invoke(storage, std::forward<Args>(args)...);
+                return invoke(storage, std::forward<Args>(args) ...);
             }
         }
         static void copy(std::byte* destination, const std::byte* source)
         {
             std::construct_at(
-                fixed_function_detail::storage_as<F>(destination),
-                *fixed_function_detail::const_object_at<F>(source)
+                detail::storage_as<F>(destination),
+                *detail::const_object_at<F>(source)
             );
         }
         static void move(std::byte* destination, std::byte* source) noexcept
         {
             std::construct_at(
-                fixed_function_detail::storage_as<F>(destination),
-                std::move(*fixed_function_detail::object_at<F>(source))
+                detail::storage_as<F>(destination),
+                std::move(*detail::object_at<F>(source))
             );
         }
         static void destroy(std::byte* storage) noexcept
         {
-            std::destroy_at(fixed_function_detail::object_at<F>(storage));
+            std::destroy_at(detail::object_at<F>(storage));
         }
     };
     template <typename F>
@@ -156,7 +156,7 @@ private:
 #else
         &::unennhexium_internal::type_token<F>,
 #endif
-        std::is_nothrow_invocable_r_v<Ret, F&, Args...>
+        std::is_nothrow_invocable_r_v<Ret, F&, Args ...>
     };
 private:
     alignas(Alignment) mutable std::byte m_storage[Capacity]{};
@@ -181,7 +181,7 @@ public:
     template <typename F>
     requires (
         (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T>) &&
-        fixed_function_detail::storable_callable<std::decay_t<F>, Ret, Capacity, Alignment, Args...>
+        detail::storable_callable<std::decay_t<F>, Ret, Capacity, Alignment, Args ...>
     )
     constexpr fixed_function_T(F&& function)
     {
@@ -190,22 +190,22 @@ public:
     template <typename T, typename... CArgs>
     requires (
         (!std::is_same_v<std::remove_cvref_t<T>, fixed_function_T>) &&
-        fixed_function_detail::storable_callable<T, Ret, Capacity, Alignment, Args...> &&
-        std::constructible_from<T, CArgs...>
+        detail::storable_callable<T, Ret, Capacity, Alignment, Args ...> &&
+        std::constructible_from<T, CArgs ...>
     )
     explicit fixed_function_T(std::in_place_type_t<T>, CArgs&&... args)
     {
-        emplace_<T>(std::forward<CArgs>(args)...);
+        emplace_<T>(std::forward<CArgs>(args) ...);
     }
     template <typename T, typename U, typename... CArgs>
     requires (
         (!std::is_same_v<std::remove_cvref_t<T>, fixed_function_T>) &&
-        fixed_function_detail::storable_callable<T, Ret, Capacity, Alignment, Args...> &&
-        std::constructible_from<T, std::initializer_list<U>&, CArgs...>
+        detail::storable_callable<T, Ret, Capacity, Alignment, Args ...> &&
+        std::constructible_from<T, std::initializer_list<U>&, CArgs ...>
     )
     explicit fixed_function_T(std::in_place_type_t<T>, std::initializer_list<U> values, CArgs&&... args)
     {
-        emplace_<T>(values, std::forward<CArgs>(args)...);
+        emplace_<T>(values, std::forward<CArgs>(args) ...);
     }
     constexpr ~fixed_function_T()
     {
@@ -244,7 +244,7 @@ public:
     template <typename F>
     requires (
         (!std::is_same_v<std::remove_cvref_t<F>, fixed_function_T>) &&
-        fixed_function_detail::storable_callable<std::decay_t<F>, Ret, Capacity, Alignment, Args...>
+        detail::storable_callable<std::decay_t<F>, Ret, Capacity, Alignment, Args ...>
     )
     constexpr fixed_function_T& operator=(F&& function)
     {
@@ -261,13 +261,13 @@ public:
     {
         if (m_ops == nullptr)
             UNENNHEXIUM_THROW(std::bad_function_call{});
-        return m_ops->invoke(m_storage, std::forward<Args>(args)...);
+        return m_ops->invoke(m_storage, std::forward<Args>(args) ...);
     }
     Ret operator()(Args... args) const
     {
         if (m_ops == nullptr)
             UNENNHEXIUM_THROW(std::bad_function_call{});
-        return m_ops->invokeConst(m_storage, std::forward<Args>(args)...);
+        return m_ops->invokeConst(m_storage, std::forward<Args>(args) ...);
     }
     constexpr bool is_nothrow_invocable() const noexcept
     {
@@ -316,7 +316,7 @@ public:
         using target_object_type = std::remove_cv_t<T>;
         if (!target_is<target_object_type>())
             return nullptr;
-        return fixed_function_detail::object_at<target_object_type>(m_storage);
+        return detail::object_at<target_object_type>(m_storage);
     }
     template <typename T>
     requires (std::is_object_v<T>)
@@ -325,14 +325,14 @@ public:
         using target_object_type = std::remove_cv_t<T>;
         if (!target_is<target_object_type>())
             return nullptr;
-        return fixed_function_detail::const_object_at<target_object_type>(m_storage);
+        return detail::const_object_at<target_object_type>(m_storage);
     }
 private:
     template <typename F, typename... CArgs>
     void emplace_(CArgs&&... args)
     {
         static_assert(
-            !fixed_function_detail::is_fixed_function_v<std::remove_cvref_t<F>>,
+            !detail::is_fixed_function_v<std::remove_cvref_t<F>>,
             "unennhexium::fixed_function: a fixed_function cannot be stored as a target"
         );
         static_assert(
@@ -360,13 +360,13 @@ private:
             "unennhexium::fixed_function: callable object alignment exceeds Alignment"
         );
         static_assert(
-            std::is_invocable_r_v<Ret, F&, Args...>,
+            std::is_invocable_r_v<Ret, F&, Args ...>,
             "unennhexium::fixed_function: callable object does not match the signature"
         );
 
         assert(m_ops == nullptr && "unennhexium::fixed_function::emplace_: a target is already stored");
 
-        std::construct_at(fixed_function_detail::storage_as<F>(m_storage), std::forward<CArgs>(args)...);
+        std::construct_at(detail::storage_as<F>(m_storage), std::forward<CArgs>(args) ...);
         m_ops = &s_ops<F>;
     }
 };
@@ -408,7 +408,7 @@ constexpr void swap(
 namespace unennhexium
 {
 template <typename Signature, size_t Capacity, size_t Alignment = alignof(std::max_align_t)>
-using fixed_function = ::unennhexium_internal::fixed_function_T<Signature, Capacity, Alignment>;
+using fixed_function = ::unennhexium_internal_fixed_function::fixed_function_T<Signature, Capacity, Alignment>;
 }
 
 #endif

@@ -18,7 +18,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_repo
 {
 class repo_T;
 template <typename T>
@@ -275,7 +275,7 @@ public:
     reference emplace_back(Args&&... args)
     {
         assert(m_node->size < m_node->capacity && "unennhexium::segment::emplace_back: capacity exceeded");
-        pointer slot = std::construct_at(data() + m_node->size, std::forward<Args>(args)...);
+        pointer slot = std::construct_at(data() + m_node->size, std::forward<Args>(args) ...);
         ++m_node->size;
         return *slot;
     }
@@ -294,10 +294,10 @@ public:
         assert(size() < capacity() && "unennhexium::segment::emplace: capacity exceeded");
         if (index == size())
         {
-            emplace_back(std::forward<Args>(args)...);
+            emplace_back(std::forward<Args>(args) ...);
             return data() + index;
         }
-        value_type temporary { std::forward<Args>(args)... };
+        value_type temporary { std::forward<Args>(args) ... };
         const size_type old_size = size();
         emplace_back(std::move(data()[old_size - 1]));
         for (size_type i = old_size - 1; i > index; --i)
@@ -465,9 +465,9 @@ void repo_T::release(segment_T<T>& segment) noexcept
 
 namespace unennhexium
 {
-using repo = ::unennhexium_internal::repo_T;
+using repo = ::unennhexium_internal_repo::repo_T;
 template <typename T>
-using segment = ::unennhexium_internal::segment_T<T>;
+using segment = ::unennhexium_internal_repo::segment_T<T>;
 }
 
 #endif

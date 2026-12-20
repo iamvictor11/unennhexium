@@ -77,13 +77,13 @@ struct schema final
         (is_column_v<Columns> && ...),
         "unennhexium::db::schema requires db::column arguments"
     );
-    using first_column = std::tuple_element_t<0, std::tuple<Columns...>>;
+    using first_column = std::tuple_element_t<0, std::tuple<Columns ...>>;
     using row_type = typename first_column::row_type;
     static_assert(
         (std::is_same_v<typename Columns::row_type, row_type> && ...),
         "unennhexium::db::schema requires every column to belong to the same row type"
     );
-    using row_tuple = std::tuple<Columns...>;
+    using row_tuple = std::tuple<Columns ...>;
     static constexpr size_t column_count = sizeof...(Columns);
     static constexpr size_t primary_count = (((Columns::primary) ? 1 : 0) + ...);
     static_assert(
@@ -92,7 +92,7 @@ struct schema final
     );
     inline static constexpr size_t primary_index = []
     {
-        constexpr bool matches[] { Columns::primary..., false };
+        constexpr bool matches[] { Columns::primary ..., false };
         for (size_t index = 0; index < sizeof...(Columns); ++index)
             if (matches[index])
                 return index;
@@ -102,7 +102,7 @@ struct schema final
 template <typename T>
 struct is_schema final : std::false_type {};
 template <typename... Columns>
-struct is_schema<schema<Columns...>> final : std::true_type {};
+struct is_schema<schema<Columns ...>> final : std::true_type {};
 template <typename T>
 inline constexpr bool is_schema_v = is_schema<T>::value;
 // MARK: primary column
@@ -112,36 +112,36 @@ struct first_primary_column final
     using type = void;
 };
 template <typename Column, typename... Columns>
-struct first_primary_column<Column, Columns...> final
+struct first_primary_column<Column, Columns ...> final
 {
     using type = std::conditional_t<
         Column::primary,
         Column,
-        typename first_primary_column<Columns...>::type
+        typename first_primary_column<Columns ...>::type
     >;
 };
 template <typename Tuple>
 struct first_primary_column_of;
 template <typename... Columns>
-struct first_primary_column_of<std::tuple<Columns...>> final
+struct first_primary_column_of<std::tuple<Columns ...>> final
 {
-    using type = typename first_primary_column<Columns...>::type;
+    using type = typename first_primary_column<Columns ...>::type;
 };
 // MARK: index declaration
 // Member pointers directly: column order is key order; a table may declare several indexes with different orders.
 template <typename Tuple>
 struct member_tuple_values;
 template <typename... Members>
-struct member_tuple_values<std::tuple<Members...>> final
+struct member_tuple_values<std::tuple<Members ...>> final
 {
-    using type = std::tuple<member_value_type_t<Members>...>;
+    using type = std::tuple<member_value_type_t<Members> ...>;
 };
 template <typename Tuple, size_t Prefix, typename = std::make_index_sequence<Prefix>>
 struct member_tuple_prefix;
 template <typename Tuple, size_t Prefix, size_t... Indices>
-struct member_tuple_prefix<Tuple, Prefix, std::index_sequence<Indices...>> final
+struct member_tuple_prefix<Tuple, Prefix, std::index_sequence<Indices ...>> final
 {
-    using type = std::tuple<std::tuple_element_t<Indices, Tuple>...>;
+    using type = std::tuple<std::tuple_element_t<Indices, Tuple> ...>;
 };
 template <auto... Members>
 requires (
@@ -150,14 +150,14 @@ requires (
 )
 struct index final
 {
-    using member_tuple = std::tuple<std::remove_const_t<decltype(Members)>...>;
+    using member_tuple = std::tuple<std::remove_const_t<decltype(Members)> ...>;
     using first_member_type = std::tuple_element_t<0, member_tuple>;
     using row_type = typename member_pointer_traits<first_member_type>::row_type;
     static_assert(
         (std::is_same_v<typename member_pointer_traits<std::remove_const_t<decltype(Members)>>::row_type, row_type> && ...),
         "unennhexium::db::index requires every column to belong to the same row type"
     );
-    inline static constexpr auto members { std::make_tuple(Members...) };
+    inline static constexpr auto members { std::make_tuple(Members ...) };
     static constexpr size_t column_count = sizeof...(Members);
     template <size_t IndexIndex>
     using member_at = std::tuple_element_t<IndexIndex, member_tuple>;
@@ -172,7 +172,7 @@ struct index final
 template <typename T>
 struct is_index final : std::false_type {};
 template <auto... Members>
-struct is_index<index<Members...>> final : std::true_type {};
+struct is_index<index<Members ...>> final : std::true_type {};
 template <typename T>
 inline constexpr bool is_index_v = is_index<T>::value;
 }

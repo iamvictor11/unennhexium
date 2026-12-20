@@ -27,21 +27,21 @@ public:
     using table_type = Table;
     using row_type = typename table_type::row_type;
     static constexpr size_t column_count = sizeof...(Members);
-    using member_tuple = std::tuple<Members...>;
+    using member_tuple = std::tuple<Members ...>;
     template <typename Member>
     using member_type = std::remove_cvref_t<decltype(std::declval<row_type&>().*std::declval<Member>())>;
-    using value_tuple = std::tuple<member_type<Members>...>;
+    using value_tuple = std::tuple<member_type<Members> ...>;
 private:
     table_type& m_table;
     member_tuple m_members;
 public:
     explicit insert_impl(table_type& table, Members... members) noexcept :
-        m_table{ table }, m_members{ members... } {}
+        m_table{ table }, m_members{ members ... } {}
 public:
     insert_impl& values(const value_tuple& item)
     {
         row_type row{};
-        [&]<std::size_t... I>(std::index_sequence<I...>)
+        [&]<std::size_t... I>(std::index_sequence<I ...>)
         {
             ((row.*std::get<I>(m_members) = std::get<I>(item)), ...);
         }(std::make_index_sequence<column_count>{});
@@ -51,7 +51,7 @@ public:
     insert_impl& values(value_tuple&& item)
     {
         row_type row{};
-        [&]<std::size_t... I>(std::index_sequence<I...>)
+        [&]<std::size_t... I>(std::index_sequence<I ...>)
         {
             ((row.*std::get<I>(m_members) = std::get<I>(std::forward<value_tuple>(item))), ...);
         }(std::make_index_sequence<column_count>{});
@@ -82,15 +82,15 @@ public:
     )
     static auto into(Table& table, Members... members)
     {
-        return insert_impl<Table, Members...>{ table, members... };
+        return insert_impl<Table, Members ...>{ table, members ... };
     }
 private:
     template <typename Table, size_t... Indices>
-    static auto s_into_star(Table& table, std::index_sequence<Indices...>)
+    static auto s_into_star(Table& table, std::index_sequence<Indices ...>)
     {
         return into(
             table,
-            std::tuple_element_t<Indices, typename Table::row_tuple>::member...
+            std::tuple_element_t<Indices, typename Table::row_tuple>::member ...
         );
     }
 public:

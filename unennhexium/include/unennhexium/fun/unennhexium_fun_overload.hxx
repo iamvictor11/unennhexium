@@ -12,19 +12,19 @@ namespace unennhexium_internal_fun
 {
 // MARK: overload
 template <typename... Lambdas>
-struct overload final : Lambdas...
+struct overload final : Lambdas ...
 {
-    using Lambdas::operator()...;
+    using Lambdas::operator() ...;
 };
 template <typename... Lambdas>
-overload(Lambdas...) -> overload<Lambdas...>;
+overload(Lambdas ...) -> overload<Lambdas ...>;
 
 // MARK: match
 template <typename V, typename... Fs>
 constexpr decltype(auto) match(V&& v, Fs&&... fs)
 {
     return std::visit(
-        overload<std::decay_t<Fs>...>{std::forward<Fs>(fs)...},
+        overload<std::decay_t<Fs> ...>{std::forward<Fs>(fs) ...},
         std::forward<V>(v)
     );
 }
@@ -49,7 +49,7 @@ void foreach(F&& fn, Ts&&... args)
 namespace unennhexium::fun
 {
 template <typename... Lambdas>
-using overload = ::unennhexium_internal_fun::overload<Lambdas...>;
+using overload = ::unennhexium_internal_fun::overload<Lambdas ...>;
 using ::unennhexium_internal_fun::match;
 using ::unennhexium_internal_fun::foreach;
 }

@@ -32,7 +32,7 @@ private:
     std::optional<T> m_value;
 public:
     template <typename... Args>
-    constexpr result_T(E err, Args&&... args) : m_code{ err }, m_value{ std::in_place, std::forward<Args>(args)... } {}
+    constexpr result_T(E err, Args&&... args) : m_code{ err }, m_value{ std::in_place, std::forward<Args>(args) ... } {}
     constexpr result_T(E err, T&& val) : m_code{ err }, m_value{ std::move(val) } {}
     constexpr result_T(E err) : m_code{ err }, m_value{ std::nullopt } {}
 public:

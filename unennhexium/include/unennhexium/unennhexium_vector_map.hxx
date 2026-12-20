@@ -17,10 +17,10 @@
 #include <utility>
 #include <vector>
 
-namespace unennhexium_internal
+namespace unennhexium_internal_vector_map
 {
 // MARK: detail
-namespace vector_map_detail
+namespace detail
 {
 template <typename Compare, typename K, typename Key>
 concept transparent_lookup =
@@ -172,14 +172,14 @@ public:
     template <typename... Args>
     constexpr std::pair<iterator, bool> emplace(Args&&... args)
     {
-        value_type value(std::forward<Args>(args)...);
+        value_type value(std::forward<Args>(args) ...);
         return insert(std::move(value));
     }
     template <typename... Args>
     constexpr iterator emplace_hint(const_iterator hint, Args&&... args)
     {
         (void)hint;
-        return emplace(std::forward<Args>(args)...).first;
+        return emplace(std::forward<Args>(args) ...).first;
     }
     template <typename... Args>
     constexpr std::pair<iterator, bool> try_emplace(const key_type& key, Args&&... args)
@@ -190,7 +190,7 @@ public:
         return{
             m_data.emplace(
                 position, std::piecewise_construct,
-                std::forward_as_tuple(key), std::forward_as_tuple(std::forward<Args>(args)...)
+                std::forward_as_tuple(key), std::forward_as_tuple(std::forward<Args>(args) ...)
             ),
             true
         };
@@ -204,7 +204,7 @@ public:
         return{
             m_data.emplace(
                 position, std::piecewise_construct,
-                std::forward_as_tuple(std::move(key)), std::forward_as_tuple(std::forward<Args>(args)...)
+                std::forward_as_tuple(std::move(key)), std::forward_as_tuple(std::forward<Args>(args) ...)
             ),
             true
         };
@@ -291,46 +291,46 @@ public:
     constexpr value_compare value_comp() const noexcept { return value_compare{ m_compare }; }
 public:
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr iterator find(const K& key)
     {
         return m_data.begin() + (find_(key) - m_data.cbegin());
     }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr const_iterator find(const K& key) const { return find_(key); }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr size_type count(const K& key) const { return find_(key) == m_data.cend() ? 0 : 1; }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr bool contains(const K& key) const { return find_(key) != m_data.cend(); }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr iterator lower_bound(const K& key)
     {
         return m_data.begin() + (lower_bound_(key) - m_data.cbegin());
     }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr const_iterator lower_bound(const K& key) const { return lower_bound_(key); }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr iterator upper_bound(const K& key)
     {
         return m_data.begin() + (upper_bound_(key) - m_data.cbegin());
     }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr const_iterator upper_bound(const K& key) const { return upper_bound_(key); }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr std::pair<iterator, iterator> equal_range(const K& key)
     {
         return{ lower_bound(key), upper_bound(key) };
     }
     template <typename K>
-    requires (vector_map_detail::transparent_lookup<Compare, K, Key>)
+    requires (detail::transparent_lookup<Compare, K, Key>)
     constexpr std::pair<const_iterator, const_iterator> equal_range(const K& key) const
     {
         return{ lower_bound(key), upper_bound(key) };
@@ -448,7 +448,7 @@ constexpr void swap(
 namespace unennhexium
 {
 template <typename Key, typename T, typename Vector = std::vector<std::pair<Key, T>>, typename Compare = std::less<Key>>
-using vector_map = ::unennhexium_internal::vector_map_T<Key, T, Vector, Compare>;
+using vector_map = ::unennhexium_internal_vector_map::vector_map_T<Key, T, Vector, Compare>;
 }
 
 #endif
